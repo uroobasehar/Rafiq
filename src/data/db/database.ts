@@ -6,7 +6,7 @@ import * as SQLite from 'expo-sqlite';
  */
 
 /** Bump the suffix whenever assets/db/quran.db changes, so devices import the new copy. */
-const QURAN_DB_NAME = 'quran_v3.db';
+const QURAN_DB_NAME = 'quran_v4.db';
 const APP_DB_NAME = 'rafiq.db';
 
 type Migration = (db: SQLite.SQLiteDatabase) => Promise<void>;
@@ -179,6 +179,47 @@ const MIGRATIONS: Migration[] = [
       );
     `);
   },
+  // v3 — hifz: memorised verses and their revision state, test sessions, and the words recited wrongly
+  async (db) => {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS hifz_ayah (
+        ayah_id INTEGER PRIMARY KEY,
+        memorized_at TEXT,
+        last_review TEXT,
+        strength REAL NOT NULL DEFAULT 0,
+        reviews INTEGER NOT NULL DEFAULT 0,
+        mistakes INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE INDEX IF NOT EXISTS idx_hifz_ayah_mem ON hifz_ayah(memorized_at);
+      CREATE TABLE IF NOT EXISTS hifz_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        date TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        first_ayah INTEGER NOT NULL,
+        last_ayah INTEGER NOT NULL,
+        words INTEGER NOT NULL,
+        correct INTEGER NOT NULL,
+        wrong INTEGER NOT NULL,
+        skipped INTEGER NOT NULL,
+        extra INTEGER NOT NULL,
+        hints INTEGER NOT NULL,
+        duration INTEGER NOT NULL,
+        mode TEXT NOT NULL,
+        passed INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_hifz_sessions_date ON hifz_sessions(date);
+      CREATE TABLE IF NOT EXISTS hifz_mistakes (
+        session_id INTEGER NOT NULL,
+        word_id INTEGER NOT NULL,
+        ayah_id INTEGER NOT NULL,
+        type TEXT NOT NULL,
+        heard TEXT,
+        date TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_hifz_mistakes_word ON hifz_mistakes(word_id);
+    `);
+  },
 ];
 
 let appDbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -223,7 +264,7 @@ export function getQuranDb(): Promise<SQLite.SQLiteDatabase> {
       );
       if (!check || check.n !== 6236 || check.l < 2) throw new Error('Quran database is incomplete');
       // Free the space of previous bundled copies, if this device still has them.
-      for (const old of ['quran_v1.db', 'quran_v2.db']) void SQLite.deleteDatabaseAsync(old).catch(() => undefined);
+      for (const old of ['quran_v1.db', 'quran_v2.db', 'quran_v3.db']) void SQLite.deleteDatabaseAsync(old).catch(() => undefined);
       return db;
     })().catch((e) => {
       quranDbPromise = null;
@@ -242,5 +283,6 @@ export async function resetUserData() {
     DELETE FROM bookmarks; DELETE FROM tasbeeh_sessions; DELETE FROM tasbeeh_custom; DELETE FROM fasting_log;
     DELETE FROM adhkar_log; DELETE FROM charity_log; DELETE FROM achievements; DELETE FROM khatm_log;
     DELETE FROM goals WHERE builtin IS NULL;
+    DELETE FROM hifz_ayah; DELETE FROM hifz_sessions; DELETE FROM hifz_mistakes;
   `);
 }

@@ -5,14 +5,17 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { FlatList, Pressable, Text as RNText, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioBar } from '@/components/AudioBar';
-import { ayahShareText, BISMILLAH, shareText, SurahBanner, TranslationText } from '@/components/islamic';
+import { PdfMushafReader } from '@/components/PdfMushafReader';
+import { ayahShareText, BISMILLAH, markerLabel, shareText, SurahBanner, TranslationText } from '@/components/islamic';
 import { ReaderPrefs } from '@/components/ReaderPrefs';
 import { toast } from '@/components/Toaster';
 import { Button, Chip, IconButton, Row, Sheet, Text } from '@/components/ui';
 import { toArabicIndic, toDateKey } from '@/core/time';
 import { LAYOUT_LINES, LAYOUT_PAGES, lineFontSize, lineTokens, MIN_GAP_EM, pageWidthFontSize, type LayoutId } from '@/core/mushafLayout';
+import { lineMarkers, QUARTER_GLYPH, quarterAt, type Marker } from '@/core/mushafMarkers';
 import { getJuzStartPage, getLayoutPage, getSurahs, pageIn, toggleBookmark, type Ayah, type LayoutPage, type Surah } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
+import { activePdf } from '@/services/pdfMushaf';
 import { playSurah, useAudio } from '@/services/quranAudio';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
 import { adaptQuranText, ayahEndMarker } from '@/theme/fonts';
@@ -22,6 +25,68 @@ import { recordPageRead } from '@/viewmodels/actions';
 import { useAsync } from '@/viewmodels/common';
 
 const PAPER = { light: '#FBF6EA', dark: '#0E1613' };
+/** Width of the outer margin that carries the ruku, quarter, juz, manzil and sajdah signs. */
+const GUTTER = 24;
+
+/** The printed margin signs for one line, stacked in the page's outer margin. */
+function MarginMarks({ marks, height, color }: { marks: Marker[]; height: number; color: string }) {
+  const { t } = useT();
+  if (marks.length === 0) return <View style={{ width: GUTTER }} />;
+  const small = { fontFamily: fonts.arabic.medium, fontSize: 8.5, lineHeight: 10, color, textAlign: 'center' as const };
+  const big = { fontFamily: fonts.arabic.bold, fontSize: 12, lineHeight: 13, color, textAlign: 'center' as const };
+  return (
+    <View style={{ width: GUTTER, height, justifyContent: 'center', alignItems: 'center', overflow: 'visible' }} accessible accessibilityLabel={marks.map((m) => markerLabel(m, t)).join(', ')}>
+      {marks.map((m) => {
+        const key = `${m.kind}-${m.ayahId}`;
+        switch (m.kind) {
+          case 'ruku':
+            return (
+              <View key={key} style={{ alignItems: 'center' }}>
+                <RNText style={small}>{toArabicIndic(m.no)}</RNText>
+                <RNText style={big}>ع</RNText>
+                <RNText style={small}>{toArabicIndic(m.len)}</RNText>
+              </View>
+            );
+          case 'quarter':
+            return (
+              <View key={key} style={{ alignItems: 'center' }}>
+                <RNText style={big}>۞</RNText>
+                <RNText style={small}>{QUARTER_GLYPH[m.quarter]}</RNText>
+              </View>
+            );
+          case 'hizb':
+            return (
+              <View key={key} style={{ alignItems: 'center' }}>
+                <RNText style={big}>۞</RNText>
+                <RNText style={small}>{`حزب ${toArabicIndic(m.hizb)}`}</RNText>
+              </View>
+            );
+          case 'juz':
+            return (
+              <View key={key} style={{ alignItems: 'center' }}>
+                <RNText style={small}>جزء</RNText>
+                <RNText style={big}>{toArabicIndic(m.juz)}</RNText>
+              </View>
+            );
+          case 'manzil':
+            return (
+              <View key={key} style={{ alignItems: 'center' }}>
+                <RNText style={small}>منزل</RNText>
+                <RNText style={big}>{toArabicIndic(m.manzil)}</RNText>
+              </View>
+            );
+          case 'sajda':
+            return (
+              <View key={key} style={{ alignItems: 'center' }}>
+                <RNText style={{ ...big, fontSize: 14, lineHeight: 15 }}>۩</RNText>
+                <RNText style={small}>سجدة</RNText>
+              </View>
+            );
+        }
+      })}
+    </View>
+  );
+}
 
 function KeepAwake() {
   useKeepAwake();
@@ -51,6 +116,7 @@ const MushafPage = memo(function MushafPage({
   const { t } = useT();
   const font = useSettings((s) => s.quranFont);
   const maxSize = useSettings((s) => s.arabicSize);
+  const showMarks = useSettings((s) => s.mushafMarkers);
   const [data, setData] = useState<LayoutPage | null>(null);
   useEffect(() => {
     let alive = true;
@@ -60,14 +126,21 @@ const MushafPage = memo(function MushafPage({
     };
   }, [page, layout]);
 
-  const rows = useMemo(() => (data ? data.lines.map((l) => ({ line: l, tokens: lineTokens(l, data.verses) })) : []), [data]);
+  const rows = useMemo(
+    () => (data ? data.lines.map((l) => ({ line: l, tokens: lineTokens(l, data.verses), marks: showMarks ? lineMarkers(l, data.verses) : [] })) : []),
+    [data, showMarks],
+  );
   const versesById = useMemo(() => new Map((data?.verses ?? []).map((v) => [v.id, v])), [data]);
   const first = data?.verses[0];
   const fontFamily = font === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri;
 
   // One size for the page, from line widths measured with the real fonts at build time, so lines never clip;
   // all lines fit the screen height when possible. 3% is kept back for rendering differences between platforms.
-  const innerW = (width - spacing.lg * 2 - spacing.sm * 2 - 4) * 0.97;
+  const gutter = showMarks ? GUTTER : 0;
+  const innerW = (width - spacing.lg * 2 - spacing.sm * 2 - 4 - gutter) * 0.97;
+  // Margin signs go in the outer margin: the right side of odd (right-hand) pages, the left of even ones.
+  const outerRight = page % 2 === 1;
+  const where = first ? quarterAt(first.rub) : null;
   const lines = LAYOUT_LINES[layout];
   const availH = Math.max(320, height - 92);
   const byWidth = data ? pageWidthFontSize(data.lines, font, innerW) : 20;
@@ -83,6 +156,11 @@ const MushafPage = memo(function MushafPage({
           <Text script="arabic" size={13} color="secondary">
             {first ? `الجزء ${toArabicIndic(first.juz)}` : ''}
           </Text>
+          {where && showMarks ? (
+            <Text script="arabic" size={13} color="secondary">
+              {`الحزب ${toArabicIndic(where.hizb)}${where.quarter ? ` ${QUARTER_GLYPH[where.quarter]}` : ''}`}
+            </Text>
+          ) : null}
           <Text script="arabic" size={13} color="secondary">
             {first ? `سورة ${surahs[first.surah - 1]?.nameAr ?? ''}` : ''}
           </Text>
@@ -98,7 +176,7 @@ const MushafPage = memo(function MushafPage({
             minHeight: short ? availH * 0.8 : undefined,
           }}
         >
-          {rows.map(({ line, tokens }, i) => {
+          {rows.map(({ line, tokens, marks }, i) => {
             if (line.type === 'surah') {
               const s = line.surah ?? 0;
               const next = rows[i + 1]?.line;
@@ -126,10 +204,12 @@ const MushafPage = memo(function MushafPage({
               );
             }
             const lfs = lineFontSize(line, font, innerW, fs);
+            const margin = showMarks ? <MarginMarks marks={marks} height={lineH} color={colors.secondary} /> : null;
             return (
+              <View key={`l${line.line}`} style={{ height: lineH, flexDirection: 'row', alignItems: 'center' }}>
+              {outerRight ? margin : null}
               <View
-                key={`l${line.line}`}
-                style={{ height: lineH, flexDirection: 'row', alignItems: 'center', justifyContent: line.centered || short ? 'center' : 'space-between', gap: line.centered || short ? lfs * MIN_GAP_EM.centered : lfs * MIN_GAP_EM.justified }}
+                style={{ flex: 1, height: lineH, flexDirection: 'row', alignItems: 'center', justifyContent: line.centered || short ? 'center' : 'space-between', gap: line.centered || short ? lfs * MIN_GAP_EM.centered : lfs * MIN_GAP_EM.justified }}
               >
                 {tokens.map((tk) => {
                   const hl = selected === tk.ayahId || playing === tk.ayahId;
@@ -153,6 +233,8 @@ const MushafPage = memo(function MushafPage({
                   );
                 })}
               </View>
+              {outerRight ? null : margin}
+              </View>
             );
           })}
         </View>
@@ -168,7 +250,17 @@ const MushafPage = memo(function MushafPage({
   );
 });
 
+/** The Mushaf: the chosen PDF scan if there is one, otherwise the built-in line-by-line pages. */
 export default function MushafScreen() {
+  const params = useLocalSearchParams<{ page?: string }>();
+  const source = useSettings((s) => s.mushafSource);
+  const list = useSettings((s) => s.pdfMushafs);
+  const pdf = activePdf(source, list);
+  if (pdf) return <PdfMushafReader pdf={pdf} startPage={params.page ? Number(params.page) || null : null} />;
+  return <TextMushaf />;
+}
+
+function TextMushaf() {
   const params = useLocalSearchParams<{ page?: string }>();
   const layout: LayoutId = useSettings((s) => s.mushafLayout) === 16 ? 16 : 15;
   const totalPages = LAYOUT_PAGES[layout];
@@ -291,6 +383,7 @@ export default function MushafScreen() {
                   void toggleBookmark(selected.surah, selected.ayah, selected.page).then((added) => toast(added ? t('quran.bookmarked') : t('quran.unbookmarked')));
                 }}
               />
+              <Chip icon="image-outline" label={t('shareImage.chip')} onPress={() => { setSelected(null); router.push({ pathname: '/share-ayah', params: { surah: String(selected.surah), ayah: String(selected.ayah) } }); }} />
               <Chip icon="share-variant-outline" label={t('common.share')} onPress={() => void shareText(ayahShareText(selected.text, translation === 'none' ? null : translation === 'ur' ? selected.ur : selected.en, surahName, selected.surah, selected.ayah))} />
               <Chip
                 icon="content-copy"

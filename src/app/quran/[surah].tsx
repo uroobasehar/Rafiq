@@ -6,10 +6,11 @@ import { FlatList, View, type ListViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioBar } from '@/components/AudioBar';
 import { ReaderPrefs } from '@/components/ReaderPrefs';
-import { ayahShareText, BISMILLAH, QuranText, shareText, StarNumber, SurahBanner, TranslationText } from '@/components/islamic';
+import { ayahShareText, BISMILLAH, markerLabel, QuranText, shareText, StarNumber, SurahBanner, TranslationText } from '@/components/islamic';
 import { Header } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
-import { Badge, Card, Chip, IconButton, Row } from '@/components/ui';
+import { Badge, Card, Chip, IconButton, Row, Text } from '@/components/ui';
+import { startMarkers } from '@/core/mushafMarkers';
 import { toDateKey } from '@/core/time';
 import { getAyahsBySurah, getBookmarkedAyahs, getSurah, pageIn, toggleBookmark, type Ayah } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
@@ -171,7 +172,9 @@ export default function SurahReader() {
           <Row gap={8}>
             <StarNumber n={item.ayah} size={34} filled={active} />
             {item.sajda ? <Badge icon="arrow-down-bold-circle-outline" tone="warning" label={t('quran.sajda')} /> : null}
-            {item.rubStart && item.ayah !== 1 ? <Badge tone="neutral" label={t('quran.hizbQuarter', { n: Math.ceil(item.rub / 4) })} /> : null}
+            {startMarkers(item).map((m) => (
+              <Badge key={m.kind} tone="neutral" label={markerLabel(m, t)} />
+            ))}
           </Row>
           <Row gap={0}>
             <IconButton icon={active && audio.playing ? 'pause-circle-outline' : 'play-circle-outline'} size={38} label={t('audio.playFrom', { n: item.ayah })} onPress={() => void playSurah(surahNo, item.ayah)} />
@@ -182,6 +185,7 @@ export default function SurahReader() {
               label={t('tafsir.open')}
               onPress={() => router.push({ pathname: '/tafsir/[surah]', params: { surah: String(item.surah), ayah: String(item.ayah) } })}
             />
+            <IconButton icon="image-outline" size={38} label={t('shareImage.title')} onPress={() => router.push({ pathname: '/share-ayah', params: { surah: String(item.surah), ayah: String(item.ayah) } })} />
             <IconButton icon="share-variant-outline" size={38} label={t('common.share')} onPress={() => void shareText(ayahShareText(item.text, tr, name, item.surah, item.ayah))} />
             <IconButton
               icon="content-copy"
@@ -195,6 +199,16 @@ export default function SurahReader() {
           </Row>
         </Row>
         <QuranText>{`${item.text} ${ayahEndMarker(item.ayah, quranFont)}`}</QuranText>
+        {item.rukuEnd ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs }} accessible>
+            <Text script="arabic" size={16} color="secondary">
+              ع
+            </Text>
+            <Text variant="caption" color="secondary">
+              {markerLabel({ kind: 'ruku', no: item.rukuNo, len: item.rukuLen, inJuz: item.rukuJuz, ayahId: item.id }, t)}
+            </Text>
+          </View>
+        ) : null}
         {tr ? (
           <TranslationText lang={translation as 'en' | 'ur'} style={{ marginTop: spacing.sm }}>
             {tr}

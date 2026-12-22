@@ -234,15 +234,22 @@ export default function HomeScreen() {
             ) : null}
             <Row justify="space-between" style={{ marginTop: spacing.md }}>
               <Badge label={`${lang === 'en' ? vm.dailyAyah.surah.nameTranslit : vm.dailyAyah.surah.nameAr} · ${vm.dailyAyah.ayah.surah}:${vm.dailyAyah.ayah.ayah}`} />
-              <IconButton
-                icon="share-variant-outline"
-                label={t('common.share')}
-                onPress={() =>
-                  void shareText(
-                    ayahShareText(vm.dailyAyah!.ayah.text, translation === 'none' ? null : translation === 'ur' ? vm.dailyAyah!.ayah.ur : vm.dailyAyah!.ayah.en, vm.dailyAyah!.surah.nameTranslit, vm.dailyAyah!.ayah.surah, vm.dailyAyah!.ayah.ayah),
-                  )
-                }
-              />
+              <Row gap={0}>
+                <IconButton
+                  icon="image-outline"
+                  label={t('shareImage.title')}
+                  onPress={() => router.push({ pathname: '/share-ayah', params: { surah: String(vm.dailyAyah!.ayah.surah), ayah: String(vm.dailyAyah!.ayah.ayah) } })}
+                />
+                <IconButton
+                  icon="share-variant-outline"
+                  label={t('common.share')}
+                  onPress={() =>
+                    void shareText(
+                      ayahShareText(vm.dailyAyah!.ayah.text, translation === 'none' ? null : translation === 'ur' ? vm.dailyAyah!.ayah.ur : vm.dailyAyah!.ayah.en, vm.dailyAyah!.surah.nameTranslit, vm.dailyAyah!.ayah.surah, vm.dailyAyah!.ayah.ayah),
+                    )
+                  }
+                />
+              </Row>
             </Row>
           </Card>
         </>

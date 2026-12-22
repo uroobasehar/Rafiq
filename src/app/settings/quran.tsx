@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { BISMILLAH, QuranText } from '@/components/islamic';
@@ -58,6 +59,16 @@ export default function QuranSettings() {
             onPress={() => s.set({ mushafLayout: l })}
           />
         ))}
+      </Card>
+      <Card padding={0}>
+        <SwitchRow icon="format-list-numbered-rtl" title={t('settings.mushafMarkers')} subtitle={t('settings.mushafMarkersHint')} value={s.mushafMarkers} onValueChange={(v) => s.set({ mushafMarkers: v })} />
+        <ListItem
+          icon="file-pdf-box"
+          title={t('pdf.title')}
+          subtitle={s.mushafSource === 'text' ? t('pdf.settingsHint') : t('pdf.reading', { name: s.pdfMushafs.find((p) => p.id === s.mushafSource)?.name ?? '' })}
+          chevron
+          onPress={() => router.push('/settings/pdf-mushaf')}
+        />
       </Card>
       <Text variant="caption" color="onSurfaceVariant">
         {t('settings.layoutNote')}

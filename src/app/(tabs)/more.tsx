@@ -44,7 +44,8 @@ function Tile({ icon, label, hint, href, tint }: { icon: IconName; label: string
 export default function MoreScreen() {
   const { t } = useT();
   const { colors } = useTheme();
-  const tiles: { icon: IconName; key: 'qibla' | 'tasbeeh' | 'adhkar' | 'duas' | 'hadith' | 'calendar' | 'ramadan' | 'achievements'; href: string; tint: string }[] = [
+  const tiles: { icon: IconName; key: 'hifz' | 'qibla' | 'tasbeeh' | 'adhkar' | 'duas' | 'hadith' | 'calendar' | 'ramadan' | 'achievements'; href: string; tint: string }[] = [
+    { icon: 'head-heart-outline', key: 'hifz', href: '/hifz', tint: colors.tertiary },
     { icon: 'compass-outline', key: 'qibla', href: '/qibla', tint: colors.primary },
     { icon: 'counter', key: 'tasbeeh', href: '/tasbeeh', tint: colors.secondary },
     { icon: 'weather-sunset', key: 'adhkar', href: '/adhkar', tint: colors.tertiary },

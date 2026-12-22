@@ -1,8 +1,10 @@
 import React from 'react';
 import { Share, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import type { Marker } from '@/core/mushafMarkers';
 import type { PrayerName, TimingName } from '@/core/prayer';
 import { toArabicIndic } from '@/core/time';
+import type { useT } from '@/i18n';
 import { useSettings } from '@/stores/settingsStore';
 import { adaptQuranText } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -172,6 +174,26 @@ export async function shareText(message: string) {
     await Share.share({ message });
   } catch {
     // user dismissed
+  }
+}
+
+type TFn = ReturnType<typeof useT>['t'];
+
+/** Words for a Mushaf division sign, for badges and screen readers. */
+export function markerLabel(m: Marker, t: TFn): string {
+  switch (m.kind) {
+    case 'juz':
+      return t('quran.marker.juz', { n: m.juz });
+    case 'hizb':
+      return t('quran.marker.hizb', { n: m.hizb });
+    case 'quarter':
+      return t(m.quarter === 1 ? 'quran.marker.quarter' : m.quarter === 2 ? 'quran.marker.half' : 'quran.marker.threeQuarters', { n: m.hizb });
+    case 'manzil':
+      return t('quran.marker.manzil', { n: m.manzil });
+    case 'ruku':
+      return t('quran.marker.ruku', { no: m.no, count: m.len });
+    case 'sajda':
+      return t('quran.sajda');
   }
 }
 

@@ -32,6 +32,13 @@ export interface Ayah {
   rub: number;
   sajda: number;
   rubStart: number;
+  /** Ruku signs (see scripts/build-markers.mjs): last verse of a ruku, its number in the surah and juz, its length. */
+  rukuEnd: number;
+  rukuNo: number;
+  rukuLen: number;
+  rukuJuz: number;
+  manzil: number;
+  manzilStart: number;
   wid: number;
   wcount: number;
   wmap: string;
@@ -58,7 +65,8 @@ export interface Bookmark {
 }
 
 export const TOTAL_PAGES = 604;
-const AYAH_COLS = 'id, surah, ayah, text, en, ur, page, page16, juz, hizb, rub, sajda, rub_start AS rubStart, wid, wcount, wmap';
+const AYAH_COLS =
+  'id, surah, ayah, text, en, ur, page, page16, juz, hizb, rub, sajda, rub_start AS rubStart, ruku_end AS rukuEnd, ruku_no AS rukuNo, ruku_len AS rukuLen, ruku_juz AS rukuJuz, manzil, manzil_start AS manzilStart, wid, wcount, wmap';
 
 /** Page of a verse in a layout. */
 export const pageIn = (a: Pick<Ayah, 'page' | 'page16'>, layout: LayoutId) => (layout === 16 ? a.page16 : a.page);

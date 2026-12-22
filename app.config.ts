@@ -39,7 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: 'rafiq-muslim-companion',
     description: 'Rafiq — Muslim Daily Companion: prayer times, Azan, Quran, Qibla, adhkar, planner and more.',
     scheme: 'rafiq',
-    version: '1.1.0',
+    version: '1.2.0',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     userInterfaceStyle: 'automatic',
@@ -77,9 +77,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'android.permission.WAKE_LOCK',
         'android.permission.FOREGROUND_SERVICE',
         'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+        'android.permission.RECORD_AUDIO',
       ],
       blockedPermissions: [
-        'android.permission.RECORD_AUDIO',
         'android.permission.ACCESS_BACKGROUND_LOCATION',
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
@@ -113,7 +113,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           enableRemoteNotifications: false,
         },
       ],
-      ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: true }],
+      // The microphone is used only by the hifz checker (speech recognition), never for recording.
+      ['expo-audio', { microphonePermission: 'Allow Rafiq to hear your recitation so it can check your memorisation.', recordAudioAndroid: true, enableBackgroundPlayback: true }],
       [
         'expo-location',
         {
@@ -129,6 +130,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'expo-background-task',
       'expo-sharing',
       'expo-image',
+      [
+        'expo-speech-recognition',
+        {
+          microphonePermission: 'Allow Rafiq to hear your recitation so it can check your memorisation.',
+          speechRecognitionPermission: 'Allow Rafiq to turn your recitation into text to compare it with the Quran.',
+          androidSpeechServicePackages: ['com.google.android.googlequicksearchbox', 'com.google.android.as', 'com.google.android.tts'],
+        },
+      ],
       './plugins/withReleaseSigning',
       './plugins/withGradleMemory',
       [

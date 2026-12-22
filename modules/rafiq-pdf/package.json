@@ -1,0 +1,8 @@
+{
+  "name": "rafiq-pdf",
+  "version": "1.0.0",
+  "description": "Renders pages of a local PDF file to JPEG images (Android PdfRenderer, iOS Core Graphics) for Rafiq's PDF Mushaf",
+  "main": "index.ts",
+  "license": "MIT",
+  "private": true
+}

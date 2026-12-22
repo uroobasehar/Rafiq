@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 — 22 December 2026
+
+**New**
+- Hifz: a memorisation companion with sabaq (new lesson by lines, verses or pages; from An-Nas backwards or any surah forwards), sabqi (the latest pages, daily) and manzil (older pages in rotation, ¼–2 juz a day), reminders, and a journey screen (juz map, verses per month, streak, completion estimate, history, most-missed words).
+- Voice checking: recite from memory and each word is marked as you go — hidden text revealed word by word, wrong words in red with what was heard, skipped words in orange, extra words flagged; repeats, a basmala, spelled-out opening letters and split/joined words are handled. Uses the phone's speech recogniser (optionally on-device only) and the Tanzil standard spelling for word-by-word matching. Tap-to-mark mode for teachers, and "heard by teacher" self-assessment.
+- Mushaf margin signs: ع ruku endings with their number and length, ۞ hizb quarters, juz, manzil and sajdah, on both layouts; division badges in the verse reader; the hizb in the page header.
+- PDF Mushaf: import a scanned Mushaf (e.g. Taj Company 16 lines) from the phone or a link, set its first page, and read it with surah/juz navigation, zoom, dimming, last-read and khatm tracking. Rendered by the app's own native module.
+- Share any verse — including the Ayah of the day — as an image for a WhatsApp status (9:16), a post (4:5) or a square, in four designs.
+
+**Improved**
+- 180 tests (was 131), including a check that a perfect recitation of every verse of the Quran is matched without a single false mistake.
+
+
 ## 1.1.0 — 22 December 2026
 
 **New**

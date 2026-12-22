@@ -7,7 +7,8 @@ Rafiq's own source code, artwork (icon, splash, star pattern, widget previews) a
 | Item | Source | Terms |
 |---|---|---|
 | Arabic text (Uthmani, Hafs ʿan ʿĀṣim, 6,236 verses) | King Fahd Glorious Quran Printing Complex (KFGQPC) text as published by The Noble Qur'an Encyclopedia (quranenc.com), packaged by [`quran-json`](https://github.com/risan/quran-json) 3.1.2 | `quran-json` packaging: CC BY 4.0. The Quran text itself must be reproduced unaltered; the build script validates the verse count and the tests check every excerpt verbatim. |
-| Page, juz, hizb, rubʿ, rukūʿ and sajda boundaries of the 604-page Madani Mushaf | [`quran-meta`](https://github.com/quran-center/quran-meta) | MIT |
+| Page, juz, hizb, rubʿ, rukūʿ, manzil and sajda boundaries | [`quran-meta`](https://github.com/quran-center/quran-meta) (Tanzil metadata: 556 rukus, 240 quarters, 7 manzils) | MIT. `scripts/build-markers.mjs` moves one quarter start (15:50 → 15:49) to where the KFGQPC text prints the ۞ sign. |
+| Standard (imla'i) spelling used by the hifz checker | Tanzil Quran Text (Simple, v1.0.2), © 2008–2010 [Tanzil.net](http://tanzil.net), kept verbatim in `scripts/data/tanzil/` with its notice | CC BY 3.0, verbatim copies allowed with attribution and a link to tanzil.net. It is never displayed; it is only compared with what the speech recogniser hears. |
 | KFGQPC Uthmanic Script HAFS font (`assets/fonts/UthmanicHafs.otf`) | King Fahd Glorious Quran Printing Complex | Free to use, copy and redistribute **unmodified**; may not be sold or modified. |
 | English translation | Saheeh International (Umm Muhammad), via tanzil.net | Tanzil's translation terms allow non-commercial use with attribution; commercial use requires permission from the copyright holder. |
 | Urdu translation | Sayyid Abul Aʿla Maududi (Tafheem-ul-Quran), via tanzil.net | As above. |
@@ -25,6 +26,7 @@ Rafiq's own source code, artwork (icon, splash, star pattern, widget previews) a
 
 ## Data
 
+- Recitation checking uses each phone's own speech recogniser through [`expo-speech-recognition`](https://github.com/jamsch/expo-speech-recognition) (MIT); verse images are captured with [`react-native-view-shot`](https://github.com/gre/react-native-view-shot) (MIT); PDF pages are drawn by the platform (Android `PdfRenderer`, iOS Core Graphics) through the app's own module in `modules/rafiq-pdf`.
 - Line widths used to size Mushaf pages are measured at build time with [HarfBuzz](https://harfbuzz.github.io) (`harfbuzzjs`, MIT) — `scripts/measure-lines.mjs`.
 - Offline city list: [`city-timezones`](https://github.com/kevinroberts/city-timezones) (MIT).
 - Prayer-time calculation: [`adhan`](https://github.com/batoulapps/adhan-js) (MIT).

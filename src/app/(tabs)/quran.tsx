@@ -4,7 +4,7 @@ import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QuranText, StarNumber, TranslationText } from '@/components/islamic';
 import { Header, TAB_BAR_SPACE } from '@/components/Screen';
-import { Badge, Card, EmptyState, HeroCard, Icon, IconButton, ProgressBar, Row, Segmented, Text } from '@/components/ui';
+import { Badge, Card, Chip, EmptyState, HeroCard, Icon, IconButton, ProgressBar, Row, Segmented, Text } from '@/components/ui';
 import {
   deleteBookmark,
   getBookmarks,
@@ -231,6 +231,7 @@ export default function QuranScreen() {
         title={t('quran.title')}
         actions={
           <>
+            <Chip compact icon="head-heart-outline" label={t('hifz.short')} onPress={() => router.push('/hifz')} />
             <IconButton icon="cog-outline" label={t('settings.quran')} onPress={() => router.push('/settings/quran')} />
           </>
         }

@@ -7,13 +7,16 @@ import { shareText } from '@/components/islamic';
 import { BarChart, Button, Card, EmptyState, Icon, IconButton, ProgressBar, ProgressRing, Row, SectionHeader, Segmented, StatTile, Text, type IconName } from '@/components/ui';
 import { evaluateBadges } from '@/core/achievements';
 import { addDays, formatGregorian, formatMonthYear, keyToUtcNoon, parseDateKey, weekdayOfKey } from '@/core/time';
+import { HifzTodayCard } from '@/components/hifz';
 import { GoalRow, KhatmCard } from '@/components/planner';
 import { DAY_SLOTS, type DaySlot } from '@/core/planner';
+import { getHifzToday } from '@/data/repositories/hifzRepository';
 import { getDayProgress } from '@/data/repositories/plannerRepository';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { getDayLog } from '@/data/repositories/prayerRepository';
 import { getAchievementStats, getDaySummaries, getPeriodReport, getStreaks, monthBounds } from '@/data/repositories/statsRepository';
 import { intlLocale, useT } from '@/i18n';
+import { useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 import { useAsync, useNow } from '@/viewmodels/common';
@@ -74,6 +77,9 @@ export default function ProgressScreen() {
   const week = useAsync(() => getDaySummaries(addDays(today, -6), today), [today]);
   const monthReport = useAsync(() => getPeriodReport(monthBounds(year, month).from, monthBounds(year, month).to, today), [today, year, month]);
   const badges = useAsync(async () => evaluateBadges(await getAchievementStats(today)), [today]);
+  const hifzPlan = useSettings((s) => s.hifz);
+  const layout = useSettings((s) => s.mushafLayout);
+  const hifzDay = useAsync(async () => (hifzPlan.enabled ? getHifzToday(hifzPlan, layout, today) : null), [hifzPlan, layout, today]);
 
   const all = progress.data ?? [];
   const daily = all.filter((p) => p.goal.period === 'daily' && p.goal.kind !== 'khatm');
@@ -150,6 +156,7 @@ export default function ProgressScreen() {
             <StatTile icon="shield-sun-outline" value={String(streaks.data?.adhkar.current ?? 0)} label={t('stats.adhkarStreak')} tint={colors.tertiary} compact />
           </Row>
 
+          {hifzDay.data ? <HifzTodayCard day={hifzDay.data} /> : null}
           {plans.map((p) => (
             <KhatmCard key={p.goal.id} p={p} />
           ))}

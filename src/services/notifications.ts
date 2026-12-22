@@ -5,7 +5,9 @@ import { dailyIndex, ayahOfTheDay } from '@/core/dailyContent';
 import { gregorianKeyToHijri, isWhiteDay } from '@/core/hijri';
 import { computePrayerDay, PRAYERS, type PrayerDay, type PrayerName } from '@/core/prayer';
 import { parseReminder, resolveReminder } from '@/core/planner';
+import { getHifzToday } from '@/data/repositories/hifzRepository';
 import { getDayProgress, isScheduled, listGoals, SETTINGS_REMINDER } from '@/data/repositories/plannerRepository';
+import { isHifzDay } from '@/core/hifz';
 import { addDays, formatTime, parseHHMM, toDateKey, weekdayOfKey, zonedDateTime, type DateKey } from '@/core/time';
 import { getVoice, getVoices } from '@/config/sounds';
 import { HADITH } from '@/data/content';
@@ -347,6 +349,34 @@ function addContentForDay(out: Planned[], s: PlanSettings, key: DateKey, day: Pr
 }
 
 /** Habit reminders for the next `days` days, skipping today's habits that are already done. */
+/** A daily hifz reminder at the plan's time, on hifz days, unless today's hifz is already done. */
+export async function hifzReminders(s: PlanSettings, now: Date, days: number): Promise<Planned[]> {
+  const plan = useSettings.getState().hifz;
+  if (!plan.enabled || !plan.reminder || !s.location) return [];
+  const spec = parseReminder(plan.reminder);
+  if (!spec) return [];
+  const t = i18n.t.bind(i18n);
+  try {
+    const tz = s.location.timeZone;
+    const today = toDateKey(now, tz);
+    const layout = useSettings.getState().mushafLayout;
+    const d = await getHifzToday(plan, layout, today);
+    const doneToday = (!d.sabaq || d.sabaq.done) && d.sabqi.every((p) => p.done) && d.manzil.every((p) => p.done);
+    const out: Planned[] = [];
+    for (let i = 0; i < days; i++) {
+      const key = addDays(today, i);
+      if (!isHifzDay(plan, weekdayOfKey(key))) continue;
+      if (i === 0 && doneToday) continue;
+      const date = resolveReminder(spec, key, tz, computePrayerDay(key, s.location, s.prayer));
+      if (!date || date <= now) continue;
+      out.push({ id: `hifz-${key}`, date, priority: 5, title: t('notif.hifzTitle'), body: t('notif.hifzBody'), channel: CH.goals, data: { type: 'hifz' } });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 export async function goalReminders(s: PlanSettings, now: Date, days: number): Promise<Planned[]> {
   if (!s.notifications.goalReminders || !s.location) return [];
   const t = i18n.t.bind(i18n);
@@ -408,7 +438,7 @@ async function doReschedule(_reason: string): Promise<number> {
 
   const now = new Date();
   const horizon = Platform.OS === 'ios' ? 4 : 7;
-  let planned = [...plannedPrayerNotifications(s, now, horizon), ...(await goalReminders(s, now, Math.min(horizon, 3)))];
+  let planned = [...plannedPrayerNotifications(s, now, horizon), ...(await goalReminders(s, now, Math.min(horizon, 3))), ...(await hifzReminders(s, now, Math.min(horizon, 3)))];
   planned.sort((a, b) => a.priority - b.priority || a.date.getTime() - b.date.getTime());
   if (Platform.OS === 'ios') planned = planned.slice(0, 60);
   planned.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -486,6 +516,8 @@ export function routeForNotification(data: Record<string, unknown> | undefined) 
       return '/(tabs)/progress';
     case 'ramadan':
       return '/ramadan';
+    case 'hifz':
+      return '/hifz';
     default:
       return null;
   }

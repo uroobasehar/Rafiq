@@ -4,9 +4,10 @@ A complete, offline-first Muslim companion app for **Android and iOS**, built wi
 
 | | | | |
 |---|---|---|---|
-| ![Home](docs/screenshots/home.jpg) | ![Prayer times](docs/screenshots/prayer.jpg) | ![15-line Mushaf](docs/screenshots/mushaf.jpg) | ![16-line Mushaf](docs/screenshots/mushaf-16-line.jpg) |
+| ![Home](docs/screenshots/home.jpg) | ![Azan](docs/screenshots/azan.jpg) | ![15-line Mushaf with ruku and quarter signs](docs/screenshots/mushaf.jpg) | ![16-line Mushaf](docs/screenshots/mushaf-16-line.jpg) |
 | ![Planner with khatm plan](docs/screenshots/progress.jpg) | ![Routine & habits](docs/screenshots/routine.jpg) | ![Finish-the-Quran plan](docs/screenshots/khatm.jpg) | ![Colour schemes](docs/screenshots/themes.jpg) |
-| ![Sapphire, dark](docs/screenshots/home-sapphire-dark.jpg) | ![Arabic](docs/screenshots/home-ar.jpg) | ![Urdu, dark](docs/screenshots/home-ur-dark.jpg) | ![Adhkar](docs/screenshots/adhkar.jpg) |
+| ![Hifz: today's sabaq, sabqi and manzil](docs/screenshots/hifz.jpg) | ![Hifz test with hidden text](docs/screenshots/hifz-test.jpg) | ![Ayah as a status image](docs/screenshots/share-ayah-image.jpg) | ![Sapphire, dark](docs/screenshots/home-sapphire-dark.jpg) |
+| ![Arabic](docs/screenshots/home-ar.jpg) | ![Urdu, dark](docs/screenshots/home-ur-dark.jpg) | ![Adhkar](docs/screenshots/adhkar.jpg) | ![Prayer](docs/screenshots/prayer.jpg) |
 
 *Screenshots are from the web preview; on Android the app uses the same layouts with native fonts and controls.*
 
@@ -29,13 +30,23 @@ A complete, offline-first Muslim companion app for **Android and iOS**, built wi
 - reminders by clock time or relative to a prayer ("20 min after Fajr", "30 min after Isha");
 - per-habit streaks, 30-day consistency and a 12-month heatmap; prayer tracking, 23 achievement badges, weekly charts, monthly report.
 
+**Hifz (memorisation) with voice checking** – recite from memory and Rafiq follows along word by word with the phone's speech recogniser: the text stays hidden until each word is recited, wrong words turn red (showing what was heard), skipped words orange, extra words are flagged, while going back over a phrase, a basmala, spelled-out opening letters (ألف لام ميم) and the recogniser splitting or joining words are not counted against you. The Uthmani text is compared through the Tanzil standard spelling, word for word, so spelling conventions aren't mistaken for errors. The daily plan follows the madrasa method:
+- **Sabaq** – today's new lesson in lines, verses or pages (from An-Nas backwards or from any surah forwards); pass it to add it to your hifz;
+- **Sabqi** – the most recently memorised pages, revised daily;
+- **Manzil** – everything older in a rotating cycle (¼, ½, 1 or 2 juz a day), oldest and weakest pages first.
+Also: tap-to-mark testing for a teacher (or without speech recognition), "heard by teacher" self-assessment, marking what you already know by surah or juz, a 30-juz map, verses memorised per month, streak, estimated completion date, session history and your most-missed words. It checks words, not vowels or tajweed.
+
 **Finish-the-Quran plan (khatm)** – pick a date (7 / 30 days, 2–6 months, a year, by the end of Ramadan, or any number of days) and where you are starting. Rafiq tells you today's pages ("pages 122–142"), counts pages read in the app automatically, lets you log reading from a printed Mushaf (+1 / +5 pages, or "I've finished up to page N"), shows whether you are ahead, on track or behind, and raises or lowers the daily target so you still finish on time. It works in either Mushaf layout.
 
 **Quran** – verified Uthmani (KFGQPC Hafs) text of all 6,236 verses in a bundled SQLite database, and two printed-Mushaf layouts chosen in Settings → Quran:
 - **15 lines · Madani** (King Fahd Complex print, 604 pages);
 - **16 lines · Indo-Pak** (Taj Company print, 548 pages).
 
-Pages are drawn line by line exactly as printed, with every line measured against the real fonts at build time so it fits the screen without clipping. Verse-by-verse reader with Saheeh International (English) and Maududi (Urdu) translations; Surah/Juz/bookmark navigation; Arabic + translation search; KFGQPC Hafs or Amiri Quran fonts; reading progress and khatm tracking per layout. Works fully offline.
+Pages are drawn line by line exactly as printed, with every line measured against the real fonts at build time so it fits the screen without clipping, and the printed division signs in the margin: ع ruku endings (with the ruku's number and length, Indo-Pak style), ۞ hizb quarters, juz, manzil and sajdah.
+
+Verse-by-verse reader with Saheeh International (English) and Maududi (Urdu) translations; Surah/Juz/bookmark navigation; Arabic + translation search; KFGQPC Hafs or Amiri Quran fonts; reading progress and khatm tracking per layout. Works fully offline.
+
+**PDF Mushaf** – read a scanned copy instead, such as the 16-line Taj Company print: import a PDF from the phone or download it from a link, set which PDF page shows Al-Fatihah, and surah/juz navigation, last-read and khatm tracking work with it. Pages render natively (Android PdfRenderer / iOS Core Graphics) with zoom and a dim mode. No scans are included or hosted; use files you're allowed to use.
 
 **Tafsir: Tafheem-ul-Quran** – Sayyid Abul Aʿla Maududi's explanatory notes in Urdu and English, plus his introduction to each surah (background, period of revelation, themes). Open it from any verse, the reader header or the Mushaf. Each surah downloads once from the Quran.com API and is then available offline.
 
@@ -43,7 +54,7 @@ Pages are drawn line by line exactly as printed, with every line measured agains
 
 **Lock screen** – an *Hourly Ayah*: a quiet lock-screen notification with a verse and its translation that changes every hour, and an "Hourly Ayah" widget that can be placed on the lock screen on Android 16 QPR2 and newer (and some tablets) or on the home screen elsewhere.
 
-**Daily guidance** – Ayah of the day, 53 authentic hadith (Arabic matched letter-by-letter against the source collections, with references and grades), daily reminders, all on configurable notification schedules.
+**Daily guidance** – Ayah of the day (share it as a picture for a WhatsApp status: 9:16, 4:5 or square, four designs, with or without translation), 53 authentic hadith (Arabic matched letter-by-letter against the source collections, with references and grades), daily reminders, all on configurable notification schedules.
 
 **Tools** – Qibla compass, Tasbeeh with presets and custom dhikr, morning / evening / after-prayer / sleep / waking adhkar (54 items, sahih or hasan only), 75 categorised duas with search.
 
@@ -72,14 +83,15 @@ The requested Android-native concepts map onto their React Native equivalents:
 src/
   app/            screens (expo-router; tabs, Quran reader, Mushaf, tools, settings, onboarding)
   components/     design system (ui/), Islamic text components, prayer tracker, audio bar
-  core/           pure domain logic: prayer, Hijri, Qibla, planner & khatm maths, Mushaf line layout (no React, fully tested)
+  core/           pure domain logic: prayer, Hijri, Qibla, planner & khatm maths, Mushaf line layout and signs, hifz plan and recitation matching (no React, fully tested)
   data/           SQLite, repositories, verified content JSON
   viewmodels/     screen state + actions
   services/       notifications, audio, location, background task, ads, widget snapshot
   widgets/        Android home-screen widgets
   i18n/           en / ar / ur dictionaries (type-checked to have identical keys)
   theme/          tokens, colour schemes, fonts, theme provider
-scripts/          data builders (Quran DB, Mushaf layouts and line measurement, content verification, cities), asset generators, build helper
+scripts/          data builders (Quran DB, division signs, Tanzil text, Mushaf layouts and line measurement, content verification, cities), asset generators, build helper
+modules/rafiq-pdf/ the app's own native module that renders PDF pages (Kotlin + Swift)
 __tests__/        Jest tests
 ```
 
@@ -107,11 +119,11 @@ Build with `EXPO_PUBLIC_ADS_ENABLED=true` (plus your `ADMOB_ANDROID_APP_ID` / `E
 
 ## Tests
 
-`npm test` runs 131 tests in 14 suites covering prayer times (checked against published timetables to within 2 minutes), every calculation method, high latitudes, Hijri conversion and Ramadan dates, Qibla bearings, DST-safe time-zone maths, streaks and badges, the notification planner, offline city search, translation completeness (keys and placeholders in all three languages), content integrity (every Quranic excerpt matches the Mushaf text verbatim; every hadith and dhikr has a source and grade), both Mushaf layouts (every page of each layout reproduces all 6,236 verses exactly once and no line overflows a 320-px screen), the habit planner over a real SQLite database (automatic tracking, Baqarah plan pages, khatm targets, monthly goals, prayer-relative reminders), Tafheem download/caching and colour-scheme contrast.
+`npm test` runs 180 tests in 18 suites covering prayer times (checked against published timetables to within 2 minutes), every calculation method, high latitudes, Hijri conversion and Ramadan dates, Qibla bearings, DST-safe time-zone maths, streaks and badges, the notification planner, offline city search, translation completeness (keys and placeholders in all three languages), content integrity (every Quranic excerpt matches the Mushaf text verbatim; every hadith and dhikr has a source and grade), both Mushaf layouts (every page of each layout reproduces all 6,236 verses exactly once and no line overflows a 320-px screen), the habit planner over a real SQLite database (automatic tracking, Baqarah plan pages, khatm targets, monthly goals, prayer-relative reminders), Tafheem download/caching, colour-scheme contrast, the hifz checker (perfect recitations of every verse of the Quran come out all-correct; skipped, wrong and extra words are caught; live tracking), the hifz plan over a real database, every Mushaf margin sign on both layouts and the PDF page mapping.
 
 ## Content sources and licences
 
-See [docs/CREDITS.md](docs/CREDITS.md). In short: Quran text and font from the King Fahd Glorious Quran Printing Complex; Mushaf line layouts from Quranic Universal Library (Tarteel AI); Tafheem-ul-Quran via the Quran.com API; translations via Tanzil — confirm redistribution rights for the translations and the tafsir before publishing (see the notes there); hadith verified against the standard collections, fonts under the SIL Open Font License, audio streamed from EveryAyah / Islamic Network.
+See [docs/CREDITS.md](docs/CREDITS.md). In short: Quran text and font from the King Fahd Glorious Quran Printing Complex; Mushaf line layouts from Quranic Universal Library (Tarteel AI); Tanzil Simple text (for the hifz checker) and division metadata; Tafheem-ul-Quran via the Quran.com API; translations via Tanzil — confirm redistribution rights for the translations and the tafsir before publishing (see the notes there); hadith verified against the standard collections, fonts under the SIL Open Font License, audio streamed from EveryAyah / Islamic Network.
 
 ## Licence
 

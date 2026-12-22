@@ -41,6 +41,8 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=6144
       # Real phones (ARM) and the standard emulator (x86_64); skips obsolete 32-bit x86 to save build time.
       ORG_GRADLE_PROJECT_reactNativeArchitectures: armeabi-v7a,arm64-v8a,x86_64
+      # Optional one-tap PDF Mushaf downloads (see docs/BUILD.md); empty unless the repository variable is set.
+      EXPO_PUBLIC_PDF_MUSHAF_SOURCES: ${{ vars.PDF_MUSHAF_SOURCES }}
     steps:
       - uses: actions/checkout@v4
 

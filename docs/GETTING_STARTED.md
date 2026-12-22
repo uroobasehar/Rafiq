@@ -174,7 +174,7 @@ The full list with versions is in `package.json`.
 ```powershell
 npm run typecheck    # TypeScript: should finish with no output
 npm run lint         # ESLint: should finish with no errors
-npm test             # Jest: "Tests: 131 passed"
+npm test             # Jest: "Tests: 180 passed"
 ```
 
 If all three pass, your setup is correct.
@@ -362,7 +362,12 @@ Upload the AAB in Play Console (start with *Internal testing*). The full checkli
 | **Surah al-Baqarah in N days** | Routine → *Surah al-Baqarah plan* → choose 1 / 3 / 5 / 7… days. The Progress tab shows today's pages; tap it to open the Mushaf there |
 | **Finish-the-Quran plan** | Progress → *Plan to finish the Quran* → pick a date and starting page → **Start plan**. Read in the app (counted automatically) or tap **Log reading** for a printed Mushaf |
 | **16-line Mushaf** | Settings → Quran & recitation → *Mushaf layout* → **16 lines · Indo-Pak** |
-| **Tafheem-ul-Quran** | In the verse-by-verse reader tap **Tafsir** under a verse, or *Introduction & tafsir* at the top; in the Mushaf tap a verse and choose *Tafsir*. Needs internet the first time for each surah |
+| **Tafheem-ul-Quran** | In the verse-by-verse reader tap the open-book icon on a verse, or *Introduction & tafsir* at the top; in the Mushaf tap a verse and choose *Tafsir*. Needs internet the first time for each surah |
+| **Hifz (memorisation)** | *More* tab → **Hifz** (or the *Hifz* button on the Quran tab) → **Set up my hifz plan**. Choose the order (from An-Nas, or from any surah), how many lines a day, and how much sabqi and manzil. Tap **Recite** on today's sabaq, sabqi or manzil and read from memory. Mark what you already know under *Already memorised* |
+| **Voice checking** | Allow the microphone the first time. The words stay hidden until you recite them; red = wrong (tap it to see what was heard), orange = skipped. For privacy, turn on *Recognise speech on this phone only* in the hifz plan and download the offline Arabic model |
+| **Ruku, quarter, juz, manzil and sajdah signs** | Shown in the Mushaf margin by default; switch them off in Settings → Quran & recitation, or in the Mushaf's text-size menu |
+| **PDF Mushaf (e.g. Taj Company)** | Settings → Quran & recitation → **PDF Mushaf** → *Choose a PDF on this phone* (or paste a link and *Download*). Then set which PDF page shows Al-Fatihah and tap **Save and read this Mushaf**. Every Mushaf button in the app then opens the PDF; choose *Built-in Mushaf* to go back |
+| **Ayah as a status image** | Home → Ayah of the day → the picture icon (or the picture icon on any verse). Pick *Status / story*, a style and the translation, then **Share image** → WhatsApp → *My status* |
 | **Hourly Ayah on the lock screen** | Settings → Notifications → *Lock screen* → **Hourly Ayah on the lock screen**. For the widget: long-press the lock screen (Android 16 QPR2+) or home screen → Widgets → Rafiq → *Hourly Ayah* |
 
 ---
@@ -396,7 +401,7 @@ Still stuck? Copy the **first** red error line from the terminal and search for 
 | `npm ci` | Install exact package versions |
 | `npx expo run:android` | Build + install a development build, then start Metro |
 | `npx expo start` | Start Metro only (app already installed) |
-| `npm run typecheck` / `npm run lint` / `npm test` | Check types / lint / run the 131 tests |
+| `npm run typecheck` / `npm run lint` / `npm test` | Check types / lint / run the 180 tests |
 | `npm run apk:release` | Release APK → `android/app/build/outputs/apk/release/` |
 | `npm run aab:release` | Release AAB for Google Play → `android/app/build/outputs/bundle/release/` |
 | `npx expo prebuild --platform android --clean` | Regenerate the `android/` folder from `app.config.ts` |

@@ -51,6 +51,7 @@ export function ReaderPrefs({ visible, onClose }: { visible: boolean; onClose: (
       <Row gap={8} wrap style={{ marginTop: spacing.lg }}>
         <Chip icon="cellphone-screenshot" label={t('quran.keepScreenOn')} selected={s.keepScreenOn} onPress={() => s.set({ keepScreenOn: !s.keepScreenOn })} />
         <Chip icon="arrow-down-circle-outline" label={t('quran.autoScroll')} selected={s.audioAutoScroll} onPress={() => s.set({ audioAutoScroll: !s.audioAutoScroll })} />
+        <Chip icon="format-list-numbered-rtl" label={t('settings.mushafMarkers')} selected={s.mushafMarkers} onPress={() => s.set({ mushafMarkers: !s.mushafMarkers })} />
       </Row>
     </Sheet>
   );

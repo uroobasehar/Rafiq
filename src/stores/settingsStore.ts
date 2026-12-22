@@ -1,3 +1,4 @@
+import { DEFAULT_HIFZ_PLAN, type HifzPlan } from '@/core/hifz';
 import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -8,6 +9,27 @@ export type Language = 'en' | 'ar' | 'ur';
 export type ThemePref = 'system' | 'light' | 'dark';
 export type AzanMode = 'azan' | 'notify' | 'silent' | 'off';
 export type QuranFont = 'hafs' | 'amiri';
+
+/** A scanned Mushaf PDF the user imported or downloaded (the file lives in the app's documents folder). */
+export interface PdfMushaf {
+  id: string;
+  name: string;
+  /** file:// URI of the PDF */
+  file: string;
+  pageCount: number;
+  /** height / width of the first page */
+  pageRatio: number;
+  /** PDF page index (0-based) showing Mushaf page 1 */
+  offset: number;
+  /** printed layout the scan follows (15 or 16 lines), or null */
+  layout: 15 | 16 | null;
+  sizeBytes: number;
+  addedAt: number;
+  source: 'import' | 'download';
+  url?: string;
+  /** PDF page index last open */
+  lastIndex: number;
+}
 export type TranslationPref = 'auto' | 'en' | 'ur' | 'none';
 /** Lines per Mushaf page: 15 = Madani (604 pages), 16 = Indo-Pak Taj Company (548 pages). */
 export type MushafLayout = 15 | 16;
@@ -77,6 +99,13 @@ export interface SettingsState {
   lastRead: { surah: number; ayah: number; page: number; at: number } | null;
   mushafMode: 'page' | 'list';
   mushafLayout: MushafLayout;
+  /** Ruku, quarter, juz, manzil and sajdah signs in the Mushaf margin. */
+  mushafMarkers: boolean;
+  /** 'text' = the built-in line-by-line Mushaf, otherwise the id of a PDF Mushaf. */
+  mushafSource: string;
+  pdfMushafs: PdfMushaf[];
+  /** Hifz plan: sabaq size, sabqi and manzil amounts, order and test options. */
+  hifz: HifzPlan;
   tafsirLang: TafsirLang;
   adsConsent: 'unknown' | 'granted' | 'denied';
   showAds: boolean;
@@ -137,6 +166,10 @@ const DEFAULTS = {
   lastRead: null as SettingsState['lastRead'],
   mushafMode: 'page' as const,
   mushafLayout: 15 as MushafLayout,
+  mushafMarkers: true,
+  mushafSource: 'text',
+  pdfMushafs: [] as PdfMushaf[],
+  hifz: DEFAULT_HIFZ_PLAN,
   tafsirLang: 'auto' as TafsirLang,
   adsConsent: 'unknown' as const,
   showAds: true,
@@ -170,6 +203,7 @@ export const useSettings = create<SettingsState>()(
             perPrayer: { ...DEFAULT_NOTIFICATIONS.perPrayer, ...p.notifications?.perPrayer },
             ramadan: { ...DEFAULT_NOTIFICATIONS.ramadan, ...p.notifications?.ramadan },
           },
+          hifz: { ...DEFAULT_HIFZ_PLAN, ...p.hifz },
         };
       },
       onRehydrateStorage: () => () => {

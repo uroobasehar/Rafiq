@@ -122,3 +122,13 @@ npm run build:data      # assets/db/quran.db (text, translations, both Mushaf la
 npm run build:content -- --hadith-db path/to/hadith.db   # re-verifies adhkar, duas and hadith
 npm run build:assets    # icons, splash, widget previews and alert tones (needs Python 3, numpy, rsvg-convert)
 ```
+
+## Offering PDF Mushaf downloads
+
+The app doesn't include or link to any scanned Mushaf. If you have permission to distribute a PDF (or host your own), you can offer it as a one-tap download in *Settings → Quran → PDF Mushaf* by setting this variable when building:
+
+```bash
+EXPO_PUBLIC_PDF_MUSHAF_SOURCES='[{"name":"Taj Company 16 lines","url":"https://example.org/taj-16.pdf","layout":16}]'
+```
+
+In GitHub Actions, add it as a repository *variable* and pass it in the workflow's `env`.
