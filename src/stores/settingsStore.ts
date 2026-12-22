@@ -1,0 +1,203 @@
+import Storage from 'expo-sqlite/kv-store';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { DEFAULT_PRAYER_SETTINGS, type PrayerName, type PrayerSettings } from '@/core/prayer';
+import type { SchemeId } from '@/theme/schemes';
+
+export type Language = 'en' | 'ar' | 'ur';
+export type ThemePref = 'system' | 'light' | 'dark';
+export type AzanMode = 'azan' | 'notify' | 'silent' | 'off';
+export type QuranFont = 'hafs' | 'amiri';
+export type TranslationPref = 'auto' | 'en' | 'ur' | 'none';
+/** Lines per Mushaf page: 15 = Madani (604 pages), 16 = Indo-Pak Taj Company (548 pages). */
+export type MushafLayout = 15 | 16;
+export type TafsirLang = 'auto' | 'ur' | 'en';
+
+export interface SavedLocation {
+  mode: 'gps' | 'manual';
+  latitude: number;
+  longitude: number;
+  city: string;
+  country: string;
+  iso2: string;
+  timeZone: string;
+  updatedAt: number;
+}
+
+export interface PrayerNotifySettings {
+  mode: AzanMode;
+  /** Minutes before the prayer for a gentle heads-up (0 = none). */
+  before: number;
+}
+
+export interface NotificationSettings {
+  enabled: boolean;
+  perPrayer: Record<PrayerName, PrayerNotifySettings>;
+  voice: string; // sound id
+  fajrVoice: string;
+  /** Use AlarmManager.setAlarmClock (exact even in Doze; shows an alarm icon). */
+  alarmClockMode: boolean;
+  sunrise: boolean;
+  dailyAyah: { enabled: boolean; time: string };
+  dailyHadith: { enabled: boolean; time: string };
+  morningAdhkar: { enabled: boolean; minutesAfterFajr: number };
+  eveningAdhkar: { enabled: boolean; minutesAfterAsr: number };
+  kahfFriday: boolean;
+  sunnahFasts: boolean; // reminder the evening before Monday/Thursday & white days
+  ramadan: { sehri: boolean; sehriMinutesBefore: number; iftar: boolean; iftarMinutesBefore: number };
+  goalReminders: boolean;
+  lastThird: boolean;
+  /** A quiet notification on the lock screen with a verse and its translation, refreshed about every hour. */
+  hourlyAyah: boolean;
+}
+
+export interface SettingsState {
+  hydrated: boolean;
+  onboarded: boolean;
+  language: Language;
+  theme: ThemePref;
+  colorScheme: SchemeId;
+  uiScale: number; // 0.9 .. 1.3
+  arabicSize: number; // pt for Quran text
+  translationSize: number; // pt
+  quranFont: QuranFont;
+  translation: TranslationPref;
+  showTransliteration: boolean;
+  time24h: boolean;
+  hijriAdjustment: number; // -2..+2
+  location: SavedLocation | null;
+  prayer: PrayerSettings;
+  notifications: NotificationSettings;
+  reciter: string;
+  audioRepeatAyah: number; // times each ayah plays (1 = no repeat)
+  audioAutoScroll: boolean;
+  keepScreenOn: boolean;
+  tasbeehHaptics: boolean;
+  tasbeehSound: boolean;
+  lastRead: { surah: number; ayah: number; page: number; at: number } | null;
+  mushafMode: 'page' | 'list';
+  mushafLayout: MushafLayout;
+  tafsirLang: TafsirLang;
+  adsConsent: 'unknown' | 'granted' | 'denied';
+  showAds: boolean;
+  set: (patch: Partial<Omit<SettingsState, 'set' | 'update' | 'reset' | 'hydrated'>>) => void;
+  update: <K extends keyof SettingsState>(key: K, fn: (v: SettingsState[K]) => SettingsState[K]) => void;
+  reset: () => void;
+}
+
+const prayerNotify = (mode: AzanMode, before = 0): PrayerNotifySettings => ({ mode, before });
+
+export const DEFAULT_NOTIFICATIONS: NotificationSettings = {
+  enabled: true,
+  perPrayer: {
+    fajr: prayerNotify('azan', 0),
+    dhuhr: prayerNotify('azan', 0),
+    asr: prayerNotify('azan', 0),
+    maghrib: prayerNotify('azan', 0),
+    isha: prayerNotify('azan', 0),
+  },
+  voice: 'adhan_emerald',
+  fajrVoice: 'adhan_dawn',
+  alarmClockMode: false,
+  sunrise: false,
+  dailyAyah: { enabled: true, time: '07:30' },
+  dailyHadith: { enabled: false, time: '13:00' },
+  morningAdhkar: { enabled: true, minutesAfterFajr: 20 },
+  eveningAdhkar: { enabled: true, minutesAfterAsr: 30 },
+  kahfFriday: true,
+  sunnahFasts: false,
+  ramadan: { sehri: true, sehriMinutesBefore: 30, iftar: true, iftarMinutesBefore: 10 },
+  goalReminders: true,
+  lastThird: false,
+  hourlyAyah: false,
+};
+
+const DEFAULTS = {
+  onboarded: false,
+  language: 'en' as Language,
+  theme: 'system' as ThemePref,
+  colorScheme: 'emerald' as SchemeId,
+  uiScale: 1,
+  arabicSize: 28,
+  translationSize: 16,
+  quranFont: 'hafs' as QuranFont,
+  translation: 'auto' as TranslationPref,
+  showTransliteration: true,
+  time24h: false,
+  hijriAdjustment: 0,
+  location: null as SavedLocation | null,
+  prayer: DEFAULT_PRAYER_SETTINGS,
+  notifications: DEFAULT_NOTIFICATIONS,
+  reciter: 'alafasy',
+  audioRepeatAyah: 1,
+  audioAutoScroll: true,
+  keepScreenOn: true,
+  tasbeehHaptics: true,
+  tasbeehSound: false,
+  lastRead: null as SettingsState['lastRead'],
+  mushafMode: 'page' as const,
+  mushafLayout: 15 as MushafLayout,
+  tafsirLang: 'auto' as TafsirLang,
+  adsConsent: 'unknown' as const,
+  showAds: true,
+};
+
+export const SETTINGS_STORAGE_KEY = 'rafiq-settings';
+
+export const useSettings = create<SettingsState>()(
+  persist(
+    (set) => ({
+      ...DEFAULTS,
+      hydrated: false,
+      set: (patch) => set(patch as Partial<SettingsState>),
+      update: (key, fn) => set((s) => ({ [key]: fn(s[key]) }) as Partial<SettingsState>),
+      reset: () => set({ ...DEFAULTS, onboarded: true }),
+    }),
+    {
+      name: SETTINGS_STORAGE_KEY,
+      version: 1,
+      storage: createJSONStorage(() => Storage),
+      partialize: ({ hydrated: _h, set: _s, update: _u, reset: _r, ...rest }) => rest,
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<SettingsState>;
+        return {
+          ...current,
+          ...p,
+          prayer: { ...DEFAULT_PRAYER_SETTINGS, ...p.prayer, adjustments: { ...DEFAULT_PRAYER_SETTINGS.adjustments, ...p.prayer?.adjustments } },
+          notifications: {
+            ...DEFAULT_NOTIFICATIONS,
+            ...p.notifications,
+            perPrayer: { ...DEFAULT_NOTIFICATIONS.perPrayer, ...p.notifications?.perPrayer },
+            ramadan: { ...DEFAULT_NOTIFICATIONS.ramadan, ...p.notifications?.ramadan },
+          },
+        };
+      },
+      onRehydrateStorage: () => () => {
+        useSettings.setState({ hydrated: true });
+      },
+    },
+  ),
+);
+
+/** Synchronous read for headless contexts (widgets, background tasks) where React is not mounted. */
+export function readSettingsSync(): Partial<SettingsState> | null {
+  try {
+    const raw = Storage.getItemSync(SETTINGS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { state?: Partial<SettingsState> };
+    return parsed.state ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function effectiveTranslation(pref: TranslationPref, lang: Language): 'en' | 'ur' | 'none' {
+  if (pref === 'auto') return lang === 'ur' ? 'ur' : lang === 'ar' ? 'none' : 'en';
+  return pref;
+}
+
+/** Tafsir language: follows the app (Urdu for Urdu and Arabic users, English otherwise) unless chosen. */
+export function effectiveTafsirLang(pref: TafsirLang, lang: Language): 'ur' | 'en' {
+  if (pref !== 'auto') return pref;
+  return lang === 'en' ? 'en' : 'ur';
+}

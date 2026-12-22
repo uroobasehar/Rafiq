@@ -1,0 +1,118 @@
+# Rafiq — Muslim Daily Companion (رفیق)
+
+A complete, offline-first Muslim companion app for **Android and iOS**, built with React Native (Expo SDK 58, New Architecture). English, Arabic and Urdu, with full right-to-left layouts.
+
+| | | | |
+|---|---|---|---|
+| ![Home](docs/screenshots/home.jpg) | ![Prayer times](docs/screenshots/prayer.jpg) | ![15-line Mushaf](docs/screenshots/mushaf.jpg) | ![16-line Mushaf](docs/screenshots/mushaf-16-line.jpg) |
+| ![Planner with khatm plan](docs/screenshots/progress.jpg) | ![Routine & habits](docs/screenshots/routine.jpg) | ![Finish-the-Quran plan](docs/screenshots/khatm.jpg) | ![Colour schemes](docs/screenshots/themes.jpg) |
+| ![Sapphire, dark](docs/screenshots/home-sapphire-dark.jpg) | ![Arabic](docs/screenshots/home-ar.jpg) | ![Urdu, dark](docs/screenshots/home-ur-dark.jpg) | ![Adhkar](docs/screenshots/adhkar.jpg) |
+
+*Screenshots are from the web preview; on Android the app uses the same layouts with native fonts and controls.*
+
+## Features
+
+**Dashboard** – next prayer with live countdown and progress, Hijri + Gregorian dates, one-tap prayer tracking, quick tools, Ramadan countdown, today's routine, Ayah and Hadith of the day, upcoming Islamic dates.
+
+**Themes** – seven colour schemes (Emerald, Turquoise, Sapphire, Amethyst, Rose, Desert, Midnight), each with its own light and dark palette, plus System / Light / Dark. Every palette is tested for readable (WCAG AA) contrast. Widgets follow the chosen scheme.
+
+**Prayer times** – computed on the device with [adhan](https://github.com/batoulapps/adhan-js) (no network): GPS or 7,000+ offline cities, 16 calculation methods, Hanafi/majority Asr, high-latitude rules, per-prayer minute adjustments, Imsak, Ishraq and Chasht (Duha) times, midnight and last third of the night, weekly table. The locally customary method is chosen automatically from the country.
+
+**Azan & reminders** – per-prayer mode (Azan / tone / vibrate / off), pre-prayer reminders, separate Fajr voice, original Azan-alert tones (licensed muezzin recordings can be dropped in at build time — see `assets/sounds/adhan/README.md`), exact alarms with an optional strict alarm-clock mode, "I have prayed" and snooze actions, a full-screen Azan screen. Alerts are planned 7 days ahead (4 on iOS) and re-planned on launch, on settings changes and by a battery-friendly background task.
+
+**Habit companion (routine planner)** – a daily routine grouped into morning, daytime, evening and night, with ready-made habits you can switch on or off:
+- five daily prayers (tracked from the prayer log), Tahajjud, Ishraq and Chasht (with reminders at the right time: last third of the night, 20 min after sunrise, mid-morning);
+- Surah Yasin in the morning, Surah al-Mulk at night, Surah al-Waqiah in the evening, Surah al-Kahf on Fridays — ticked automatically when you reach the last verse in the reader;
+- **Surah al-Baqarah in 1, 3, 5, 7… days** — Rafiq shows exactly which pages to read today for your chosen Mushaf, and ticks them off as you read;
+- morning and evening adhkar (ticked when you finish them, with notification reminders), daily Quran pages, dhikr count, charity, Monday/Thursday fasts, the white-day fasts (monthly);
+- 16 one-tap Sunnah suggestions (Awwabin, Witr, as-Sajdah before sleep, istighfar, durood, sleep adhkar, Shawwal fasts, a juz a week, two khatms a year…) and unlimited custom habits with daily, weekly, monthly or yearly targets;
+- reminders by clock time or relative to a prayer ("20 min after Fajr", "30 min after Isha");
+- per-habit streaks, 30-day consistency and a 12-month heatmap; prayer tracking, 23 achievement badges, weekly charts, monthly report.
+
+**Finish-the-Quran plan (khatm)** – pick a date (7 / 30 days, 2–6 months, a year, by the end of Ramadan, or any number of days) and where you are starting. Rafiq tells you today's pages ("pages 122–142"), counts pages read in the app automatically, lets you log reading from a printed Mushaf (+1 / +5 pages, or "I've finished up to page N"), shows whether you are ahead, on track or behind, and raises or lowers the daily target so you still finish on time. It works in either Mushaf layout.
+
+**Quran** – verified Uthmani (KFGQPC Hafs) text of all 6,236 verses in a bundled SQLite database, and two printed-Mushaf layouts chosen in Settings → Quran:
+- **15 lines · Madani** (King Fahd Complex print, 604 pages);
+- **16 lines · Indo-Pak** (Taj Company print, 548 pages).
+
+Pages are drawn line by line exactly as printed, with every line measured against the real fonts at build time so it fits the screen without clipping. Verse-by-verse reader with Saheeh International (English) and Maududi (Urdu) translations; Surah/Juz/bookmark navigation; Arabic + translation search; KFGQPC Hafs or Amiri Quran fonts; reading progress and khatm tracking per layout. Works fully offline.
+
+**Tafsir: Tafheem-ul-Quran** – Sayyid Abul Aʿla Maududi's explanatory notes in Urdu and English, plus his introduction to each surah (background, period of revelation, themes). Open it from any verse, the reader header or the Mushaf. Each surah downloads once from the Quran.com API and is then available offline.
+
+**Recitation** – 12 reciters, verse-level highlighting and auto-scroll, play from any verse, repeat each verse up to 10×, loop a range for memorisation, speed control, lock-screen controls, background playback, per-surah offline download.
+
+**Lock screen** – an *Hourly Ayah*: a quiet lock-screen notification with a verse and its translation that changes every hour, and an "Hourly Ayah" widget that can be placed on the lock screen on Android 16 QPR2 and newer (and some tablets) or on the home screen elsewhere.
+
+**Daily guidance** – Ayah of the day, 53 authentic hadith (Arabic matched letter-by-letter against the source collections, with references and grades), daily reminders, all on configurable notification schedules.
+
+**Tools** – Qibla compass, Tasbeeh with presets and custom dhikr, morning / evening / after-prayer / sleep / waking adhkar (54 items, sahih or hasan only), 75 categorised duas with search.
+
+**Calendar & Ramadan** – Umm al-Qura Hijri calendar with ±2-day moon-sighting adjustment, white days, important Islamic dates, Ramadan countdown, Sehri/Iftar countdown and timetable, fasting tracker with qada balance.
+
+**Android widgets** – Prayer times, Next prayer countdown, Daily Ayah, Hourly Ayah, Today's goals; refreshed by the app, the system and the background task.
+
+**Accessibility** – English, Arabic and Urdu with right-to-left layouts, app-wide text scaling plus separate Arabic and translation sizes, screen-reader labels, large touch targets, responsive on phones and tablets.
+
+**Privacy** – no account, no analytics, no tracking. Everything is stored on the device. Location is used only on the device and only while the app is in use. The only network use is recitation audio and Tafheem notes you open. Ads are **off** by default and the AdMob SDK is not even compiled in unless you enable it.
+
+## Architecture (MVVM, offline-first)
+
+The requested Android-native concepts map onto their React Native equivalents:
+
+| Requested | In this project |
+|---|---|
+| Room database | `expo-sqlite` with versioned migrations (`src/data/db/database.ts`) and repository/DAO modules (`src/data/repositories/*`). The Quran ships as a read-only pre-built database. |
+| ViewModel | `src/viewmodels/*` hooks (`usePrayerTimes`, `useDashboard`, `useAsync`) that expose screen state, plus `actions.ts` for writes. |
+| LiveData | Zustand stores (`settingsStore`, `useDataVersion`): any write bumps a version and every bound view model re-queries. |
+| Model | Pure, unit-tested domain logic in `src/core/*` (prayer, Hijri, Qibla, streaks, achievements). |
+| Background services | `expo-background-task` (WorkManager / BGTaskScheduler) every ~6 h, or hourly while the Hourly Ayah is on; exact alarms for the alerts themselves. |
+| Secure APIs | No backend and no API keys. The only network calls are HTTPS downloads of recitation audio and Tafheem notes. |
+
+```
+src/
+  app/            screens (expo-router; tabs, Quran reader, Mushaf, tools, settings, onboarding)
+  components/     design system (ui/), Islamic text components, prayer tracker, audio bar
+  core/           pure domain logic: prayer, Hijri, Qibla, planner & khatm maths, Mushaf line layout (no React, fully tested)
+  data/           SQLite, repositories, verified content JSON
+  viewmodels/     screen state + actions
+  services/       notifications, audio, location, background task, ads, widget snapshot
+  widgets/        Android home-screen widgets
+  i18n/           en / ar / ur dictionaries (type-checked to have identical keys)
+  theme/          tokens, colour schemes, fonts, theme provider
+scripts/          data builders (Quran DB, Mushaf layouts and line measurement, content verification, cities), asset generators, build helper
+__tests__/        Jest tests
+```
+
+## Getting started
+
+**New to this? Follow [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)** — a step-by-step guide for Windows (and macOS) with VS Code: installing the tools, running the app on your phone, building an APK on your computer or on GitHub, and installing it.
+
+Quick version (Node 22 LTS, JDK 17 and the Android SDK installed):
+
+```bash
+npm ci
+npm run typecheck && npm run lint && npm test
+npx expo run:android        # build and run on a phone/emulator (development build)
+npm run apk:release         # → android/app/build/outputs/apk/release/app-release.apk
+npm run aab:release         # → android/app/build/outputs/bundle/release/app-release.aab
+```
+
+This app uses native modules (widgets, exact alarms, SQLite), so it runs as a development or release build rather than in Expo Go.
+
+Every push to `main` builds an APK and AAB on GitHub Actions (download them from the run's *Artifacts*); pushing a tag such as `v1.1.0` also publishes them on the repository's *Releases* page. Store builds, signing and the Play Console checklist are in **[docs/BUILD.md](docs/BUILD.md)**.
+
+## Optional AdMob
+
+Build with `EXPO_PUBLIC_ADS_ENABLED=true` (plus your `ADMOB_ANDROID_APP_ID` / `EXPO_PUBLIC_ADMOB_BANNER_ANDROID`, see `.env.example`). Consent is gathered with Google UMP first, ads are family-safe and non-personalised until consent, users can turn them off in Settings, and banners never appear on Quran, prayer, adhkar or Qibla screens. Without the flag the SDK is excluded from the build entirely.
+
+## Tests
+
+`npm test` runs 131 tests in 14 suites covering prayer times (checked against published timetables to within 2 minutes), every calculation method, high latitudes, Hijri conversion and Ramadan dates, Qibla bearings, DST-safe time-zone maths, streaks and badges, the notification planner, offline city search, translation completeness (keys and placeholders in all three languages), content integrity (every Quranic excerpt matches the Mushaf text verbatim; every hadith and dhikr has a source and grade), both Mushaf layouts (every page of each layout reproduces all 6,236 verses exactly once and no line overflows a 320-px screen), the habit planner over a real SQLite database (automatic tracking, Baqarah plan pages, khatm targets, monthly goals, prayer-relative reminders), Tafheem download/caching and colour-scheme contrast.
+
+## Content sources and licences
+
+See [docs/CREDITS.md](docs/CREDITS.md). In short: Quran text and font from the King Fahd Glorious Quran Printing Complex; Mushaf line layouts from Quranic Universal Library (Tarteel AI); Tafheem-ul-Quran via the Quran.com API; translations via Tanzil — confirm redistribution rights for the translations and the tafsir before publishing (see the notes there); hadith verified against the standard collections, fonts under the SIL Open Font License, audio streamed from EveryAyah / Islamic Network.
+
+## Licence
+
+The app's source code is MIT-licensed (see `LICENSE`). Bundled third-party content keeps its own licence (see `docs/CREDITS.md`).

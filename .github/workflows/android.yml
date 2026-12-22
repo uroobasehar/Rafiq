@@ -1,0 +1,108 @@
+# Builds an installable APK and a Google Play AAB on GitHub's servers.
+#
+# It runs on every push to main (APK + AAB as a downloadable artifact), from the Actions tab
+# ("Android build" → "Run workflow"), and on tags like v1.1.0 (also attached to a GitHub Release).
+# Without signing secrets you still get a working APK (signed with the debug key) for testing.
+# For Google Play, add these repository secrets (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64       base64 of your upload keystore (.jks)
+#   RAFIQ_UPLOAD_STORE_PASSWORD   keystore password
+#   RAFIQ_UPLOAD_KEY_ALIAS        key alias
+#   RAFIQ_UPLOAD_KEY_PASSWORD     key password
+# Optional: ADMOB_ANDROID_APP_ID + EXPO_PUBLIC_ADMOB_BANNER_ANDROID (and set the ads input to true).
+name: Android build
+
+on:
+  workflow_dispatch:
+    inputs:
+      ads:
+        description: 'Include the optional AdMob banner'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write # to attach the APK/AAB to a GitHub Release on tags
+    env:
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      EXPO_PUBLIC_ADS_ENABLED: ${{ inputs.ads && 'true' || 'false' }}
+      ADMOB_ANDROID_APP_ID: ${{ secrets.ADMOB_ANDROID_APP_ID }}
+      EXPO_PUBLIC_ADMOB_BANNER_ANDROID: ${{ secrets.EXPO_PUBLIC_ADMOB_BANNER_ANDROID }}
+      NODE_OPTIONS: --max-old-space-size=6144
+      # Real phones (ARM) and the standard emulator (x86_64); skips obsolete 32-bit x86 to save build time.
+      ORG_GRADLE_PROJECT_reactNativeArchitectures: armeabi-v7a,arm64-v8a,x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, lint and test
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run test:ci
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Prepare upload key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "RAFIQ_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Release builds will be signed with your upload key."
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the APK is signed with the debug key (fine for testing, not for Google Play)."
+          fi
+
+      - name: Build APK and AAB
+        working-directory: android
+        env:
+          RAFIQ_UPLOAD_STORE_PASSWORD: ${{ secrets.RAFIQ_UPLOAD_STORE_PASSWORD }}
+          RAFIQ_UPLOAD_KEY_ALIAS: ${{ secrets.RAFIQ_UPLOAD_KEY_ALIAS }}
+          RAFIQ_UPLOAD_KEY_PASSWORD: ${{ secrets.RAFIQ_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: Collect outputs
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/Rafiq-${GITHUB_REF_NAME//\//-}-${ANDROID_VERSION_CODE}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/Rafiq-${GITHUB_REF_NAME//\//-}-${ANDROID_VERSION_CODE}.aab"
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rafiq-android-${{ github.run_number }}
+          path: out/*
+          if-no-files-found: error
+
+      - name: Attach to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*

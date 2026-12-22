@@ -1,0 +1,340 @@
+import * as Clipboard from 'expo-clipboard';
+import { useKeepAwake } from 'expo-keep-awake';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, Text as RNText, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AudioBar } from '@/components/AudioBar';
+import { ayahShareText, BISMILLAH, shareText, SurahBanner, TranslationText } from '@/components/islamic';
+import { ReaderPrefs } from '@/components/ReaderPrefs';
+import { toast } from '@/components/Toaster';
+import { Button, Chip, IconButton, Row, Sheet, Text } from '@/components/ui';
+import { toArabicIndic, toDateKey } from '@/core/time';
+import { LAYOUT_LINES, LAYOUT_PAGES, lineFontSize, lineTokens, MIN_GAP_EM, pageWidthFontSize, type LayoutId } from '@/core/mushafLayout';
+import { getJuzStartPage, getLayoutPage, getSurahs, pageIn, toggleBookmark, type Ayah, type LayoutPage, type Surah } from '@/data/repositories/quranRepository';
+import { useT } from '@/i18n';
+import { playSurah, useAudio } from '@/services/quranAudio';
+import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
+import { adaptQuranText, ayahEndMarker } from '@/theme/fonts';
+import { useTheme } from '@/theme/ThemeProvider';
+import { fonts, radius, spacing } from '@/theme/tokens';
+import { recordPageRead } from '@/viewmodels/actions';
+import { useAsync } from '@/viewmodels/common';
+
+const PAPER = { light: '#FBF6EA', dark: '#0E1613' };
+
+function KeepAwake() {
+  useKeepAwake();
+  return null;
+}
+
+const MushafPage = memo(function MushafPage({
+  page,
+  layout,
+  width,
+  height,
+  surahs,
+  selected,
+  playing,
+  onAyah,
+}: {
+  page: number;
+  layout: LayoutId;
+  width: number;
+  height: number;
+  surahs: Surah[];
+  selected: number | null;
+  playing: number | null;
+  onAyah: (a: Ayah) => void;
+}) {
+  const { colors, dark } = useTheme();
+  const { t } = useT();
+  const font = useSettings((s) => s.quranFont);
+  const maxSize = useSettings((s) => s.arabicSize);
+  const [data, setData] = useState<LayoutPage | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void getLayoutPage(layout, page).then((r) => alive && setData(r));
+    return () => {
+      alive = false;
+    };
+  }, [page, layout]);
+
+  const rows = useMemo(() => (data ? data.lines.map((l) => ({ line: l, tokens: lineTokens(l, data.verses) })) : []), [data]);
+  const versesById = useMemo(() => new Map((data?.verses ?? []).map((v) => [v.id, v])), [data]);
+  const first = data?.verses[0];
+  const fontFamily = font === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri;
+
+  // One size for the page, from line widths measured with the real fonts at build time, so lines never clip;
+  // all lines fit the screen height when possible. 3% is kept back for rendering differences between platforms.
+  const innerW = (width - spacing.lg * 2 - spacing.sm * 2 - 4) * 0.97;
+  const lines = LAYOUT_LINES[layout];
+  const availH = Math.max(320, height - 92);
+  const byWidth = data ? pageWidthFontSize(data.lines, font, innerW) : 20;
+  const byHeight = availH / (lines * (font === 'hafs' ? 1.95 : 2.1));
+  const fs = Math.min(maxSize + 4, byWidth, Math.max(byHeight, 15));
+  const lineH = Math.round(fs * (font === 'hafs' ? 1.95 : 2.1));
+  const short = page <= 2;
+
+  return (
+    <View style={{ width, flex: 1, backgroundColor: dark ? PAPER.dark : PAPER.light, direction: 'rtl' }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: 130, minHeight: '100%' }} showsVerticalScrollIndicator={false}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xs, opacity: 0.8 }}>
+          <Text script="arabic" size={13} color="secondary">
+            {first ? `الجزء ${toArabicIndic(first.juz)}` : ''}
+          </Text>
+          <Text script="arabic" size={13} color="secondary">
+            {first ? `سورة ${surahs[first.surah - 1]?.nameAr ?? ''}` : ''}
+          </Text>
+        </View>
+        <View
+          style={{
+            borderWidth: 1.2,
+            borderColor: colors.gold + '88',
+            borderRadius: radius.md,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.sm,
+            justifyContent: short ? 'center' : 'flex-start',
+            minHeight: short ? availH * 0.8 : undefined,
+          }}
+        >
+          {rows.map(({ line, tokens }, i) => {
+            if (line.type === 'surah') {
+              const s = line.surah ?? 0;
+              const next = rows[i + 1]?.line;
+              const inlineBismillah = s !== 1 && s !== 9 && next?.type !== 'bismillah';
+              return (
+                <SurahBanner
+                  key={`s${line.line}`}
+                  nameAr={surahs[s - 1]?.nameAr ?? ''}
+                  height={Math.max(lineH, 40)}
+                  bismillah={
+                    inlineBismillah ? (
+                      <RNText style={{ fontFamily, fontSize: Math.round(fs * 0.62), lineHeight: Math.round(fs * 1.1), color: colors.onSecondaryContainer, textAlign: 'center' }}>
+                        {adaptQuranText(BISMILLAH, font)}
+                      </RNText>
+                    ) : undefined
+                  }
+                />
+              );
+            }
+            if (line.type === 'bismillah') {
+              return (
+                <RNText key={`b${line.line}`} style={{ fontFamily, fontSize: fs, lineHeight: lineH, height: lineH, textAlign: 'center', color: colors.primary }}>
+                  {adaptQuranText(BISMILLAH, font)}
+                </RNText>
+              );
+            }
+            const lfs = lineFontSize(line, font, innerW, fs);
+            return (
+              <View
+                key={`l${line.line}`}
+                style={{ height: lineH, flexDirection: 'row', alignItems: 'center', justifyContent: line.centered || short ? 'center' : 'space-between', gap: line.centered || short ? lfs * MIN_GAP_EM.centered : lfs * MIN_GAP_EM.justified }}
+              >
+                {tokens.map((tk) => {
+                  const hl = selected === tk.ayahId || playing === tk.ayahId;
+                  const v = versesById.get(tk.ayahId);
+                  return (
+                    <RNText
+                      key={tk.key}
+                      onPress={v ? () => onAyah(v) : undefined}
+                      suppressHighlighting
+                      accessibilityLabel={tk.text == null ? t('quran.ayahN', { n: tk.ayah }) : undefined}
+                      style={{
+                        fontFamily,
+                        fontSize: lfs,
+                        lineHeight: lineH,
+                        color: tk.text == null ? colors.gold : playing === tk.ayahId ? colors.primary : colors.onSurface,
+                        backgroundColor: hl ? colors.ayahHighlight : 'transparent',
+                      }}
+                    >
+                      {tk.text == null ? ayahEndMarker(tk.ayah, font) : adaptQuranText(tk.text, font)}
+                    </RNText>
+                  );
+                })}
+              </View>
+            );
+          })}
+        </View>
+        <View style={{ alignItems: 'center', marginTop: spacing.sm }}>
+          <View style={{ paddingHorizontal: 16, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: colors.gold + '99' }}>
+            <Text script="arabic" size={13} color="secondary" align="center">
+              {toArabicIndic(page)}
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+});
+
+export default function MushafScreen() {
+  const params = useLocalSearchParams<{ page?: string }>();
+  const layout: LayoutId = useSettings((s) => s.mushafLayout) === 16 ? 16 : 15;
+  const totalPages = LAYOUT_PAGES[layout];
+  const pages = useMemo(() => Array.from({ length: totalPages }, (_, i) => i + 1), [totalPages]);
+  const startPage = Math.min(totalPages, Math.max(1, Number(params.page) || 1));
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { t, lang } = useT();
+  const { colors, dark } = useTheme();
+  const keepOn = useSettings((s) => s.keepScreenOn);
+  const translation = effectiveTranslation(useSettings((s) => s.translation), lang);
+  const [page, setPage] = useState(startPage);
+  const [surahs, setSurahs] = useState<Surah[]>([]);
+  const [selected, setSelected] = useState<Ayah | null>(null);
+  const [prefs, setPrefs] = useState(false);
+  const [goto, setGoto] = useState(false);
+  const [gotoText, setGotoText] = useState('');
+  const listRef = useRef<FlatList<number>>(null);
+  const audio = useAudio();
+  const playingAyah = audio.surah ? audio.ayahs[audio.index] : undefined;
+
+  useEffect(() => {
+    void getSurahs().then(setSurahs);
+  }, []);
+
+  // Count the page as read after the reader stays on it for a few seconds.
+  useEffect(() => {
+    const id = setTimeout(async () => {
+      const tz = useSettings.getState().location?.timeZone;
+      await recordPageRead(page, toDateKey(new Date(), tz), layout);
+      const first = (await getLayoutPage(layout, page)).verses[0];
+      if (first) useSettings.getState().set({ lastRead: { surah: first.surah, ayah: first.ayah, page: first.page, at: Date.now() } });
+    }, 6000);
+    return () => clearTimeout(id);
+  }, [page, layout]);
+
+  // Turn the page with the recitation.
+  useEffect(() => {
+    const target = playingAyah ? pageIn(playingAyah, layout) : null;
+    if (target && target !== page) {
+      listRef.current?.scrollToIndex({ index: target - 1, animated: true });
+      // Syncing the pager with the external audio player is exactly what this effect is for.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPage(target);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playingAyah?.id]);
+
+  const onAyah = useCallback((a: Ayah) => setSelected(a), []);
+  const surahName = selected ? (surahs[selected.surah - 1]?.nameTranslit ?? '') : '';
+  const juzStarts = useAsync(async () => Promise.all([1, 5, 10, 15, 20, 25, 30].map(async (juz) => ({ juz, page: await getJuzStartPage(juz, layout) }))), [layout]);
+  const [current, setCurrent] = useState<Surah | undefined>();
+  useEffect(() => {
+    let alive = true;
+    void getLayoutPage(layout, page).then((r) => {
+      const v = r.verses[r.verses.length - 1] ?? r.verses[0];
+      if (alive && v) setCurrent(surahs[v.surah - 1]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [page, layout, surahs]);
+
+  const jump = (p: number) => {
+    const n = Math.min(totalPages, Math.max(1, p));
+    listRef.current?.scrollToIndex({ index: n - 1, animated: false });
+    setPage(n);
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: dark ? PAPER.dark : PAPER.light, paddingTop: insets.top }}>
+      {keepOn ? <KeepAwake /> : null}
+      <Row justify="space-between" style={{ paddingHorizontal: spacing.sm, height: 52 }}>
+        <IconButton icon="arrow-left" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/quran'))} />
+        <Pressable style={{ flex: 1 }} onPress={() => setGoto(true)} accessibilityRole="button" accessibilityLabel={t('quran.goToPage')}>
+          <Text variant="subtitle" align="center" numberOfLines={1}>
+            {current ? `${current.nameTranslit} · ${t('quran.pageN', { n: page })}` : t('quran.pageN', { n: page })}
+          </Text>
+        </Pressable>
+        <IconButton icon="format-list-text" label={t('quran.listView')} onPress={() => current && router.replace(`/quran/${current.id}`)} />
+        <IconButton icon="book-open-outline" label={t('tafsir.title')} onPress={() => current && router.push({ pathname: '/tafsir/[surah]', params: { surah: String(current.id) } })} />
+        <IconButton icon="format-size" label={t('quran.displaySettings')} onPress={() => setPrefs(true)} />
+      </Row>
+      <View style={{ flex: 1, direction: 'ltr' }}>
+        <FlatList
+          ref={listRef}
+          key={layout}
+          data={pages}
+          horizontal
+          inverted
+          pagingEnabled
+          initialScrollIndex={startPage - 1}
+          getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
+          keyExtractor={(p) => String(p)}
+          windowSize={3}
+          initialNumToRender={1}
+          maxToRenderPerBatch={2}
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => {
+            const p = Math.round(e.nativeEvent.contentOffset.x / width) + 1;
+            if (p !== page) setPage(p);
+          }}
+          renderItem={({ item }) => (
+            <MushafPage page={item} layout={layout} width={width} height={height - insets.top - 52} surahs={surahs} selected={selected?.id ?? null} playing={playingAyah?.id ?? null} onAyah={onAyah} />
+          )}
+        />
+      </View>
+      <AudioBar bottomInset={insets.bottom} />
+
+      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected ? `${surahName} ${selected.surah}:${selected.ayah}` : ''}>
+        {selected ? (
+          <View style={{ gap: spacing.md }}>
+            {translation !== 'none' && (translation === 'ur' ? selected.ur : selected.en) ? <TranslationText lang={translation}>{translation === 'ur' ? selected.ur : selected.en}</TranslationText> : null}
+            <Row gap={8} wrap>
+              <Chip icon="play" label={t('audio.playFrom', { n: selected.ayah })} onPress={() => { void playSurah(selected.surah, selected.ayah); setSelected(null); }} />
+              <Chip
+                icon="bookmark-outline"
+                label={t('quran.bookmark')}
+                onPress={() => {
+                  void toggleBookmark(selected.surah, selected.ayah, selected.page).then((added) => toast(added ? t('quran.bookmarked') : t('quran.unbookmarked')));
+                }}
+              />
+              <Chip icon="share-variant-outline" label={t('common.share')} onPress={() => void shareText(ayahShareText(selected.text, translation === 'none' ? null : translation === 'ur' ? selected.ur : selected.en, surahName, selected.surah, selected.ayah))} />
+              <Chip
+                icon="content-copy"
+                label={t('common.copy')}
+                onPress={() => {
+                  void Clipboard.setStringAsync(ayahShareText(selected.text, null, surahName, selected.surah, selected.ayah));
+                  toast(t('common.copied'), 'content-copy');
+                }}
+              />
+              <Chip icon="book-open-outline" label={t('tafsir.open')} onPress={() => { setSelected(null); router.push({ pathname: '/tafsir/[surah]', params: { surah: String(selected.surah), ayah: String(selected.ayah) } }); }} />
+              <Chip icon="format-list-text" label={t('quran.openInList')} onPress={() => { setSelected(null); router.push(`/quran/${selected.surah}?ayah=${selected.ayah}`); }} />
+            </Row>
+          </View>
+        ) : null}
+      </Sheet>
+
+      <Sheet visible={goto} onClose={() => setGoto(false)} title={t('quran.goToPage')}>
+        <TextInput
+          value={gotoText}
+          onChangeText={(v) => setGotoText(v.replace(/[^0-9]/g, ''))}
+          keyboardType="number-pad"
+          placeholder={`1 – ${totalPages}`}
+          placeholderTextColor={colors.onSurfaceVariant}
+          style={{ height: 52, borderRadius: radius.md, backgroundColor: colors.surfaceContainer, color: colors.onSurface, paddingHorizontal: spacing.lg, fontSize: 18, fontFamily: fonts.latin.semibold }}
+          accessibilityLabel={t('quran.goToPage')}
+        />
+        <Row gap={8} wrap style={{ marginTop: spacing.md }}>
+          {(juzStarts.data ?? []).map(({ juz, page: p }) => (
+            <Chip key={juz} label={`${t('quran.juzN', { n: juz })} · ${p}`} onPress={() => { jump(p); setGoto(false); }} />
+          ))}
+        </Row>
+        <Button
+          label={t('common.go')}
+          style={{ marginTop: spacing.lg }}
+          onPress={() => {
+            const n = Number(gotoText);
+            if (n >= 1 && n <= totalPages) {
+              jump(n);
+              setGoto(false);
+            }
+          }}
+        />
+      </Sheet>
+      <ReaderPrefs visible={prefs} onClose={() => setPrefs(false)} />
+    </View>
+  );
+}
