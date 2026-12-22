@@ -268,7 +268,9 @@ git tag v1.1.1
 git push origin v1.1.1
 ```
 
-Use a new number each time (v1.1.2, v1.2.0…). Artifacts from normal runs are deleted after 90 days; release files stay.
+Or do it on the website: **Releases → Draft a new release → Choose a tag** → type `v1.1.0` → **Create new tag** → **Publish release**. The build starts by itself and adds the APK and AAB to that release about 20 minutes later.
+
+Use a new number each time (v1.1.1, v1.2.0…). Artifacts from normal runs are deleted after 90 days; release files stay.
 
 If a build fails (red ✖), click it, then the failed step, to read the log. The first steps run the typecheck, lint and tests, so a mistake in the code stops the build early with a clear message.
 
