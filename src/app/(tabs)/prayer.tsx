@@ -10,7 +10,8 @@ import { qiblaBearing } from '@/core/qibla';
 import { addDays, clockParts, formatGregorian, keyToUtcNoon, localizeDigits } from '@/core/time';
 import { formatHijri, gregorianKeyToHijri } from '@/core/hijri';
 import { getDayLog } from '@/data/repositories/prayerRepository';
-import { duhaTime, ishraqTime } from '@/core/planner';
+import { naflTimes } from '@/core/planner';
+import { toast } from '@/components/Toaster';
 import { intlLocale, useT } from '@/i18n';
 import { useSettings, type AzanMode } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -25,6 +26,14 @@ const MODE_ICON: Record<AzanMode, React.ComponentProps<typeof Icon>['name']> = {
   off: 'bell-off-outline',
 };
 const MODE_ORDER: AzanMode[] = ['azan', 'notify', 'silent', 'off'];
+const NAFL = ['tahajjud', 'ishraq', 'chasht', 'awwabin'] as const;
+const NAFL_SETTING = { tahajjud: 'lastThird', ishraq: 'ishraq', chasht: 'chasht', awwabin: 'awwabin' } as const;
+const NAFL_ICON: Record<(typeof NAFL)[number], React.ComponentProps<typeof Icon>['name']> = {
+  tahajjud: 'weather-night',
+  ishraq: 'white-balance-sunny',
+  chasht: 'weather-sunny',
+  awwabin: 'weather-sunset-down',
+};
 
 export default function PrayerScreen() {
   const vm = usePrayerTimes(1000);
@@ -40,6 +49,7 @@ export default function PrayerScreen() {
   const madhab = useSettings((s) => s.prayer.madhab);
   const dateKey = addDays(vm.todayKey, offset);
   const day = useMemo(() => vm.dayFor(dateKey), [vm, dateKey]);
+  const nafl = useMemo(() => naflTimes(day, vm.dayFor(addDays(dateKey, 1)).fajr), [vm, day, dateKey]);
   const log = useAsync(() => getDayLog(dateKey), [dateKey]);
   const isToday = offset === 0;
   const c = clockParts(vm.remainingMs);
@@ -165,12 +175,52 @@ export default function PrayerScreen() {
             })}
           </Card>
 
+          <SectionHeader title={t('nafl.title')} icon="star-crescent" />
+          <Card padding={0}>
+            {NAFL.map((k, i) => {
+              const w = nafl[k];
+              const on = notif[NAFL_SETTING[k]];
+              return (
+                <View key={k}>
+                  {i > 0 ? <Divider inset={spacing.lg} /> : null}
+                  <Row gap={12} style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
+                    <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.tertiary + '1F', alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name={NAFL_ICON[k]} size={21} color="tertiary" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="subtitle">{t(`nafl.${k}`)}</Text>
+                      <Text variant="caption" color="onSurfaceVariant" numberOfLines={2}>
+                        {t(`nafl.${k}Hint`)}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text variant="subtitle" weight="bold">
+                        {vm.formatTime(w.start)}
+                      </Text>
+                      {w.end ? (
+                        <Text variant="caption" color="onSurfaceVariant">
+                          {t('nafl.until', { time: vm.formatTime(w.end) })}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <IconButton
+                      icon={on ? 'bell-ring' : 'bell-outline'}
+                      size={38}
+                      color={on ? colors.primary : colors.outline}
+                      label={on ? t('nafl.reminderOff', { prayer: t(`nafl.${k}`) }) : t('nafl.reminderOn', { prayer: t(`nafl.${k}`) })}
+                      onPress={() => {
+                        setSettings({ notifications: { ...notif, [NAFL_SETTING[k]]: !on } });
+                        toast(on ? t('nafl.turnedOff', { prayer: t(`nafl.${k}`) }) : t('nafl.turnedOn', { prayer: t(`nafl.${k}`), time: vm.formatTime(w.start) }), on ? 'bell-off-outline' : 'bell-ring');
+                      }}
+                    />
+                  </Row>
+                </View>
+              );
+            })}
+          </Card>
           <Row gap={spacing.sm} wrap>
             <Chip icon="clock-start" label={`${t('prayer.imsak')} ${vm.formatTime(day.imsak)}`} />
-            <Chip icon="white-balance-sunny" label={`${t('planner.nafl.ishraq')} ${vm.formatTime(ishraqTime(day))}`} />
-            <Chip icon="weather-sunny" label={`${t('planner.nafl.duha')} ${vm.formatTime(duhaTime(day))}`} />
             <Chip icon="weather-night" label={`${t('prayer.midnight')} ${vm.formatTime(day.midnight)}`} />
-            <Chip icon="star-shooting-outline" label={`${t('prayer.lastThird')} ${vm.formatTime(day.lastThird)}`} />
           </Row>
         </>
       ) : (

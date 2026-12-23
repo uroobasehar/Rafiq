@@ -9,12 +9,12 @@ import { ReaderPrefs } from '@/components/ReaderPrefs';
 import { ayahShareText, BISMILLAH, markerLabel, QuranText, shareText, StarNumber, SurahBanner, TranslationText } from '@/components/islamic';
 import { Header } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
-import { Badge, Card, Chip, IconButton, Row, Text } from '@/components/ui';
-import { startMarkers } from '@/core/mushafMarkers';
+import { Badge, Card, Chip, IconButton, Row, Sheet, Text } from '@/components/ui';
+import { markerStyleFor, startMarkers } from '@/core/mushafMarkers';
 import { toDateKey } from '@/core/time';
 import { getAyahsBySurah, getBookmarkedAyahs, getSurah, pageIn, toggleBookmark, type Ayah } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
-import { downloadSurah, isSurahDownloaded, playSurah, useAudio } from '@/services/quranAudio';
+import { isSurahDownloaded, playSurah, queueDownloads, useAudio, useDownloadQueue } from '@/services/quranAudio';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
 import { ayahEndMarker } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -41,7 +41,10 @@ export default function SurahReader() {
   const listRef = useRef<FlatList<Ayah>>(null);
   const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
   const [prefs, setPrefs] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const queued = useDownloadQueue((q) => q.queue.includes(surahNo) && q.reciter === settings.reciter);
+  const downloading = queued || audio.downloading?.surah === surahNo;
+  const [check, setCheck] = useState<number | null>(null);
+  const topAyah = useRef(startAyah);
 
   const surah = useAsync(() => getSurah(surahNo), [surahNo]);
   const ayahs = useAsync(() => getAyahsBySurah(surahNo), [surahNo]);
@@ -81,6 +84,7 @@ export default function SurahReader() {
     const viewableItems = tokens as (ListViewToken & { item: Ayah | undefined })[];
     const now = Date.now();
     const first = viewableItems[0]?.item;
+    if (first) topAyah.current = first.ayah;
     if (first) {
       useSettings.getState().set({ lastRead: { surah: first.surah, ayah: first.ayah, page: first.page, at: now } });
     }
@@ -141,14 +145,11 @@ export default function SurahReader() {
             ) : (
               <Chip
                 icon={downloading ? 'progress-download' : 'download-outline'}
-                label={downloading && audio.downloading ? `${audio.downloading.done}/${audio.downloading.total}` : t('audio.download')}
+                label={downloading ? (audio.downloading?.surah === surahNo ? `${audio.downloading.done}/${audio.downloading.total}` : t('offlineAudio.queued')) : t('audio.download')}
                 onPress={() => {
                   if (downloading) return;
-                  setDownloading(true);
-                  downloadSurah(surahNo)
-                    .then((ok) => ok && toast(t('audio.downloaded')))
-                    .catch(() => toast(t('audio.downloadFailed'), 'alert-circle-outline'))
-                    .finally(() => setDownloading(false));
+                  void queueDownloads([surahNo]);
+                  toast(t('offlineAudio.started'), 'download');
                 }}
               />
             )}
@@ -172,7 +173,7 @@ export default function SurahReader() {
           <Row gap={8}>
             <StarNumber n={item.ayah} size={34} filled={active} />
             {item.sajda ? <Badge icon="arrow-down-bold-circle-outline" tone="warning" label={t('quran.sajda')} /> : null}
-            {startMarkers(item).map((m) => (
+            {startMarkers(item, markerStyleFor(settings.mushafLayout === 16 ? 16 : 15)).map((m) => (
               <Badge key={m.kind} tone="neutral" label={markerLabel(m, t)} />
             ))}
           </Row>
@@ -227,6 +228,7 @@ export default function SurahReader() {
         subtitle={lang === 'ur' ? surah.data?.meaningUr : surah.data?.meaningEn}
         actions={
           <>
+            <IconButton icon="microphone-message" label={t('readCheck.title')} onPress={() => setCheck(topAyah.current)} />
             <IconButton icon="format-size" label={t('quran.displaySettings')} onPress={() => setPrefs(true)} />
           </>
         }
@@ -260,6 +262,44 @@ export default function SurahReader() {
       />
       <AudioBar bottomInset={insets.bottom} />
       <ReaderPrefs visible={prefs} onClose={() => setPrefs(false)} />
+      <Sheet visible={check != null} onClose={() => setCheck(null)} title={t('readCheck.title')}>
+        {ayahs.data?.length && check != null ? (
+          <View style={{ gap: spacing.md }}>
+            <Text variant="body">{t('readCheck.intro')}</Text>
+            <Text variant="label" color="onSurfaceVariant">
+              {t('readCheck.fromAyah', { n: Math.min(check, ayahs.data.length) })}
+            </Text>
+            <Row gap={8} wrap>
+              {checkRanges(ayahs.data, Math.min(check, ayahs.data.length)).map((r) => (
+                <Chip
+                  key={r.key}
+                  icon={r.icon}
+                  label={t(`readCheck.range.${r.key}`, { from: r.from.ayah, to: r.to.ayah })}
+                  onPress={() => {
+                    setCheck(null);
+                    router.push({ pathname: '/hifz/test', params: { kind: 'read', first: String(r.from.id), last: String(r.to.id) } });
+                  }}
+                />
+              ))}
+            </Row>
+            <Text variant="caption" color="onSurfaceVariant">
+              {t('readCheck.tajweedNote')}
+            </Text>
+          </View>
+        ) : null}
+      </Sheet>
     </View>
   );
+}
+
+/** Portions offered for a reading check, starting at the verse at the top of the screen. */
+function checkRanges(list: Ayah[], fromAyah: number): { key: 'verse' | 'five' | 'ruku' | 'surah'; icon: 'numeric-1-circle-outline' | 'numeric-5-circle-outline' | 'format-list-numbered-rtl' | 'book-open-variant'; from: Ayah; to: Ayah }[] {
+  const i = Math.max(0, fromAyah - 1);
+  const from = list[i];
+  const rukuEnd = list.slice(i).find((a) => a.rukuEnd) ?? list[list.length - 1];
+  const out: ReturnType<typeof checkRanges> = [{ key: 'verse', icon: 'numeric-1-circle-outline', from, to: from }];
+  if (i + 1 < list.length) out.push({ key: 'five', icon: 'numeric-5-circle-outline', from, to: list[Math.min(list.length - 1, i + 4)] });
+  if (rukuEnd.ayah > from.ayah && rukuEnd.ayah !== list[Math.min(list.length - 1, i + 4)].ayah) out.push({ key: 'ruku', icon: 'format-list-numbered-rtl', from, to: rukuEnd });
+  if (list[list.length - 1].ayah - from.ayah <= 120 && list.length - 1 > i) out.push({ key: 'surah', icon: 'book-open-variant', from, to: list[list.length - 1] });
+  return out;
 }

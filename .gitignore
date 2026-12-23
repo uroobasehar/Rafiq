@@ -17,3 +17,4 @@ coverage/
 npm-debug.*
 .DS_Store
 expo-env.d.ts
+/build/

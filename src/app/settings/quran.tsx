@@ -148,6 +148,9 @@ export default function QuranSettings() {
       </Card>
 
       <SectionHeader title={t('settings.offline')} />
+      <Card padding={0}>
+        <ListItem icon="download-circle-outline" title={t('offlineAudio.title')} subtitle={t('offlineAudio.settingsHint')} chevron onPress={() => router.push('/settings/audio-downloads')} />
+      </Card>
       <Card style={{ gap: spacing.sm }}>
         <Text variant="body">{t('settings.offlineText')}</Text>
         <View style={{ backgroundColor: colors.surfaceContainer, borderRadius: radius.md, padding: spacing.md }}>

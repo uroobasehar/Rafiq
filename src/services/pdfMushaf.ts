@@ -2,6 +2,7 @@
  * PDF Mushaf files: import from the phone, download from a link, render pages (cached as JPEGs) and delete.
  * Rendering uses the app's own native module (modules/rafiq-pdf); it is unavailable on the web.
  */
+import { Asset } from 'expo-asset';
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import RafiqPdf from '../../modules/rafiq-pdf';
@@ -33,7 +34,7 @@ function cacheDir(id: string) {
 
 const newId = () => `pdf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
-async function register(id: string, file: File, name: string, source: PdfMushaf['source'], url?: string): Promise<PdfMushaf> {
+async function register(id: string, file: File, name: string, source: PdfMushaf['source'], url?: string, fixed?: { layout: 15 | 16; offset: number }): Promise<PdfMushaf> {
   if (!RafiqPdf) throw new PdfMushafError('unsupported');
   let info;
   try {
@@ -46,14 +47,14 @@ async function register(id: string, file: File, name: string, source: PdfMushaf[
     }
     throw new PdfMushafError('notPdf');
   }
-  const layout = guessLayout(info.pageCount);
+  const layout = fixed?.layout ?? guessLayout(info.pageCount);
   const m: PdfMushaf = {
     id,
     name: name.trim() || 'Mushaf',
     file: file.uri,
     pageCount: info.pageCount,
     pageRatio: info.width > 0 ? info.height / info.width : 1.5,
-    offset: guessOffset(info.pageCount, layout),
+    offset: fixed?.offset ?? guessOffset(info.pageCount, layout),
     layout,
     sizeBytes: file.size ?? 0,
     addedAt: Date.now(),
@@ -63,6 +64,41 @@ async function register(id: string, file: File, name: string, source: PdfMushaf[
   };
   useSettings.getState().update('pdfMushafs', (list) => [...list.filter((x) => x.id !== id), m]);
   return m;
+}
+
+/** Id of Rafiq's own 16-line PDF Mushaf (assets/mushaf/rafiq-16-line.pdf, built by scripts/build-pdf-mushaf.mjs). */
+export const BUILTIN_PDF_ID = 'builtin-16';
+export const BUILTIN_PDF_NAME = 'Rafiq Mushaf · 16';
+
+let builtinPending: Promise<PdfMushaf> | null = null;
+
+/**
+ * Rafiq's own PDF Mushaf, shipped inside the app: the 16-line Taj Company page and line breaks set from the verified
+ * text. Copied out of the app bundle into the app's files on first use, then registered like any other PDF.
+ */
+export function ensureBuiltinPdf(): Promise<PdfMushaf> {
+  const existing = useSettings.getState().pdfMushafs.find((x) => x.id === BUILTIN_PDF_ID);
+  if (existing) {
+    try {
+      if (new File(existing.file).exists) return Promise.resolve(existing);
+    } catch {
+      // fall through and copy it again
+    }
+  }
+  if (!RafiqPdf) return Promise.reject(new PdfMushafError('unsupported'));
+  builtinPending ??= (async () => {
+    const asset = Asset.fromModule(require('../../assets/mushaf/rafiq-16-line.pdf'));
+    await asset.downloadAsync();
+    if (!asset.localUri) throw new PdfMushafError('notPdf');
+    const target = new File(storeDir(), `${BUILTIN_PDF_ID}.pdf`);
+    if (target.exists) target.delete();
+    await new File(asset.localUri).copy(target);
+    const m = await register(BUILTIN_PDF_ID, target, BUILTIN_PDF_NAME, 'builtin', undefined, { layout: 16, offset: 0 });
+    return m;
+  })().finally(() => {
+    builtinPending = null;
+  });
+  return builtinPending;
 }
 
 /** Lets the user pick a PDF on the phone; it is copied into the app so it stays available. */
@@ -127,7 +163,7 @@ export async function deletePdf(id: string) {
     }
   }
   clearPdfCache(id);
-  s.set({ pdfMushafs: s.pdfMushafs.filter((x) => x.id !== id), mushafSource: s.mushafSource === id ? 'text' : s.mushafSource });
+  s.set({ pdfMushafs: s.pdfMushafs.filter((x) => x.id !== id), mushafSource: s.mushafSource === id ? 'text' : s.mushafSource, lastPdfSource: s.lastPdfSource === id ? null : s.lastPdfSource });
 }
 
 export function clearPdfCache(id: string) {

@@ -66,7 +66,7 @@ function subtitleFor(p: GoalProgress, t: TFn, lang: string, surahs: Map<number, 
 }
 
 /** A tick-box style goal: done once a day. */
-const isBinary = (g: Goal) =>
+export const isBinary = (g: Goal) =>
   g.period === 'daily' && (g.kind === 'nafl' || g.kind === 'surah' || g.kind === 'fasting' || g.kind === 'charity' || (g.kind === 'adhkar' && !!g.meta.category) || (g.kind === 'custom' && g.target === 1));
 
 export function openGoal(g: Goal, p?: GoalProgress) {
@@ -94,6 +94,22 @@ export function openGoal(g: Goal, p?: GoalProgress) {
   }
 }
 
+/** Ticks a tick-box goal done (or undoes a manual tick); adhkar open their reading screen instead. */
+export function toggleGoal(p: GoalProgress, today: DateKey) {
+  const g = p.goal;
+  if (g.kind === 'surah' && g.meta.surah) return void recordSurahRead(g.meta.surah, today, !p.done);
+  if (g.kind === 'fasting' && !p.done) return void logFast(today, 'voluntary', 'fasted', today);
+  if (g.kind === 'adhkar' && !p.done) return openGoal(g, p);
+  if (p.done) {
+    if (p.manualToday > 0) void addGoalProgress(g, today, -p.manualToday, today);
+    return;
+  }
+  void addGoalProgress(g, today, Math.max(1, p.target - p.value), today);
+}
+
+/** Counted goals that take +1 taps. */
+export const hasStepper = (g: Goal) => !isBinary(g) && (g.kind === 'custom' || g.kind === 'quran' || g.kind === 'surahPlan' || g.kind === 'charity');
+
 export function GoalRow({ p, today, surahs }: { p: GoalProgress; today: DateKey; surahs: Map<number, Surah> }) {
   const { t, lang } = useT();
   const { colors } = useTheme();
@@ -104,18 +120,8 @@ export function GoalRow({ p, today, surahs }: { p: GoalProgress; today: DateKey;
   const binary = isBinary(g);
   const reminder = reminderLabel(parseReminder(g.reminder), t, lang, time24h);
 
-  const toggle = () => {
-    if (g.kind === 'surah' && g.meta.surah) return void recordSurahRead(g.meta.surah, today, !p.done);
-    if (g.kind === 'fasting' && !p.done) return void logFast(today, 'voluntary', 'fasted', today);
-    if (g.kind === 'adhkar' && !p.done) return openGoal(g, p);
-    if (p.done) {
-      if (p.manualToday > 0) void addGoalProgress(g, today, -p.manualToday, today);
-      return;
-    }
-    void addGoalProgress(g, today, Math.max(1, p.target - p.value), today);
-  };
-
-  const stepper = !binary && (g.kind === 'custom' || g.kind === 'quran' || g.kind === 'surahPlan' || g.kind === 'charity');
+  const toggle = () => toggleGoal(p, today);
+  const stepper = hasStepper(g);
 
   return (
     <Card padding={spacing.md} style={{ gap: spacing.sm, opacity: p.scheduled ? 1 : 0.55 }} onPress={() => openGoal(g, p)} accessibilityLabel={title}>

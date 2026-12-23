@@ -177,6 +177,9 @@ export default function NotificationSettingsScreen() {
         <SwitchRow icon="target" title={t('notifSettings.goals')} subtitle={t('notifSettings.goalsHint')} value={n.goalReminders} onValueChange={(v) => update({ goalReminders: v })} />
         <ListItem icon="format-list-checks" title={t('notifSettings.routineReminders')} subtitle={t('notifSettings.routineRemindersHint')} chevron onPress={() => router.push('/routine')} />
         <SwitchRow icon="weather-night" title={t('notifSettings.tahajjud')} value={n.lastThird} onValueChange={(v) => update({ lastThird: v })} />
+        <SwitchRow icon="white-balance-sunny" title={t('nafl.ishraq')} subtitle={t('nafl.ishraqHint')} value={n.ishraq} onValueChange={(v) => update({ ishraq: v })} />
+        <SwitchRow icon="weather-sunny" title={t('nafl.chasht')} subtitle={t('nafl.chashtHint')} value={n.chasht} onValueChange={(v) => update({ chasht: v })} />
+        <SwitchRow icon="weather-sunset-down" title={t('nafl.awwabin')} subtitle={t('nafl.awwabinHint')} value={n.awwabin} onValueChange={(v) => update({ awwabin: v })} />
       </Card>
 
       <SectionHeader title={t('features.ramadan')} />

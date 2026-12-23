@@ -5,6 +5,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { FlatList, Pressable, Text as RNText, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioBar } from '@/components/AudioBar';
+import { MushafTabs, type MushafTab } from '@/components/MushafTabs';
 import { PdfMushafReader } from '@/components/PdfMushafReader';
 import { ayahShareText, BISMILLAH, markerLabel, shareText, SurahBanner, TranslationText } from '@/components/islamic';
 import { ReaderPrefs } from '@/components/ReaderPrefs';
@@ -12,10 +13,10 @@ import { toast } from '@/components/Toaster';
 import { Button, Chip, IconButton, Row, Sheet, Text } from '@/components/ui';
 import { toArabicIndic, toDateKey } from '@/core/time';
 import { LAYOUT_LINES, LAYOUT_PAGES, lineFontSize, lineTokens, MIN_GAP_EM, pageWidthFontSize, type LayoutId } from '@/core/mushafLayout';
-import { lineMarkers, QUARTER_GLYPH, quarterAt, type Marker } from '@/core/mushafMarkers';
+import { JUZ_QUARTER_NAME, juzQuarterAt, lineMarkers, markerStyleFor, QUARTER_GLYPH, type Marker } from '@/core/mushafMarkers';
 import { getJuzStartPage, getLayoutPage, getSurahs, pageIn, toggleBookmark, type Ayah, type LayoutPage, type Surah } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
-import { activePdf } from '@/services/pdfMushaf';
+import { activePdf, BUILTIN_PDF_ID, ensureBuiltinPdf, pdfSupported } from '@/services/pdfMushaf';
 import { playSurah, useAudio } from '@/services/quranAudio';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
 import { adaptQuranText, ayahEndMarker } from '@/theme/fonts';
@@ -26,7 +27,9 @@ import { useAsync } from '@/viewmodels/common';
 
 const PAPER = { light: '#FBF6EA', dark: '#0E1613' };
 /** Width of the outer margin that carries the ruku, quarter, juz, manzil and sajdah signs. */
-const GUTTER = 24;
+const GUTTER = 28;
+/** Height of the 15 / 16 / PDF tab bar under the header. */
+const TABS_H = 50;
 
 /** The printed margin signs for one line, stacked in the page's outer margin. */
 function MarginMarks({ marks, height, color }: { marks: Marker[]; height: number; color: string }) {
@@ -54,11 +57,12 @@ function MarginMarks({ marks, height, color }: { marks: Marker[]; height: number
                 <RNText style={small}>{QUARTER_GLYPH[m.quarter]}</RNText>
               </View>
             );
-          case 'hizb':
+          case 'juzQuarter':
             return (
-              <View key={key} style={{ alignItems: 'center' }}>
-                <RNText style={big}>۞</RNText>
-                <RNText style={small}>{`حزب ${toArabicIndic(m.hizb)}`}</RNText>
+              <View key={key} style={{ alignItems: 'center', borderWidth: 0.8, borderColor: color, borderRadius: 4, paddingHorizontal: 1, paddingVertical: 1 }}>
+                <RNText style={{ ...small, fontFamily: fonts.arabic.bold, fontSize: 8, lineHeight: 10 }} numberOfLines={1} adjustsFontSizeToFit>
+                  {JUZ_QUARTER_NAME[m.part]}
+                </RNText>
               </View>
             );
           case 'juz':
@@ -127,8 +131,8 @@ const MushafPage = memo(function MushafPage({
   }, [page, layout]);
 
   const rows = useMemo(
-    () => (data ? data.lines.map((l) => ({ line: l, tokens: lineTokens(l, data.verses), marks: showMarks ? lineMarkers(l, data.verses) : [] })) : []),
-    [data, showMarks],
+    () => (data ? data.lines.map((l) => ({ line: l, tokens: lineTokens(l, data.verses), marks: showMarks ? lineMarkers(l, data.verses, markerStyleFor(layout)) : [] })) : []),
+    [data, showMarks, layout],
   );
   const versesById = useMemo(() => new Map((data?.verses ?? []).map((v) => [v.id, v])), [data]);
   const first = data?.verses[0];
@@ -140,7 +144,7 @@ const MushafPage = memo(function MushafPage({
   const innerW = (width - spacing.lg * 2 - spacing.sm * 2 - 4 - gutter) * 0.97;
   // Margin signs go in the outer margin: the right side of odd (right-hand) pages, the left of even ones.
   const outerRight = page % 2 === 1;
-  const where = first ? quarterAt(first.rub) : null;
+  const quarter = first ? juzQuarterAt(first.rub) : 0;
   const lines = LAYOUT_LINES[layout];
   const availH = Math.max(320, height - 92);
   const byWidth = data ? pageWidthFontSize(data.lines, font, innerW) : 20;
@@ -156,9 +160,9 @@ const MushafPage = memo(function MushafPage({
           <Text script="arabic" size={13} color="secondary">
             {first ? `الجزء ${toArabicIndic(first.juz)}` : ''}
           </Text>
-          {where && showMarks ? (
+          {quarter && showMarks ? (
             <Text script="arabic" size={13} color="secondary">
-              {`الحزب ${toArabicIndic(where.hizb)}${where.quarter ? ` ${QUARTER_GLYPH[where.quarter]}` : ''}`}
+              {JUZ_QUARTER_NAME[quarter]}
             </Text>
           ) : null}
           <Text script="arabic" size={13} color="secondary">
@@ -250,22 +254,57 @@ const MushafPage = memo(function MushafPage({
   );
 });
 
-/** The Mushaf: the chosen PDF scan if there is one, otherwise the built-in line-by-line pages. */
+type FirstVerse = Pick<Ayah, 'page' | 'page16'> | null;
+
+/**
+ * The Mushaf, with tabs for the 15-line pages, the 16-line pages and a PDF (Rafiq's own 16-line PDF built into the
+ * app, or a scan the reader added). Switching keeps the reader on the same verse.
+ */
 export default function MushafScreen() {
   const params = useLocalSearchParams<{ page?: string }>();
+  const { t } = useT();
   const source = useSettings((s) => s.mushafSource);
   const list = useSettings((s) => s.pdfMushafs);
+  const layout: LayoutId = useSettings((s) => s.mushafLayout) === 16 ? 16 : 15;
+  const [start, setStart] = useState<{ page: number | null; nonce: number }>(() => ({ page: params.page ? Number(params.page) || null : null, nonce: 0 }));
+  const [opening, setOpening] = useState(false);
   const pdf = activePdf(source, list);
-  if (pdf) return <PdfMushafReader pdf={pdf} startPage={params.page ? Number(params.page) || null : null} />;
-  return <TextMushaf />;
+  const tab: MushafTab = pdf ? 'pdf' : layout === 16 ? '16' : '15';
+
+  const switchTab = async (next: MushafTab, first: FirstVerse) => {
+    if (next === tab || opening) return;
+    const s = useSettings.getState();
+    if (next === 'pdf') {
+      if (!pdfSupported()) {
+        router.push('/settings/pdf-mushaf');
+        return;
+      }
+      setOpening(true);
+      try {
+        const target = s.pdfMushafs.find((p) => p.id === s.lastPdfSource) ?? s.pdfMushafs.find((p) => p.id === BUILTIN_PDF_ID) ?? (await ensureBuiltinPdf());
+        setStart((cur) => ({ page: first && target.layout ? pageIn(first, target.layout) : null, nonce: cur.nonce + 1 }));
+        s.set({ mushafSource: target.id, lastPdfSource: target.id, ...(target.layout ? { mushafLayout: target.layout } : {}) });
+      } catch {
+        toast(t('pdf.error.notPdf'), 'alert-circle-outline');
+      } finally {
+        setOpening(false);
+      }
+      return;
+    }
+    const L: LayoutId = next === '16' ? 16 : 15;
+    setStart((cur) => ({ page: first ? pageIn(first, L) : 1, nonce: cur.nonce + 1 }));
+    s.set({ mushafSource: 'text', mushafLayout: L });
+  };
+  const tabs = (first: FirstVerse) => <MushafTabs value={tab} onChange={(n) => void switchTab(n, first)} />;
+
+  if (pdf) return <PdfMushafReader key={`${pdf.id}-${start.nonce}`} pdf={pdf} startPage={start.page} tabs={tabs} />;
+  return <TextMushaf key={`${layout}-${start.nonce}`} layout={layout} startAt={start.page} tabs={tabs} />;
 }
 
-function TextMushaf() {
-  const params = useLocalSearchParams<{ page?: string }>();
-  const layout: LayoutId = useSettings((s) => s.mushafLayout) === 16 ? 16 : 15;
+function TextMushaf({ layout, startAt, tabs }: { layout: LayoutId; startAt: number | null; tabs: (first: FirstVerse) => React.ReactNode }) {
   const totalPages = LAYOUT_PAGES[layout];
   const pages = useMemo(() => Array.from({ length: totalPages }, (_, i) => i + 1), [totalPages]);
-  const startPage = Math.min(totalPages, Math.max(1, Number(params.page) || 1));
+  const startPage = Math.min(totalPages, Math.max(1, startAt ?? 1));
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { t, lang } = useT();
@@ -313,11 +352,13 @@ function TextMushaf() {
   const surahName = selected ? (surahs[selected.surah - 1]?.nameTranslit ?? '') : '';
   const juzStarts = useAsync(async () => Promise.all([1, 5, 10, 15, 20, 25, 30].map(async (juz) => ({ juz, page: await getJuzStartPage(juz, layout) }))), [layout]);
   const [current, setCurrent] = useState<Surah | undefined>();
+  const [firstVerse, setFirstVerse] = useState<FirstVerse>(null);
   useEffect(() => {
     let alive = true;
     void getLayoutPage(layout, page).then((r) => {
       const v = r.verses[r.verses.length - 1] ?? r.verses[0];
       if (alive && v) setCurrent(surahs[v.surah - 1]);
+      if (alive) setFirstVerse(r.verses.find((x) => x.wid >= (r.lines.find((l) => l.type === 'ayah')?.firstWord ?? 0)) ?? r.verses[0] ?? null);
     });
     return () => {
       alive = false;
@@ -344,6 +385,7 @@ function TextMushaf() {
         <IconButton icon="book-open-outline" label={t('tafsir.title')} onPress={() => current && router.push({ pathname: '/tafsir/[surah]', params: { surah: String(current.id) } })} />
         <IconButton icon="format-size" label={t('quran.displaySettings')} onPress={() => setPrefs(true)} />
       </Row>
+      {tabs(firstVerse)}
       <View style={{ flex: 1, direction: 'ltr' }}>
         <FlatList
           ref={listRef}
@@ -364,7 +406,7 @@ function TextMushaf() {
             if (p !== page) setPage(p);
           }}
           renderItem={({ item }) => (
-            <MushafPage page={item} layout={layout} width={width} height={height - insets.top - 52} surahs={surahs} selected={selected?.id ?? null} playing={playingAyah?.id ?? null} onAyah={onAyah} />
+             <MushafPage page={item} layout={layout} width={width} height={height - insets.top - 52 - TABS_H} surahs={surahs} selected={selected?.id ?? null} playing={playingAyah?.id ?? null} onAyah={onAyah} />
           )}
         />
       </View>
@@ -395,6 +437,18 @@ function TextMushaf() {
               />
               <Chip icon="book-open-outline" label={t('tafsir.open')} onPress={() => { setSelected(null); router.push({ pathname: '/tafsir/[surah]', params: { surah: String(selected.surah), ayah: String(selected.ayah) } }); }} />
               <Chip icon="format-list-text" label={t('quran.openInList')} onPress={() => { setSelected(null); router.push(`/quran/${selected.surah}?ayah=${selected.ayah}`); }} />
+              <Chip
+                icon="microphone-message"
+                label={t('readCheck.chip')}
+                onPress={() => {
+                  const sel = selected;
+                  setSelected(null);
+                  void getLayoutPage(layout, page).then((r) => {
+                    const last = r.verses[r.verses.length - 1];
+                    router.push({ pathname: '/hifz/test', params: { kind: 'read', first: String(sel.id), last: String(Math.max(sel.id, last?.id ?? sel.id)) } });
+                  });
+                }}
+              />
             </Row>
           </View>
         ) : null}

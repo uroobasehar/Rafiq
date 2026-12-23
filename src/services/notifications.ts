@@ -4,8 +4,10 @@ import { Platform } from 'react-native';
 import { dailyIndex, ayahOfTheDay } from '@/core/dailyContent';
 import { gregorianKeyToHijri, isWhiteDay } from '@/core/hijri';
 import { computePrayerDay, PRAYERS, type PrayerDay, type PrayerName } from '@/core/prayer';
-import { parseReminder, resolveReminder } from '@/core/planner';
-import { getHifzToday } from '@/data/repositories/hifzRepository';
+import { naflTimes, parseReminder, resolveReminder } from '@/core/planner';
+import { getHifzToday, getSurahGoalsToday } from '@/data/repositories/hifzRepository';
+import { getSurahs } from '@/data/repositories/quranRepository';
+import { goalDoneToday, isPlanDay } from '@/core/hifzGoals';
 import { getDayProgress, isScheduled, listGoals, SETTINGS_REMINDER } from '@/data/repositories/plannerRepository';
 import { isHifzDay } from '@/core/hifz';
 import { addDays, formatTime, parseHHMM, toDateKey, weekdayOfKey, zonedDateTime, type DateKey } from '@/core/time';
@@ -346,42 +348,76 @@ function addContentForDay(out: Planned[], s: PlanSettings, key: DateKey, day: Pr
       data: { type: 'prayer-tab' },
     });
   }
+  const nafl = naflTimes(day);
+  const fmt = (d: Date) => formatTime(d, { timeZone: tz, locale: intlLocale(s.language), hour12: !s.time24h });
+  if (n.ishraq) {
+    push({ id: `ishraq-${key}`, date: nafl.ishraq.start, priority: 6, title: t('notif.ishraqTitle'), body: t('notif.ishraqBody'), channel: CH.content, data: { type: 'prayer-tab' } });
+  }
+  if (n.chasht) {
+    push({ id: `chasht-${key}`, date: nafl.chasht.start, priority: 6, title: t('notif.chashtTitle'), body: t('notif.chashtBody', { time: fmt(nafl.chasht.end ?? day.dhuhr) }), channel: CH.content, data: { type: 'prayer-tab' } });
+  }
+  if (n.awwabin) {
+    push({ id: `awwabin-${key}`, date: nafl.awwabin.start, priority: 6, title: t('notif.awwabinTitle'), body: t('notif.awwabinBody'), channel: CH.content, data: { type: 'prayer-tab' } });
+  }
 }
 
-/** Habit reminders for the next `days` days, skipping today's habits that are already done. */
-/** A daily hifz reminder at the plan's time, on hifz days, unless today's hifz is already done. */
+/** A daily hifz reminder at the plan's time on hifz days (unless today's hifz is done), and one per surah plan. */
 export async function hifzReminders(s: PlanSettings, now: Date, days: number): Promise<Planned[]> {
-  const plan = useSettings.getState().hifz;
-  if (!plan.enabled || !plan.reminder || !s.location) return [];
-  const spec = parseReminder(plan.reminder);
-  if (!spec) return [];
+  const { hifz: plan, hifzGoals: goals = [], mushafLayout: layout } = useSettings.getState();
+  if (!s.location) return [];
   const t = i18n.t.bind(i18n);
-  try {
-    const tz = s.location.timeZone;
-    const today = toDateKey(now, tz);
-    const layout = useSettings.getState().mushafLayout;
-    const d = await getHifzToday(plan, layout, today);
-    const doneToday = (!d.sabaq || d.sabaq.done) && d.sabqi.every((p) => p.done) && d.manzil.every((p) => p.done);
-    const out: Planned[] = [];
-    for (let i = 0; i < days; i++) {
-      const key = addDays(today, i);
-      if (!isHifzDay(plan, weekdayOfKey(key))) continue;
-      if (i === 0 && doneToday) continue;
-      const date = resolveReminder(spec, key, tz, computePrayerDay(key, s.location, s.prayer));
-      if (!date || date <= now) continue;
-      out.push({ id: `hifz-${key}`, date, priority: 5, title: t('notif.hifzTitle'), body: t('notif.hifzBody'), channel: CH.goals, data: { type: 'hifz' } });
+  const out: Planned[] = [];
+  const tz = s.location.timeZone;
+  const today = toDateKey(now, tz);
+  const spec = plan.enabled ? parseReminder(plan.reminder) : null;
+  if (spec) {
+    try {
+      const d = await getHifzToday(plan, layout, today);
+      const doneToday = (!d.sabaq || d.sabaq.done) && d.sabqi.every((p) => p.done) && d.manzil.every((p) => p.done);
+      for (let i = 0; i < days; i++) {
+        const key = addDays(today, i);
+        if (!isHifzDay(plan, weekdayOfKey(key))) continue;
+        if (i === 0 && doneToday) continue;
+        const date = resolveReminder(spec, key, tz, computePrayerDay(key, s.location, s.prayer));
+        if (!date || date <= now) continue;
+        out.push({ id: `hifz-${key}`, date, priority: 5, title: t('notif.hifzTitle'), body: t('notif.hifzBody'), channel: CH.goals, data: { type: 'hifz' } });
+      }
+    } catch {
+      // reminders are best effort
     }
-    return out;
-  } catch {
-    return [];
   }
+  const withReminder = goals.filter((g) => parseReminder(g.reminder));
+  if (withReminder.length) {
+    try {
+      const [states, surahs] = await Promise.all([getSurahGoalsToday(withReminder, today), getSurahs()]);
+      for (const g of withReminder) {
+        const st = states.get(g.id);
+        if (!st || st.status === 'finished') continue;
+        const gspec = parseReminder(g.reminder)!;
+        const name = surahs[g.surah - 1]?.nameTranslit ?? String(g.surah);
+        for (let i = 0; i < days; i++) {
+          const key = addDays(today, i);
+          if (key < g.start || !isPlanDay(g.days, key)) continue;
+          if (i === 0 && goalDoneToday(st)) continue;
+          const date = resolveReminder(gspec, key, tz, computePrayerDay(key, s.location, s.prayer));
+          if (!date || date <= now) continue;
+          out.push({ id: `hifzgoal-${g.id}-${key}`, date, priority: 5, title: t('notif.hifzGoalTitle', { surah: name }), body: t('notif.hifzGoalBody'), channel: CH.goals, data: { type: 'hifz' } });
+        }
+      }
+    } catch {
+      // reminders are best effort
+    }
+  }
+  return out;
 }
 
 export async function goalReminders(s: PlanSettings, now: Date, days: number): Promise<Planned[]> {
   if (!s.notifications.goalReminders || !s.location) return [];
   const t = i18n.t.bind(i18n);
   try {
-    const goals = (await listGoals()).filter((g) => g.reminder && !(g.builtin && SETTINGS_REMINDER[g.builtin]));
+    // Nafl prayers whose reminder is switched on in the prayer settings are announced there, not twice.
+    const naflOn: Partial<Record<string, boolean>> = { tahajjud: s.notifications.lastThird, ishraq: s.notifications.ishraq, duha: s.notifications.chasht, awwabin: s.notifications.awwabin };
+    const goals = (await listGoals()).filter((g) => g.reminder && !(g.builtin && SETTINGS_REMINDER[g.builtin]) && !(g.kind === 'nafl' && g.meta.prayer && naflOn[g.meta.prayer]));
     const tz = s.location.timeZone;
     const today = toDateKey(now, tz);
     const todayProgress = await getDayProgress(today);

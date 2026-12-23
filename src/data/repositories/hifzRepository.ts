@@ -14,6 +14,7 @@ import {
   type PageState,
   type VerseRef,
 } from '@/core/hifz';
+import { surahGoalToday, type SurahGoal, type SurahGoalToday } from '@/core/hifzGoals';
 import { LAYOUT_LINES, type LayoutId } from '@/core/mushafLayout';
 import { addDays, type DateKey } from '@/core/time';
 import { getAppDb, getQuranDb } from '../db/database';
@@ -336,6 +337,30 @@ export async function getHifzToday(plan: HifzPlan, layout: LayoutId, today: Date
   const sabqi = rotation(window, plan.sabqiPerDay, today).map(toPortion);
   const manzil = rotation(older, plan.manzilPerDay, today).map(toPortion);
   return { sabaq, sabqi, manzil, memorisedWords, finished: !first && learntToday.length === 0 };
+}
+
+// ───────────────────────── Surah plans
+
+/** Today's lesson and revision for each surah plan, keyed by plan id. */
+export async function getSurahGoalsToday(goals: SurahGoal[], today: DateKey): Promise<Map<string, SurahGoalToday>> {
+  const out = new Map<string, SurahGoalToday>();
+  if (goals.length === 0) return out;
+  const { bySurah } = await getVerseIndex();
+  const hifz = await getHifzAyahs();
+  for (const g of goals) {
+    const verses = (bySurah.get(g.surah) ?? []).map((v) => {
+      const h = hifz.get(v.id);
+      return { id: v.id, ayah: v.ayah, memorisedAt: h?.memorizedAt ?? null, lastReview: h?.lastReview ?? null };
+    });
+    out.set(g.id, surahGoalToday(g, verses, today));
+  }
+  return out;
+}
+
+/** Words in a range of verses (for self-assessed sessions). */
+export async function wordsIn(firstAyah: number, lastAyah: number): Promise<number> {
+  const { verses } = await getVerseIndex();
+  return verses.filter((v) => v.id >= firstAyah && v.id <= lastAyah).reduce((n, v) => n + v.wcount - 1, 0);
 }
 
 // ───────────────────────── Journey

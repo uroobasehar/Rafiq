@@ -5,7 +5,7 @@ import { Screen } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
 import { Button, Card, Chip, EmptyState, ListItem, ProgressBar, Row, SectionHeader, Text } from '@/components/ui';
 import { useT } from '@/i18n';
-import { configuredSources, deletePdf, downloadPdf, importPdf, PdfMushafError, pdfSupported } from '@/services/pdfMushaf';
+import { BUILTIN_PDF_ID, configuredSources, deletePdf, downloadPdf, ensureBuiltinPdf, importPdf, PdfMushafError, pdfSupported } from '@/services/pdfMushaf';
 import { useSettings, type PdfMushaf } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
@@ -24,9 +24,24 @@ export default function PdfMushafSettings() {
   const abort = useRef<AbortController | null>(null);
   const sources = configuredSources();
 
+  const [opening, setOpening] = useState(false);
+  const hasBuiltin = s.pdfMushafs.some((p) => p.id === BUILTIN_PDF_ID);
+
   const choose = (id: string) => {
     const pdf = s.pdfMushafs.find((p) => p.id === id);
-    s.set({ mushafSource: id, ...(pdf?.layout ? { mushafLayout: pdf.layout } : {}) });
+    s.set({ mushafSource: id, lastPdfSource: id, ...(pdf?.layout ? { mushafLayout: pdf.layout } : {}) });
+  };
+
+  const openBuiltin = async () => {
+    setOpening(true);
+    try {
+      const m = await ensureBuiltinPdf();
+      choose(m.id);
+    } catch (e) {
+      fail(e);
+    } finally {
+      setOpening(false);
+    }
   };
 
   const added = (m: PdfMushaf) => {
@@ -83,17 +98,26 @@ export default function PdfMushafSettings() {
           subtitle={t(s.mushafLayout === 16 ? 'settings.layout16' : 'settings.layout15')}
           onPress={() => s.set({ mushafSource: 'text' })}
         />
+        {hasBuiltin ? null : (
+          <ListItem
+            icon="radiobox-blank"
+            iconBg="transparent"
+            title={t('pdf.builtinTitle')}
+            subtitle={opening ? t('pdf.preparing') : t('pdf.builtinHint')}
+            onPress={() => void openBuiltin()}
+          />
+        )}
         {s.pdfMushafs.map((m) => (
           <ListItem
             key={m.id}
             icon={s.mushafSource === m.id ? 'radiobox-marked' : 'radiobox-blank'}
             iconBg="transparent"
-            title={m.name}
-            subtitle={`${t('pdf.pages', { count: m.pageCount })} · ${mb(m.sizeBytes)} MB · ${m.layout ? t(m.layout === 16 ? 'settings.layout16' : 'settings.layout15') : t('pdf.layoutOther')}`}
+            title={m.id === BUILTIN_PDF_ID ? t('pdf.builtinTitle') : m.name}
+            subtitle={m.id === BUILTIN_PDF_ID ? t('pdf.builtinHint') : `${t('pdf.pages', { count: m.pageCount })} · ${mb(m.sizeBytes)} MB · ${m.layout ? t(m.layout === 16 ? 'settings.layout16' : 'settings.layout15') : t('pdf.layoutOther')}`}
             onPress={() => choose(m.id)}
             trailing={
               <Row gap={4}>
-                <Chip compact icon="tune-variant" label={t('pdf.calibrate')} onPress={() => router.push({ pathname: '/pdf-calibrate', params: { id: m.id } })} />
+                {m.id === BUILTIN_PDF_ID ? null : <Chip compact icon="tune-variant" label={t('pdf.calibrate')} onPress={() => router.push({ pathname: '/pdf-calibrate', params: { id: m.id } })} />}
                 <Chip
                   compact
                   icon="trash-can-outline"

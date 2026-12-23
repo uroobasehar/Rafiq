@@ -49,7 +49,7 @@ const NAFL: NaflPrayer[] = ['tahajjud', 'ishraq', 'duha', 'awwabin', 'witr'];
 const ADHKAR_CATS = ['morning', 'evening', 'afterPrayer', 'sleep', 'waking'];
 const NAFL_REMINDER: Record<NaflPrayer, string | null> = { tahajjud: '@lastThird', ishraq: '@sunrise+20', duha: '@duha', awwabin: '@maghrib+15', witr: '@isha+30' };
 
-function newGoal(): Goal {
+function newGoal(period: GoalPeriod = 'daily'): Goal {
   return {
     id: `goal-${Date.now()}`,
     kind: 'custom',
@@ -63,17 +63,18 @@ function newGoal(): Goal {
     sort: 99,
     active: true,
     builtin: null,
-    period: 'daily',
+    period,
     meta: {},
   };
 }
 
 export default function GoalEditorRoute() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, period } = useLocalSearchParams<{ id?: string; period?: string }>();
   const goals = useAsync(() => listGoals(true), []);
   if (id && goals.data === undefined) return <Screen back title="">{null}</Screen>;
   const existing = goals.data?.find((x) => x.id === id);
-  return <GoalEditor key={existing?.id ?? 'new'} existing={existing} count={goals.data?.length ?? 0} />;
+  const p = GOAL_PERIODS.includes(period as GoalPeriod) ? (period as GoalPeriod) : 'daily';
+  return <GoalEditor key={existing?.id ?? 'new'} existing={existing} count={goals.data?.length ?? 0} period={p} />;
 }
 
 function ReminderEditor({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
@@ -181,13 +182,13 @@ function SettingsReminder({ which }: { which: 'morningAdhkar' | 'eveningAdhkar' 
   );
 }
 
-function GoalEditor({ existing, count }: { existing?: Goal; count: number }) {
+function GoalEditor({ existing, count, period }: { existing?: Goal; count: number; period: GoalPeriod }) {
   const { t, lang } = useT();
   const { colors, dark, font } = useTheme();
   const layout = useSettings((s) => s.mushafLayout);
   const pt = usePrayerTimes(60_000);
   const today = pt.todayKey;
-  const [g, setG] = useState<Goal>(() => existing ?? newGoal());
+  const [g, setG] = useState<Goal>(() => existing ?? newGoal(period));
   const [surahSheet, setSurahSheet] = useState(false);
   const surahs = useAsync(getSurahs, []);
   const surahPages = useAsync(async () => (g.kind === 'surahPlan' && g.meta.surah ? getSurahPages(g.meta.surah, layout) : []), [g.kind, g.meta.surah, layout]);

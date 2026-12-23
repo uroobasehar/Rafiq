@@ -76,7 +76,16 @@ const PdfPage = memo(function PdfPage({ id, file, ratio, index, width, height, z
 });
 
 /** Reads a scanned Mushaf PDF page by page, right to left, with tracking when the scan matches a known layout. */
-export function PdfMushafReader({ pdf, startPage }: { pdf: PdfMushaf; startPage: number | null }) {
+export function PdfMushafReader({
+  pdf,
+  startPage,
+  tabs,
+}: {
+  pdf: PdfMushaf;
+  startPage: number | null;
+  /** The 15 / 16 / PDF tab bar, given the first verse on the page shown. */
+  tabs?: (first: { page: number; page16: number } | null) => React.ReactNode;
+}) {
   const { t } = useT();
   const { colors, dark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -91,7 +100,15 @@ export function PdfMushafReader({ pdf, startPage }: { pdf: PdfMushaf; startPage:
   const listRef = useRef<FlatList<number>>(null);
   const indexes = useMemo(() => Array.from({ length: pdf.pageCount }, (_, i) => i), [pdf.pageCount]);
   const page = pageForPdfIndex(index, pdf);
-  const pageH = height - insets.top - 52 - insets.bottom - 8;
+  const pageH = height - insets.top - 52 - (tabs ? 50 : 0) - insets.bottom - 8;
+  const [firstVerse, setFirstVerse] = useState<{ page: number; page16: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (pdf.layout && page != null) void getLayoutPage(pdf.layout, page).then((r) => alive && setFirstVerse(r.verses[0] ?? null));
+    return () => {
+      alive = false;
+    };
+  }, [pdf.layout, page]);
 
   // Remember the place, and count the page as read after a few seconds on it.
   useEffect(() => {
@@ -133,6 +150,7 @@ export function PdfMushafReader({ pdf, startPage }: { pdf: PdfMushaf; startPage:
         <IconButton icon={dim ? 'brightness-4' : 'brightness-5'} label={t('pdf.dim')} onPress={() => setDim(!dim)} />
         <IconButton icon="cog-outline" label={t('pdf.manage')} onPress={() => router.push('/settings/pdf-mushaf')} />
       </Row>
+      {tabs ? tabs(firstVerse) : null}
       <View style={{ flex: 1, direction: 'ltr' }}>
         <FlatList
           ref={listRef}

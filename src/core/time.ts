@@ -166,7 +166,7 @@ export function formatTime(date: Date, opts: { timeZone?: string; locale?: strin
 
 export function formatGregorian(
   date: Date,
-  opts: { timeZone?: string; locale?: string; style?: 'long' | 'medium' | 'short' | 'weekday' } = {},
+  opts: { timeZone?: string; locale?: string; style?: 'long' | 'medium' | 'short' | 'weekday' | 'month' } = {},
 ): string {
   const style = opts.style ?? 'long';
   const o: Intl.DateTimeFormatOptions =
@@ -176,7 +176,9 @@ export function formatGregorian(
         ? { day: 'numeric', month: 'short', year: 'numeric' }
         : style === 'weekday'
           ? { weekday: 'short' }
-          : { day: 'numeric', month: 'short' };
+          : style === 'month'
+            ? { month: 'short' }
+            : { day: 'numeric', month: 'short' };
   const f = formatter(opts.locale ?? 'en', { ...o, timeZone: opts.timeZone });
   return f ? f.format(date) : date.toDateString();
 }

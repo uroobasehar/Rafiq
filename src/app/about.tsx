@@ -1,10 +1,10 @@
 import * as Application from 'expo-application';
+import { Image } from 'expo-image';
 import React from 'react';
 import { Platform, View } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card, HeroCard, Icon, Row, SectionHeader, Text, type IconName } from '@/components/ui';
 import { useT } from '@/i18n';
-import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
 function Point({ icon, text }: { icon: IconName; text: string }) {
@@ -22,6 +22,8 @@ const CREDITS: { title: string; body: string }[] = [
   { title: 'Quran text', body: 'Uthmani Hafs text of the King Fahd Glorious Quran Printing Complex (via QuranEnc / quran-json, CC BY-SA 4.0).' },
   { title: 'Translations', body: 'English: Saheeh International. Urdu: Abul A‘la Maududi (Tafheem-ul-Quran). Distributed by Tanzil.net.' },
   { title: 'Mushaf layout', body: 'Page, juz, hizb and sajda boundaries of the 604-page Madani Mushaf from quran-meta (MIT), cross-checked against KFGQPC data.' },
+  { title: 'Rafiq PDF Mushaf', body: 'Rafiq’s own 16-line PDF: the Indo-Pak (Taj Company) page and line breaks from the Quranic Universal Library (Tarteel AI), typeset from the verified KFGQPC text in the KFGQPC Hafs font. No scanned pages are used.' },
+  { title: 'Logo', body: 'The name رفیق in Noto Nastaliq Urdu (SIL Open Font License) inside an eight-pointed star; artwork original to Rafiq.' },
   { title: 'Fonts', body: 'KFGQPC Uthmanic Script HAFS (free to redistribute unmodified), Amiri Quran, Noto Naskh Arabic, Noto Nastaliq Urdu and Plus Jakarta Sans (SIL Open Font License).' },
   { title: 'Hadith & adhkar', body: 'Arabic texts verified against the open hadith-collection database (hadith, MIT) incl. Hisn al-Muslim; only narrations graded sahih or hasan are included. Translations are original to Rafiq.' },
   { title: 'Prayer times', body: 'Adhan JS (MIT) by Batoul Apps — astronomical calculations with 15 regional methods. Hijri dates from the Umm al-Qura calendar (hijri-converter, MIT).' },
@@ -31,16 +33,38 @@ const CREDITS: { title: string; body: string }[] = [
 
 export default function AboutScreen() {
   const { t } = useT();
-  const { colors } = useTheme();
   return (
     <Screen back title={t('about.title')}>
       <HeroCard>
-        <Text script="arabic" weight="bold" size={44} color={colors.goldSoft}>
-          رفيق
-        </Text>
-        <Text variant="title" color="onHero">{t('about.tagline')}</Text>
-        <Text variant="caption" color="onHeroMuted">{`v${Application.nativeApplicationVersion ?? '1.0.0'} · ${Platform.OS}`}</Text>
+        <Row gap={spacing.md}>
+          <Image source={require('../../assets/images/logo-mark.png')} style={{ width: 84, height: 84 }} contentFit="contain" accessibilityLabel="Rafiq — رفیق" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="title" color="onHero">{t('about.tagline')}</Text>
+            <Text variant="caption" color="onHeroMuted">{`v${Application.nativeApplicationVersion ?? '1.0.0'} · ${Platform.OS}`}</Text>
+          </View>
+        </Row>
       </HeroCard>
+
+      <SectionHeader title={t('about.goalTitle')} icon="bullseye-arrow" />
+      <Card style={{ gap: spacing.sm }}>
+        <Text variant="body">{t('about.goal')}</Text>
+      </Card>
+
+      <Card variant="gold" style={{ gap: spacing.sm, alignItems: 'center' }}>
+        <Icon name="hand-heart-outline" color="onSecondaryContainer" size={28} />
+        <Text variant="subtitle" color="onSecondaryContainer" align="center">
+          {t('about.dedicationTitle')}
+        </Text>
+        <Text variant="body" color="onSecondaryContainer" align="center">
+          {t('about.dedication')}
+        </Text>
+        <Text script="arabic" size={22} color="onSecondaryContainer" align="center">
+          اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ
+        </Text>
+        <Text variant="caption" color="onSecondaryContainer" align="center">
+          {t('about.duaMeaning')}
+        </Text>
+      </Card>
 
       <SectionHeader title={t('about.privacyTitle')} icon="shield-lock-outline" />
       <Card style={{ gap: spacing.md }}>

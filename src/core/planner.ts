@@ -51,6 +51,34 @@ export function ishraqTime(day: PrayerDay): Date {
   return new Date(day.sunrise.getTime() + 20 * 60000);
 }
 
+/** Awwabin: after the Maghrib sunnah, about 15 minutes after Maghrib begins (prayed before Isha). */
+export function awwabinTime(day: PrayerDay): Date {
+  return new Date(day.maghrib.getTime() + 15 * 60000);
+}
+
+export interface NaflWindow {
+  /** When the reminder fires / the recommended start. */
+  start: Date;
+  /** The end of the window (none for Ishraq, which runs on into Chasht). */
+  end?: Date;
+}
+
+/**
+ * Times for the voluntary prayers shown on the prayer screen. Tahajjud: the last third of the night until Fajr.
+ * Ishraq: from ~20 min after sunrise. Chasht (Duha): recommended mid-morning, until shortly before Dhuhr (zawal).
+ * Awwabin: after Maghrib until Isha.
+ */
+export function naflTimes(day: PrayerDay, nextFajr?: Date): Record<'tahajjud' | 'ishraq' | 'chasht' | 'awwabin', NaflWindow> {
+  const zawal = new Date(day.dhuhr.getTime() - 10 * 60000);
+  return {
+    // The last third belongs to the night after `day`; it ends at the next day's Fajr (≈ 24 h after this Fajr).
+    tahajjud: { start: day.lastThird, end: nextFajr ?? new Date(day.fajr.getTime() + 86400000) },
+    ishraq: { start: ishraqTime(day) },
+    chasht: { start: duhaTime(day), end: zawal },
+    awwabin: { start: awwabinTime(day), end: day.isha },
+  };
+}
+
 export function anchorTime(anchor: Exclude<ReminderAnchor, 'time'>, day: PrayerDay): Date {
   switch (anchor) {
     case 'duha':

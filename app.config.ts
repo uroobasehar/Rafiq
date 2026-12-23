@@ -39,7 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: 'rafiq-muslim-companion',
     description: 'Rafiq — Muslim Daily Companion: prayer times, Azan, Quran, Qibla, adhkar, planner and more.',
     scheme: 'rafiq',
-    version: '1.2.0',
+    version: '1.3.0',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     userInterfaceStyle: 'automatic',

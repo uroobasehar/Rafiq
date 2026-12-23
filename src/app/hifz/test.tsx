@@ -1,23 +1,25 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Text as RNText, ScrollView, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { portionLabel } from '@/components/hifz';
+import { VerseWords, type VerseWord } from '@/components/RecitationWords';
 import { Header } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
-import { Badge, Button, Card, Chip, EmptyState, IconButton, Row, Sheet, Text } from '@/components/ui';
+import { Badge, Button, Chip, EmptyState, IconButton, Row, Sheet, Text } from '@/components/ui';
 import type { HifzKind } from '@/core/hifz';
-import { countStatuses, expectedWords, RecitationTracker, scoreSession, type Extra, type TrackerState, type WordStatus } from '@/core/recitation';
+import { countStatuses, expectedWords, RecitationTracker, scoreSession, type TrackerState, type WordStatus } from '@/core/recitation';
 import { toDateKey } from '@/core/time';
 import { getRecitationVerses, saveSession, type MistakeType } from '@/data/repositories/hifzRepository';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
 import { listen, requestSpeechPermission, speechSupport, type ListenSession, type SpeechProblem } from '@/services/speech';
 import { useSettings } from '@/stores/settingsStore';
-import { adaptQuranText, ayahEndMarker } from '@/theme/fonts';
+import { playSurah } from '@/services/quranAudio';
+import { adaptQuranText } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, spacing } from '@/theme/tokens';
+import { fonts, spacing } from '@/theme/tokens';
 import { bumpData, useAsync } from '@/viewmodels/common';
 
 function KeepAwake() {
@@ -37,9 +39,17 @@ const EMPTY: TrackerState = { status: [], heard: [], extras: [], position: 0, en
  * on demand); wrong words turn red with what was heard, skipped words orange. Without speech recognition (or by
  * choice), a teacher or the reciter taps the words that were wrong.
  */
-export default function HifzTest() {
+export default function HifzTestRoute() {
   const params = useLocalSearchParams<{ kind?: string; first: string; last: string }>();
-  const kind = (['sabaq', 'sabqi', 'manzil', 'test'].includes(params.kind ?? '') ? params.kind : 'test') as HifzKind;
+  // A fresh screen for every passage, so nothing (hidden text, results) carries over from the last one.
+  return <HifzTest key={`${params.kind}-${params.first}-${params.last}`} />;
+}
+
+function HifzTest() {
+  const params = useLocalSearchParams<{ kind?: string; first: string; last: string }>();
+  const kind = (['sabaq', 'sabqi', 'manzil', 'test', 'read'].includes(params.kind ?? '') ? params.kind : 'test') as HifzKind | 'read';
+  /** Reading check: the text stays visible and nothing is saved to the hifz record. */
+  const isRead = kind === 'read';
   const first = Number(params.first) || 1;
   const last = Math.max(first, Number(params.last) || first);
   const { t } = useT();
@@ -51,7 +61,7 @@ export default function HifzTest() {
   const tz = useSettings((s) => s.location?.timeZone);
   const support = useMemo(() => speechSupport(), []);
   const [mode, setMode] = useState<Mode>(support.available ? 'voice' : 'manual');
-  const [hidden, setHidden] = useState(plan.hideText);
+  const [hidden, setHidden] = useState(isRead ? false : plan.hideText);
   const [state, setState] = useState<TrackerState>(EMPTY);
   const [listening, setListening] = useState<'idle' | 'starting' | 'listening'>('idle');
   const [problem, setProblem] = useState<SpeechProblem | null>(null);
@@ -63,6 +73,8 @@ export default function HifzTest() {
   const [saving, setSaving] = useState(false);
   const session = useRef<ListenSession | null>(null);
   const tracker = useRef<RecitationTracker | null>(null);
+  const listRef = useRef<FlatList<{ id: number; ayah: number }>>(null);
+  const [panelH, setPanelH] = useState(180);
 
   const verses = useAsync(() => getRecitationVerses(first, last), [first, last]);
   const surahs = useAsync(getSurahs, []);
@@ -170,7 +182,7 @@ export default function HifzTest() {
   };
 
   const save = async () => {
-    if (!verses.data) return;
+    if (!verses.data || isRead) return;
     setSaving(true);
     const reachedAyah = position >= total ? last : (expected[Math.max(0, position - 1)]?.ayahId ?? first);
     const mistakes: { wordId: number; ayahId: number; type: MistakeType; heard: string | null }[] = [];
@@ -181,7 +193,7 @@ export default function HifzTest() {
     for (const x of view.extras) if (x.kind === 'extra') mistakes.push({ wordId: expected[Math.max(0, x.after)].wordId, ayahId: expected[Math.max(0, x.after)].ayahId, type: 'extra', heard: x.heard });
     await saveSession({
       date: toDateKey(new Date(), tz),
-      kind,
+      kind: kind as HifzKind,
       firstAyah: first,
       lastAyah: reachedAyah,
       words: total,
@@ -204,27 +216,61 @@ export default function HifzTest() {
   const v0 = verses.data?.[0];
   const vN = verses.data?.[verses.data.length - 1];
   const title = v0 && vN ? portionLabel({ surah: v0.surah, fromAyah: v0.ayah, toAyah: vN.ayah, firstAyah: first, lastAyah: last }, surahs.data ?? [], vN.surah) : '';
-  const kindLabel = kind === 'test' ? t('hifz.practice') : t(`hifz.${kind}`);
-
-  // Words grouped by verse, with extras placed after the word they follow.
-  const extrasAfter = useMemo(() => {
-    const m = new Map<number, Extra[]>();
-    for (const x of view.extras) if (x.kind === 'extra') m.set(x.after, [...(m.get(x.after) ?? []), x]);
-    return m;
-  }, [view.extras]);
+  const kindLabel = isRead ? t('readCheck.title') : kind === 'test' ? t('hifz.practice') : t(`hifz.${kind}`);
 
   const fontFamily = font === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri;
   const size = Math.max(22, Math.min(arabicSize, 34));
-  const wordStyle = (k: number) => {
-    const s = view.status[k] ?? 'pending';
-    const hinted = hints.has(k);
-    if (s === 'correct') return { color: hinted ? colors.secondary : colors.onSurface };
-    if (s === 'wrong') return { color: colors.error, backgroundColor: colors.error + '22', textDecorationLine: 'underline' as const };
-    if (s === 'skipped') return { color: colors.warning, backgroundColor: colors.warning + '26', textDecorationLine: 'line-through' as const };
-    const isNext = k === position;
-    if (hidden && !hinted) return { color: 'transparent', backgroundColor: isNext ? colors.primary + '30' : colors.surfaceContainerHighest };
-    return { color: hinted ? colors.secondary : colors.onSurfaceVariant + 'AA', backgroundColor: isNext ? colors.primary + '1F' : 'transparent' };
-  };
+  const look = useMemo(() => ({ hidden, markCorrect: isRead }), [hidden, isRead]);
+
+  // Words of each verse, and per-verse strings that change only when something in that verse changes.
+  const byVerse = useMemo(() => {
+    const m = new Map<number, VerseWord[]>();
+    expected.forEach((w, k) => m.set(w.ayahId, [...(m.get(w.ayahId) ?? []), { k, text: w.text }]));
+    return m;
+  }, [expected]);
+  const extrasText = useMemo(() => {
+    const m = new Map<number, string[]>();
+    for (const x of view.extras) {
+      if (x.kind !== 'extra') continue;
+      const ayahId = expected[Math.max(0, x.after)]?.ayahId;
+      if (ayahId != null) m.set(ayahId, [...(m.get(ayahId) ?? []), `${x.after}|${x.heard}`]);
+    }
+    return m;
+  }, [view.extras, expected]);
+  const hintList = useMemo(() => [...hints].sort((a, b) => a - b), [hints]);
+  const currentAyah = expected[Math.min(position, total - 1)]?.ayahId;
+
+  // Keep the verse being recited in view.
+  const verseIndex = useMemo(() => new Map((verses.data ?? []).map((v, i) => [v.id, i])), [verses.data]);
+  useEffect(() => {
+    const i = currentAyah != null ? verseIndex.get(currentAyah) : undefined;
+    if (i != null && position > 0) listRef.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.25 });
+  }, [currentAyah, verseIndex, position]);
+
+  const renderVerse = useCallback(
+    ({ item }: { item: { id: number; ayah: number } }) => {
+      const words = byVerse.get(item.id) ?? [];
+      const ks = new Set(words.map((w) => w.k));
+      return (
+        <VerseWords
+          ayah={item.ayah}
+          words={words}
+          statuses={words.map((w) => view.status[w.k] ?? 'pending').join(',')}
+          hinted={hintList.filter((k) => ks.has(k)).join(',')}
+          current={ks.has(position) ? position : -1}
+          extras={(extrasText.get(item.id) ?? []).join('\n')}
+          look={look}
+          font={font}
+          fontFamily={fontFamily}
+          size={size}
+          onWord={onWord}
+        />
+      );
+    },
+    // onWord reads the latest state through the closure; re-create with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [byVerse, view.status, hintList, position, extrasText, look, font, fontFamily, size, mode, revealed, manual],
+  );
 
   if (verses.data && verses.data.length === 0) {
     return (
@@ -268,39 +314,25 @@ export default function HifzTest() {
           {t('hifz.progressWords', { done: position, total })}
         </Text>
       </Row>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 220 + insets.bottom }}>
-        <Card variant="filled" style={{ direction: 'rtl' }}>
-          {(verses.data ?? []).map((v) => {
-            const words = expected.map((w, k) => ({ w, k })).filter(({ w }) => w.ayahId === v.id);
-            return (
-              <RNText key={v.id} style={{ fontFamily, fontSize: size, lineHeight: Math.round(size * 2), textAlign: 'right', writingDirection: 'rtl', marginBottom: 4 }}>
-                {extrasAfter.get(-1) && words[0]?.k === 0
-                  ? extrasAfter.get(-1)!.map((x, i) => (
-                      <RNText key={`x-${i}`} style={{ fontSize: size * 0.55, color: colors.error }}>{` +${x.heard} `}</RNText>
-                    ))
-                  : null}
-                {words.map(({ w, k }) => (
-                  <RNText key={w.wordId}>
-                    <RNText onPress={() => onWord(k)} suppressHighlighting style={{ ...wordStyle(k), borderRadius: radius.sm }}>
-                      {adaptQuranText(w.text, font)}
-                    </RNText>
-                    {extrasAfter.get(k)?.map((x, i) => (
-                      <RNText key={`x${k}-${i}`} style={{ fontSize: size * 0.55, color: colors.error }}>{` +${x.heard}`}</RNText>
-                    ))}
-                    <RNText> </RNText>
-                  </RNText>
-                ))}
-                <RNText style={{ color: colors.gold }}>{ayahEndMarker(v.ayah, font)}</RNText>
-              </RNText>
-            );
-          })}
-        </Card>
-        <Text variant="caption" color="onSurfaceVariant" style={{ marginTop: spacing.md }}>
-          {mode === 'voice' ? t('hifz.voiceNote') : t('hifz.manualNote')}
-        </Text>
-      </ScrollView>
+      <FlatList
+        ref={listRef}
+        data={verses.data ?? []}
+        keyExtractor={(v) => String(v.id)}
+        renderItem={renderVerse}
+        extraData={view}
+        initialNumToRender={12}
+        windowSize={9}
+        onScrollToIndexFailed={(info) => setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: false }), 200)}
+        style={{ flex: 1, marginBottom: panelH }}
+        contentContainerStyle={{ margin: spacing.lg, marginTop: 0, padding: spacing.md, backgroundColor: colors.surfaceContainer, borderRadius: 20 }}
+        ListFooterComponent={
+          <Text variant="caption" color="onSurfaceVariant" style={{ marginTop: spacing.md }}>
+            {isRead ? t('readCheck.note') : mode === 'voice' ? t('hifz.voiceNote') : t('hifz.manualNote')}
+          </Text>
+        }
+      />
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: insets.bottom + spacing.md, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.outlineVariant, gap: spacing.sm }}>
+      <View onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: insets.bottom + spacing.md, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.outlineVariant, gap: spacing.sm }}>
         {problem ? (
           <Text variant="bodySmall" color="error">
             {t(`hifz.problem.${problem}`)}
@@ -336,7 +368,7 @@ export default function HifzTest() {
         ) : null}
       </View>
 
-      <Sheet visible={result} onClose={() => setResult(false)} title={score.passed ? t('hifz.passed') : position >= total ? t('hifz.notPassed') : t('hifz.notFinished')}>
+      <Sheet visible={result} onClose={() => setResult(false)} title={isRead ? t('readCheck.resultTitle') : score.passed ? t('hifz.passed') : position >= total ? t('hifz.notPassed') : t('hifz.notFinished')}>
         <View style={{ gap: spacing.md }}>
           <Row gap={8} wrap>
             <Chip icon="percent-outline" label={t('hifz.accuracy', { pct: Math.round(score.accuracy * 100) })} />
@@ -346,7 +378,17 @@ export default function HifzTest() {
             {hints.size ? <Chip icon="lightbulb-on-outline" label={t('hifz.hintsN', { count: hints.size })} /> : null}
           </Row>
           <Text variant="body">
-            {score.passed ? (kind === 'sabaq' ? t('hifz.passedSabaq') : t('hifz.passedRevision')) : position >= total ? t('hifz.notPassedBody') : t('hifz.notFinishedBody')}
+            {isRead
+              ? score.passed
+                ? t('readCheck.passedBody')
+                : t('readCheck.mistakesBody')
+              : score.passed
+                ? kind === 'sabaq'
+                  ? t('hifz.passedSabaq')
+                  : t('hifz.passedRevision')
+                : position >= total
+                  ? t('hifz.notPassedBody')
+                  : t('hifz.notFinishedBody')}
           </Text>
           {view.status.some((s) => s === 'wrong' || s === 'skipped') ? (
             <View style={{ gap: 6 }}>
@@ -361,16 +403,28 @@ export default function HifzTest() {
                       {adaptQuranText(expected[k].text, font)}
                     </Text>
                     {view.heard[k] ? (
-                      <Text variant="caption" color="onSurfaceVariant">
+                      <Text variant="caption" color="onSurfaceVariant" style={{ flexShrink: 1 }}>
                         {t('hifz.heard', { word: view.heard[k] })}
                       </Text>
                     ) : null}
+                    <View style={{ marginStart: 'auto' }}>
+                      <IconButton
+                        icon="play-circle-outline"
+                        size={34}
+                        label={t('readCheck.listen', { ref: `${expected[k].surah}:${expected[k].ayah}` })}
+                        onPress={() => void playSurah(expected[k].surah, expected[k].ayah, { rangeEnd: expected[k].ayah })}
+                      />
+                    </View>
                   </Row>
                 ) : null,
               )}
             </View>
           ) : null}
-          <Button label={kind === 'sabaq' && score.passed ? t('hifz.saveMemorised') : t('hifz.saveResult')} icon="content-save-outline" loading={saving} onPress={() => void save()} />
+          {isRead ? (
+            <Button label={t('readCheck.done')} icon="check" onPress={() => router.back()} />
+          ) : (
+            <Button label={kind === 'sabaq' && score.passed ? t('hifz.saveMemorised') : t('hifz.saveResult')} icon="content-save-outline" loading={saving} onPress={() => void save()} />
+          )}
           <Button label={t('hifz.tryAgain')} icon="restart" variant="outlined" onPress={reset} />
         </View>
       </Sheet>

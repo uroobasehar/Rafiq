@@ -1,4 +1,5 @@
 import { DEFAULT_HIFZ_PLAN, type HifzPlan } from '@/core/hifz';
+import type { SurahGoal } from '@/core/hifzGoals';
 import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -25,7 +26,7 @@ export interface PdfMushaf {
   layout: 15 | 16 | null;
   sizeBytes: number;
   addedAt: number;
-  source: 'import' | 'download';
+  source: 'import' | 'download' | 'builtin';
   url?: string;
   /** PDF page index last open */
   lastIndex: number;
@@ -69,6 +70,10 @@ export interface NotificationSettings {
   ramadan: { sehri: boolean; sehriMinutesBefore: number; iftar: boolean; iftarMinutesBefore: number };
   goalReminders: boolean;
   lastThird: boolean;
+  /** Nafl prayer reminders: Ishraq (≈20 min after sunrise), Chasht (mid-morning) and Awwabin (after Maghrib). */
+  ishraq: boolean;
+  chasht: boolean;
+  awwabin: boolean;
   /** A quiet notification on the lock screen with a verse and its translation, refreshed about every hour. */
   hourlyAyah: boolean;
 }
@@ -106,6 +111,12 @@ export interface SettingsState {
   pdfMushafs: PdfMushaf[];
   /** Hifz plan: sabaq size, sabqi and manzil amounts, order and test options. */
   hifz: HifzPlan;
+  /** Surah plans: memorise one surah at a set pace (alongside or instead of the main plan). */
+  hifzGoals: SurahGoal[];
+  /** Translation shown with the ayah and hadith of the day on Home ('auto' follows the app). */
+  homeTranslation: 'auto' | 'en' | 'ur';
+  /** The PDF last read, so the Mushaf's PDF tab can return to it. */
+  lastPdfSource: string | null;
   tafsirLang: TafsirLang;
   adsConsent: 'unknown' | 'granted' | 'denied';
   showAds: boolean;
@@ -138,6 +149,9 @@ export const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   ramadan: { sehri: true, sehriMinutesBefore: 30, iftar: true, iftarMinutesBefore: 10 },
   goalReminders: true,
   lastThird: false,
+  ishraq: false,
+  chasht: false,
+  awwabin: false,
   hourlyAyah: false,
 };
 
@@ -170,6 +184,9 @@ const DEFAULTS = {
   mushafSource: 'text',
   pdfMushafs: [] as PdfMushaf[],
   hifz: DEFAULT_HIFZ_PLAN,
+  hifzGoals: [] as SurahGoal[],
+  homeTranslation: 'auto' as 'auto' | 'en' | 'ur',
+  lastPdfSource: null as string | null,
   tafsirLang: 'auto' as TafsirLang,
   adsConsent: 'unknown' as const,
   showAds: true,

@@ -174,7 +174,7 @@ The full list with versions is in `package.json`.
 ```powershell
 npm run typecheck    # TypeScript: should finish with no output
 npm run lint         # ESLint: should finish with no errors
-npm test             # Jest: "Tests: 180 passed"
+npm test             # Jest: "Tests: 197 passed"
 ```
 
 If all three pass, your setup is correct.
@@ -365,8 +365,14 @@ Upload the AAB in Play Console (start with *Internal testing*). The full checkli
 | **Tafheem-ul-Quran** | In the verse-by-verse reader tap the open-book icon on a verse, or *Introduction & tafsir* at the top; in the Mushaf tap a verse and choose *Tafsir*. Needs internet the first time for each surah |
 | **Hifz (memorisation)** | *More* tab → **Hifz** (or the *Hifz* button on the Quran tab) → **Set up my hifz plan**. Choose the order (from An-Nas, or from any surah), how many lines a day, and how much sabqi and manzil. Tap **Recite** on today's sabaq, sabqi or manzil and read from memory. Mark what you already know under *Already memorised* |
 | **Voice checking** | Allow the microphone the first time. The words stay hidden until you recite them; red = wrong (tap it to see what was heard), orange = skipped. For privacy, turn on *Recognise speech on this phone only* in the hifz plan and download the offline Arabic model |
-| **Ruku, quarter, juz, manzil and sajdah signs** | Shown in the Mushaf margin by default; switch them off in Settings → Quran & recitation, or in the Mushaf's text-size menu |
-| **PDF Mushaf (e.g. Taj Company)** | Settings → Quran & recitation → **PDF Mushaf** → *Choose a PDF on this phone* (or paste a link and *Download*). Then set which PDF page shows Al-Fatihah and tap **Save and read this Mushaf**. Every Mushaf button in the app then opens the PDF; choose *Built-in Mushaf* to go back |
+| **Surah plans (e.g. al-Mulk in Ramadan)** | Hifz → *Surah plans* → **Add** → tap *Al-Mulk in Ramadan* (or choose any surah, verses a day or a finish date, start day and reminder) → **Save plan**. Each day the plan card shows today's verses; tap **Recite** |
+| **Check my reading** | In the verse-by-verse reader tap the microphone icon at the top, choose this verse / 5 verses / to the end of the ruku or surah, and recite. In the Mushaf, tap a verse → *Check reading*. Words turn green, red (different word) or orange (skipped); it doesn't judge tajweed |
+| **Ruku, rubʿ / nisf / thuluth, juz, manzil and sajdah signs** | Shown in the Mushaf margin by default (الربع، النصف، الثلٰثة on both layouts); switch them off in Settings → Quran & recitation, or in the Mushaf's text-size menu |
+| **15 / 16 lines / PDF tabs** | At the top of the Mushaf, or *Mushaf:* on the Quran tab. **PDF** opens Rafiq's own 16-line PDF Mushaf (built in, no download), or the last PDF you added |
+| **Nafl prayer reminders** | *Prayer* tab → scroll to **Nafl prayers** → tap the bell next to Tahajjud, Ishraq, Chasht or Awwabin (also in Settings → Notifications) |
+| **Progress in colour, yearly view and period goals** | *Progress* tab → **Today / Week / Month / Year**. Each day is coloured red → green by how much was done; *Add goal* under each view sets a weekly, monthly or yearly goal |
+| **Offline recitations** | *More* tab → **Offline audio** (or Settings → Quran & recitation → *Offline recitations*): pick a reciter, then download a surah, *Juz ʿAmma*, the popular surahs or the whole Quran. Downloaded audio plays without internet |
+| **Your own PDF Mushaf (e.g. Taj Company)** | Settings → Quran & recitation → **PDF Mushaf** → *Choose a PDF on this phone* (or paste a link and *Download*). Then set which PDF page shows Al-Fatihah and tap **Save and read this Mushaf**. The Mushaf's **PDF** tab then opens it; use the 15 / 16 tabs to go back |
 | **Ayah as a status image** | Home → Ayah of the day → the picture icon (or the picture icon on any verse). Pick *Status / story*, a style and the translation, then **Share image** → WhatsApp → *My status* |
 | **Hourly Ayah on the lock screen** | Settings → Notifications → *Lock screen* → **Hourly Ayah on the lock screen**. For the widget: long-press the lock screen (Android 16 QPR2+) or home screen → Widgets → Rafiq → *Hourly Ayah* |
 
@@ -388,6 +394,8 @@ Upload the AAB in Play Console (start with *Internal testing*). The full checkli
 | Weird native errors after changing `app.config.ts` or packages | Regenerate the native folder: `npx expo prebuild --platform android --clean`, then `npx expo run:android`. |
 | Azan comes late or not at all | Allow exact alarms and notifications, set battery to Unrestricted, and keep Rafiq out of "sleeping apps". |
 | Tafsir says "You're offline" | Connect to the internet once per surah; it's saved for offline use afterwards. |
+| A downloaded recitation stopped half-way | Downloads run while Rafiq is open. Open *Offline recitations* and tap the surah again — files already downloaded are kept. |
+| The PDF tab says it can't open the PDF | Make sure there is about 20 MB free (the built-in PDF is copied once into the app's storage), then try again. In a web browser the PDF reader isn't available — use the phone app. |
 | The lock-screen widget isn't offered | Third-party lock-screen widgets need Android 16 QPR2 or newer (and some tablets). Use the *Hourly Ayah* lock-screen notification instead — it works on every phone. |
 
 Still stuck? Copy the **first** red error line from the terminal and search for it, or open an issue on the repository with the full log.
@@ -401,7 +409,7 @@ Still stuck? Copy the **first** red error line from the terminal and search for 
 | `npm ci` | Install exact package versions |
 | `npx expo run:android` | Build + install a development build, then start Metro |
 | `npx expo start` | Start Metro only (app already installed) |
-| `npm run typecheck` / `npm run lint` / `npm test` | Check types / lint / run the 180 tests |
+| `npm run typecheck` / `npm run lint` / `npm test` | Check types / lint / run the 197 tests |
 | `npm run apk:release` | Release APK → `android/app/build/outputs/apk/release/` |
 | `npm run aab:release` | Release AAB for Google Play → `android/app/build/outputs/bundle/release/` |
 | `npx expo prebuild --platform android --clean` | Regenerate the `android/` folder from `app.config.ts` |

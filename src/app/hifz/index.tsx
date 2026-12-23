@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { HifzLessonCard, JuzGrid, portionLabel } from '@/components/hifz';
+import { HifzLessonCard, JuzGrid, portionLabel, SurahGoalCard } from '@/components/hifz';
 import { Screen } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
 import { Button, Card, Chip, Icon, ListItem, ProgressRing, Row, SectionHeader, Sheet, Stepper, Text } from '@/components/ui';
 import { toDateKey } from '@/core/time';
-import { getHifzStats, getHifzToday, saveSession, type PagePortion, type Portion } from '@/data/repositories/hifzRepository';
+import type { VerseSpan } from '@/core/hifzGoals';
+import { getHifzStats, getHifzToday, getSurahGoalsToday, saveSession, wordsIn, type PagePortion, type Portion } from '@/data/repositories/hifzRepository';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
 import { useSettings } from '@/stores/settingsStore';
@@ -27,14 +28,94 @@ export default function HifzHome() {
   const day = useAsync(() => getHifzToday(plan, layout, today), [plan, layout, today]);
   const stats = useAsync(() => getHifzStats(layout, today), [layout, today]);
   const surahs = useAsync(getSurahs, []);
+  const goals = useSettings((s) => s.hifzGoals);
+  const goalDays = useAsync(() => getSurahGoalsToday(goals, today), [goals, today]);
   const [self, setSelf] = useState<{ kind: Kind; portion: Portion } | null>(null);
   const [mistakes, setMistakes] = useState(0);
   const names = surahs.data ?? [];
 
-  const start = (kind: Kind | 'test', p: Portion) => router.push({ pathname: '/hifz/test', params: { kind, first: String(p.firstAyah), last: String(p.lastAyah) } });
+  const start = (kind: Kind | 'test', p: Pick<Portion, 'firstAyah' | 'lastAyah'>) => router.push({ pathname: '/hifz/test', params: { kind, first: String(p.firstAyah), last: String(p.lastAyah) } });
+  const goalSelf = async (kind: 'sabaq' | 'sabqi', surah: number, sp: VerseSpan) =>
+    setSelf({ kind, portion: { firstAyah: sp.firstId, lastAyah: sp.lastId, surah, fromAyah: sp.fromAyah, toAyah: sp.toAyah, words: await wordsIn(sp.firstId, sp.lastId) } });
+
+  const goalsSection = (
+    <>
+      <SectionHeader title={t('hifzGoal.sectionTitle')} action={t('hifzGoal.add')} onAction={() => router.push('/hifz/goal')} />
+      {goals.length === 0 ? (
+        <Card variant="filled" onPress={() => router.push('/hifz/goal')}>
+          <Row gap={12}>
+            <Icon name="bookmark-plus-outline" color="secondary" />
+            <View style={{ flex: 1 }}>
+              <Text variant="subtitle">{t('hifzGoal.emptyTitle')}</Text>
+              <Text variant="caption" color="onSurfaceVariant">
+                {t('hifzGoal.emptyHint')}
+              </Text>
+            </View>
+            <Icon name="chevron-right" />
+          </Row>
+        </Card>
+      ) : (
+        goals
+          .slice()
+          .sort((a, b) => a.createdAt - b.createdAt)
+          .map((g) => (
+            <SurahGoalCard
+              key={g.id}
+              goal={g}
+              day={goalDays.data?.get(g.id)}
+              surahs={names}
+              onRecite={(kind, sp) => start(kind, { firstAyah: sp.firstId, lastAyah: sp.lastId })}
+              onSelf={(kind, sp) => void goalSelf(kind, g.surah, sp)}
+            />
+          ))
+      )}
+    </>
+  );
   /** Several pages read as one portion. */
   const merged = (list: PagePortion[]): Portion | null =>
     list.length ? { ...list[0], firstAyah: Math.min(...list.map((p) => p.firstAyah)), lastAyah: Math.max(...list.map((p) => p.lastAyah)), words: list.reduce((n, p) => n + p.words, 0), toAyah: list[list.length - 1].toAyah } : null;
+
+  const selfSheet = (
+        <Sheet visible={!!self} onClose={() => setSelf(null)} title={t('hifz.selfTitle')}>
+          {self ? (
+            <View style={{ gap: spacing.md }}>
+              <Text variant="body">{t('hifz.selfBody', { portion: portionLabel(self.portion, names) })}</Text>
+              <Row justify="space-between">
+                <Text variant="subtitle">{t('hifz.mistakesCount')}</Text>
+                <Stepper label={t('hifz.mistakesCount')} value={mistakes} min={0} max={50} onChange={setMistakes} />
+              </Row>
+              <Button
+                label={self.kind === 'sabaq' ? t('hifz.selfSaveSabaq') : t('hifz.selfSave')}
+                icon="check"
+                onPress={async () => {
+                  const total = self.portion.words;
+                  const passed = mistakes <= Math.max(2, Math.floor(total / 25));
+                  await saveSession({
+                    date: today,
+                    kind: self.kind,
+                    firstAyah: self.portion.firstAyah,
+                    lastAyah: self.portion.lastAyah,
+                    words: total,
+                    correct: Math.max(0, total - mistakes),
+                    wrong: mistakes,
+                    skipped: 0,
+                    extra: 0,
+                    hints: 0,
+                    duration: 0,
+                    mode: 'self',
+                    passed,
+                    mistakes: [],
+                  });
+                  bumpData();
+                  toast(passed ? t('hifz.saved') : t('hifz.savedRetry'));
+                  setSelf(null);
+                  setMistakes(0);
+                }}
+              />
+            </View>
+          ) : null}
+        </Sheet>
+  );
 
   if (!plan.enabled) {
     return (
@@ -55,7 +136,9 @@ export default function HifzHome() {
           </View>
           <Button label={t('hifz.setUp')} icon="arrow-right" onPress={() => router.push('/hifz/plan')} />
         </Card>
+        {goalsSection}
         <ListItem icon="microphone-outline" title={t('hifz.practice')} subtitle={t('hifz.practiceHint')} chevron onPress={() => router.push('/hifz/practice')} />
+        {selfSheet}
       </Screen>
     );
   }
@@ -125,6 +208,8 @@ export default function HifzHome() {
         onSelf={() => manzil && setSelf({ kind: 'manzil', portion: manzil })}
       />
 
+      {goalsSection}
+
       <SectionHeader title={t('hifz.juzMap')} action={t('hifz.journey')} onAction={() => router.push('/hifz/journey')} />
       <Card>
         <JuzGrid juz={stats.data?.juz ?? []} onJuz={() => router.push('/hifz/memorised')} />
@@ -136,45 +221,7 @@ export default function HifzHome() {
         <ListItem icon="chart-timeline-variant" title={t('hifz.journey')} subtitle={t('hifz.journeyHint')} chevron onPress={() => router.push('/hifz/journey')} />
       </Card>
 
-      <Sheet visible={!!self} onClose={() => setSelf(null)} title={t('hifz.selfTitle')}>
-        {self ? (
-          <View style={{ gap: spacing.md }}>
-            <Text variant="body">{t('hifz.selfBody', { portion: portionLabel(self.portion, names) })}</Text>
-            <Row justify="space-between">
-              <Text variant="subtitle">{t('hifz.mistakesCount')}</Text>
-              <Stepper label={t('hifz.mistakesCount')} value={mistakes} min={0} max={50} onChange={setMistakes} />
-            </Row>
-            <Button
-              label={self.kind === 'sabaq' ? t('hifz.selfSaveSabaq') : t('hifz.selfSave')}
-              icon="check"
-              onPress={async () => {
-                const total = self.portion.words;
-                const passed = mistakes <= Math.max(2, Math.floor(total / 25));
-                await saveSession({
-                  date: today,
-                  kind: self.kind,
-                  firstAyah: self.portion.firstAyah,
-                  lastAyah: self.portion.lastAyah,
-                  words: total,
-                  correct: Math.max(0, total - mistakes),
-                  wrong: mistakes,
-                  skipped: 0,
-                  extra: 0,
-                  hints: 0,
-                  duration: 0,
-                  mode: 'self',
-                  passed,
-                  mistakes: [],
-                });
-                bumpData();
-                toast(passed ? t('hifz.saved') : t('hifz.savedRetry'));
-                setSelf(null);
-                setMistakes(0);
-              }}
-            />
-          </View>
-        ) : null}
-      </Sheet>
+      {selfSheet}
     </Screen>
   );
 }

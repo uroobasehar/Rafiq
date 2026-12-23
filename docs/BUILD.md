@@ -132,3 +132,15 @@ EXPO_PUBLIC_PDF_MUSHAF_SOURCES='[{"name":"Taj Company 16 lines","url":"https://e
 ```
 
 In GitHub Actions, add it as a repository *variable* and pass it in the workflow's `env`.
+
+## Regenerating the built-in PDF Mushaf and the logo
+
+Both are committed, so a normal build needs neither step. To rebuild them (for example after changing the page design), you need Python 3 with Playwright and Google Chrome:
+
+```bash
+pip install playwright
+npm run build:pdf-mushaf     # build/pdf-mushaf/mushaf16.html → assets/mushaf/rafiq-16-line.pdf (+ preview PNGs)
+python3 scripts/generate-logo.py   # icon, adaptive/monochrome icons, splash, favicon, notification icon, logo-mark
+```
+
+`build-pdf-mushaf.mjs` refuses to write the pages unless every one of the 83,668 word ids is placed exactly once and in order; `__tests__/pdf-mushaf-asset.test.ts` checks the PDF has one page per Mushaf page (548). Set `CHROME=/path/to/chrome` if Chrome isn't at `/usr/bin/google-chrome`.

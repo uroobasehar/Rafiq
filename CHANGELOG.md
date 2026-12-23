@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.0 — 23 December 2026
+
+**New**
+- Surah plans in Hifz: memorise one surah at a set number of verses a day, or finish by a date with a daily amount that adapts (e.g. one verse of al-Mulk a day through Ramadan), with revision of the verses already learnt, rest days and a reminder. Works with or without the main sabaq/sabqi/manzil plan.
+- Check my reading: recite in the verse reader or the Mushaf and each word is marked (green / red / orange) with the text visible; listen to any verse you misread.
+- Mushaf tabs: 15 lines · 16 lines · PDF, switching in place on the same verse; the Quran tab can open any of the three.
+- Rafiq's own 16-line PDF Mushaf, built into the app (548 pages following the Taj Company page breaks, typeset from the verified text).
+- Juz quarters in the margin and page header: الربع، النصف، الثلٰثة.
+- Nafl prayers on the Prayer tab — Tahajjud, Ishraq, Chasht and Awwabin — with their times and one-tap reminders (also in Settings → Notifications).
+- Progress in colour: a day, week, month and year view where each day is coloured by how much was done; "today at a glance" tiles; a yearly view; weekly, monthly and yearly goals added straight from each view.
+- Offline recitations: download surahs, Juz ʿAmma or the whole Quran for any reciter and listen without internet.
+- New logo: رفیق in Nastaliq inside a gold eight-pointed star (app icon, adaptive and themed icons, splash, notification icon).
+- About: Rafiq's goal, and its dedication for the Isal-e-Thawab of Abdul Hameed Khan.
+
+**Improved**
+- Hidden words in hifz tests are now fully covered by solid blocks (white or black) and fade in as they are recited.
+- Home: tick goals off (or +1) right from today's progress, or open the progress page; switch the Ayah and Hadith of the day between English and Urdu; quick links fit on one line ("Adhkar").
+- Settings: the "Open surahs in" switch no longer runs off the screen.
+- 197 tests (was 180).
+
 ## 1.2.0 — 22 December 2026
 
 **New**

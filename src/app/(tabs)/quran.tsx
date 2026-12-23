@@ -20,6 +20,8 @@ import {
   type Surah,
 } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
+import { toast } from '@/components/Toaster';
+import { activePdf, BUILTIN_PDF_ID, ensureBuiltinPdf, pdfSupported } from '@/services/pdfMushaf';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
@@ -49,6 +51,26 @@ export default function QuranScreen() {
   const layout = useSettings((s) => s.mushafLayout);
   const khatm = useAsync(() => getKhatmProgress(layout), [layout]);
   const totalPages = khatm.data?.layoutPages ?? TOTAL_PAGES;
+  const source = useSettings((s) => s.mushafSource);
+  const pdfList = useSettings((s) => s.pdfMushafs);
+  const current = activePdf(source, pdfList) ? 'pdf' : layout === 16 ? '16' : '15';
+  /** Opens the Mushaf in one of its three forms, at the last verse read. */
+  const openAs = async (kind: '15' | '16' | 'pdf') => {
+    const s = useSettings.getState();
+    let target: number = kind === '16' ? 16 : 15;
+    if (kind === 'pdf') {
+      if (!pdfSupported()) return router.push('/settings/pdf-mushaf');
+      try {
+        const pdf = s.pdfMushafs.find((p) => p.id === s.lastPdfSource) ?? s.pdfMushafs.find((p) => p.id === BUILTIN_PDF_ID) ?? (await ensureBuiltinPdf());
+        s.set({ mushafSource: pdf.id, lastPdfSource: pdf.id, ...(pdf.layout ? { mushafLayout: pdf.layout } : {}) });
+        target = pdf.layout ?? 16;
+      } catch {
+        return toast(t('pdf.error.notPdf'), 'alert-circle-outline');
+      }
+    } else s.set({ mushafSource: 'text', mushafLayout: target as 15 | 16 });
+    const a = lastRead ? await getAyah(lastRead.surah, lastRead.ayah) : null;
+    router.push({ pathname: '/mushaf', params: { page: String(a ? (target === 16 ? a.page16 : a.page) : 1) } });
+  };
   const openLastRead = async () => {
     if (!lastRead) return router.push({ pathname: '/mushaf', params: { page: '1' } });
     const a = layout === 16 ? await getAyah(lastRead.surah, lastRead.ayah) : null;
@@ -112,6 +134,15 @@ export default function QuranScreen() {
           </Text>
         ) : null}
       </HeroCard>
+
+      <Row gap={8} wrap>
+        <Text variant="label" color="onSurfaceVariant">
+          {t('mushafTabs.openAs')}
+        </Text>
+        <Chip compact icon="book-open-page-variant-outline" label={t('mushafTabs.lines15')} selected={current === '15'} onPress={() => void openAs('15')} />
+        <Chip compact icon="book-open-page-variant-outline" label={t('mushafTabs.lines16')} selected={current === '16'} onPress={() => void openAs('16')} />
+        <Chip compact icon="file-pdf-box" label={t('mushafTabs.pdf')} selected={current === 'pdf'} onPress={() => void openAs('pdf')} />
+      </Row>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceContainer, borderRadius: radius.pill, paddingHorizontal: spacing.lg, height: 48, gap: 8 }}>
         <Icon name="magnify" />

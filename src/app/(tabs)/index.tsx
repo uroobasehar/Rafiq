@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { ayahShareText, ArabicText, PRAYER_ICONS, QuranText, shareText, TranslationText } from '@/components/islamic';
 import { PrayerTracker, TimingDetail } from '@/components/prayer';
 import { Screen } from '@/components/Screen';
-import { Badge, Card, HeroCard, Icon, IconButton, ProgressBar, ProgressRing, Row, SectionHeader, Text, type IconName } from '@/components/ui';
+import { goalTitle, hasStepper, isBinary, openGoal, toggleGoal } from '@/components/planner';
+import { Badge, Button, Card, HeroCard, Icon, IconButton, ProgressBar, ProgressRing, Row, SectionHeader, Text, type IconName } from '@/components/ui';
+import type { GoalProgress } from '@/data/repositories/plannerRepository';
 import { clockParts, formatGregorian, keyToUtcNoon, localizeDigits } from '@/core/time';
 import { intlLocale, useT } from '@/i18n';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
@@ -27,9 +29,77 @@ function QuickAction({ icon, label, onPress, tint }: { icon: IconName; label: st
       <View style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: tint + '1F', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: tint + '33' }}>
         <Icon name={icon} size={25} color={tint} />
       </View>
-      <Text variant="caption" weight="semibold" align="center" numberOfLines={2} color={colors.onSurface}>
+      <Text variant="caption" weight="semibold" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} color={colors.onSurface} style={{ alignSelf: 'stretch' }}>
         {label}
       </Text>
+    </Pressable>
+  );
+}
+
+/** EN / اردو switch for the translation under the ayah and hadith of the day. */
+function TranslationSwitch({ value, onChange }: { value: 'en' | 'ur' | null; onChange: (v: 'en' | 'ur') => void }) {
+  const { colors } = useTheme();
+  const { t } = useT();
+  return (
+    <View style={{ flexDirection: 'row', borderRadius: 999, borderWidth: 1, borderColor: colors.outlineVariant, overflow: 'hidden' }} accessibilityRole="tablist" accessibilityLabel={t('home.translationSwitch')}>
+      {(['en', 'ur'] as const).map((v) => {
+        const on = value === v;
+        return (
+          <Pressable
+            key={v}
+            onPress={() => onChange(v)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={{ paddingHorizontal: 14, minHeight: 30, justifyContent: 'center', backgroundColor: on ? colors.primary : 'transparent' }}
+          >
+            <Text variant="caption" weight="semibold" script={v === 'ur' ? 'arabic' : 'latin'} color={on ? colors.onPrimary : colors.onSurfaceVariant}>
+              {v === 'en' ? 'English' : 'اردو'}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** One of today's goals on Home: tick it, add one, or open where it's done. */
+function QuickGoal({ p, today }: { p: GoalProgress; today: string }) {
+  const { t } = useT();
+  const { colors } = useTheme();
+  const g = p.goal;
+  const title = goalTitle(g, t);
+  const binary = isBinary(g);
+  return (
+    <Pressable onPress={() => openGoal(g, p)} accessibilityRole="button" accessibilityLabel={title} style={{ paddingVertical: 4 }}>
+      <Row gap={10}>
+        <Icon name={(p.done ? 'check-circle' : g.icon) as IconName} size={20} color={p.done ? 'success' : 'onSurfaceVariant'} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Row justify="space-between">
+            <Text variant="bodySmall" weight="semibold" numberOfLines={1} style={{ flex: 1 }}>
+              {title}
+            </Text>
+            {!binary ? (
+              <Text variant="caption" color="onSurfaceVariant" script="latin">
+                {`${p.value}/${p.target}`}
+              </Text>
+            ) : null}
+          </Row>
+          {!binary ? <ProgressBar progress={p.target ? p.value / p.target : 0} height={5} color={p.done ? colors.success : colors.primary} /> : null}
+        </View>
+        {binary ? (
+          <IconButton
+            icon={p.done ? 'check-circle' : 'checkbox-blank-circle-outline'}
+            size={38}
+            color={p.done ? colors.success : colors.outline}
+            label={p.done ? t('planner.markUndone', { goal: title }) : t('planner.markDone', { goal: title })}
+            onPress={() => toggleGoal(p, today)}
+          />
+        ) : hasStepper(g) && !p.done ? (
+          <IconButton icon="plus" size={34} variant="tonal" label={t('goals.add1', { goal: title })} onPress={() => void addGoalProgress(g, today, 1, today)} />
+        ) : (
+          <IconButton icon={p.done ? 'check-decagram' : 'chevron-right'} size={34} color={p.done ? colors.success : undefined} label={t('common.open')} onPress={() => openGoal(g, p)} />
+        )}
+      </Row>
     </Pressable>
   );
 }
@@ -38,7 +108,13 @@ export default function HomeScreen() {
   const vm = useDashboard();
   const { t, lang } = useT();
   const { colors } = useTheme();
-  const translation = effectiveTranslation(useSettings((s) => s.translation), lang);
+  const homeTr = useSettings((s) => s.homeTranslation);
+  const setSettings = useSettings((s) => s.set);
+  const setHomeTr = (v: 'en' | 'ur') => setSettings({ homeTranslation: v });
+  const appTranslation = effectiveTranslation(useSettings((s) => s.translation), lang);
+  const translation = homeTr === 'auto' ? appTranslation : homeTr;
+  const hadithTr: 'en' | 'ur' = homeTr === 'auto' ? (lang === 'ur' ? 'ur' : 'en') : homeTr;
+  const [showAllGoals, setShowAllGoals] = useState(false);
   const lastRead = useSettings((s) => s.lastRead);
   const nextLabel = vm.next.name === 'dhuhr' && vm.today.isFriday ? t('prayers.jumuah') : t(`prayers.${vm.next.name}`);
   const c = clockParts(vm.remainingMs);
@@ -132,7 +208,7 @@ export default function HomeScreen() {
           <QuickAction icon="counter" label={t('features.tasbeeh')} tint={colors.secondary} onPress={() => router.push('/tasbeeh')} />
           <QuickAction
             icon={vm.isEvening ? 'weather-sunset-down' : 'weather-sunset-up'}
-            label={vm.isEvening ? t('adhkar.evening') : t('adhkar.morning')}
+            label={t('features.adhkar')}
             tint={colors.tertiary}
             onPress={() => router.push(`/adhkar/${vm.isEvening ? 'evening' : 'morning'}`)}
           />
@@ -163,46 +239,42 @@ export default function HomeScreen() {
       ) : null}
 
       {/* ── Daily progress */}
-      <SectionHeader title={t('home.todayProgress')} action={t('common.seeAll')} onAction={() => router.push('/progress')} />
+      <SectionHeader title={t('home.todayProgress')} action={t('home.openProgress')} onAction={() => router.push('/progress')} />
       <Card>
-        <Row gap={spacing.lg}>
-          <ProgressRing progress={vm.goalsProgress} size={78} stroke={8} color={colors.gold}>
-            <Text variant="subtitle" weight="heavy" script="latin">
-              {`${Math.round(vm.goalsProgress * 100)}%`}
-            </Text>
-          </ProgressRing>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text variant="subtitle">{t('home.goalsDone', { done: vm.goalsDone, total: vm.goals.length })}</Text>
-            <Row gap={6} wrap>
-              <Badge icon="fire" label={t('home.prayerStreak', { count: vm.streaks?.prayer.current ?? 0 })} />
-              <Badge icon="book-open-variant" tone="emerald" label={t('home.quranStreak', { count: vm.streaks?.quran.current ?? 0 })} />
-            </Row>
-          </View>
-        </Row>
-        <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
-          {vm.goals.slice(0, 4).map((g) => {
-            const title = g.goal.builtin ? t(`goals.builtin.${g.goal.builtin}` as 'goals.builtin.quran') : g.goal.title;
-            return (
-              <Row key={g.goal.id} gap={10}>
-                <Icon name={(g.done ? 'check-circle' : g.goal.icon) as IconName} size={20} color={g.done ? 'success' : 'onSurfaceVariant'} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Row justify="space-between">
-                    <Text variant="bodySmall" weight="semibold" numberOfLines={1} style={{ flex: 1 }}>
-                      {title}
-                    </Text>
-                    <Text variant="caption" color="onSurfaceVariant" script="latin">
-                      {`${g.value}/${g.goal.target}`}
-                    </Text>
-                  </Row>
-                  <ProgressBar progress={g.value / g.goal.target} height={5} color={g.done ? colors.success : colors.primary} />
-                </View>
-                {g.goal.kind !== 'salah' && g.goal.kind !== 'adhkar' && g.goal.kind !== 'fasting' && !g.done ? (
-                  <IconButton icon="plus" size={34} variant="tonal" label={t('goals.add1', { goal: title })} onPress={() => void addGoalProgress(g.goal, vm.todayKey, 1, vm.todayKey)} />
-                ) : null}
+        <Pressable onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel={t('home.openProgress')}>
+          <Row gap={spacing.lg}>
+            <ProgressRing progress={vm.goalsProgress} size={78} stroke={8} color={colors.gold}>
+              <Text variant="subtitle" weight="heavy" script="latin">
+                {`${Math.round(vm.goalsProgress * 100)}%`}
+              </Text>
+            </ProgressRing>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text variant="subtitle">{t('home.goalsDone', { done: vm.goalsDone, total: vm.goals.length })}</Text>
+              <Row gap={6} wrap>
+                <Badge icon="fire" label={t('home.prayerStreak', { count: vm.streaks?.prayer.current ?? 0 })} />
+                <Badge icon="book-open-variant" tone="emerald" label={t('home.quranStreak', { count: vm.streaks?.quran.current ?? 0 })} />
               </Row>
-            );
-          })}
+            </View>
+            <Icon name="chevron-right" color="onSurfaceVariant" />
+          </Row>
+        </Pressable>
+        <View style={{ marginTop: spacing.md, gap: 2 }}>
+          {(showAllGoals ? vm.goals : vm.goals.slice(0, 5)).map((g) => (
+            <QuickGoal key={g.goal.id} p={g} today={vm.todayKey} />
+          ))}
         </View>
+        <Row gap={8} style={{ marginTop: spacing.sm }} wrap>
+          {vm.goals.length > 5 ? (
+            <Button
+              label={showAllGoals ? t('home.showLess') : t('home.showAllGoals', { count: vm.goals.length })}
+              icon={showAllGoals ? 'chevron-up' : 'chevron-down'}
+              size="sm"
+              variant="text"
+              onPress={() => setShowAllGoals((v) => !v)}
+            />
+          ) : null}
+          <Button label={t('home.openProgress')} icon="chart-donut" size="sm" variant="tonal" onPress={() => router.push('/progress')} style={{ marginStart: 'auto' }} />
+        </Row>
       </Card>
 
       {/* ── Continue reading */}
@@ -232,6 +304,9 @@ export default function HomeScreen() {
                 {translation === 'ur' ? vm.dailyAyah.ayah.ur : vm.dailyAyah.ayah.en}
               </TranslationText>
             ) : null}
+            <Row style={{ marginTop: spacing.sm }}>
+              <TranslationSwitch value={translation === 'none' ? null : translation} onChange={(v) => setHomeTr(v)} />
+            </Row>
             <Row justify="space-between" style={{ marginTop: spacing.md }}>
               <Badge label={`${lang === 'en' ? vm.dailyAyah.surah.nameTranslit : vm.dailyAyah.surah.nameAr} · ${vm.dailyAyah.ayah.surah}:${vm.dailyAyah.ayah.ayah}`} />
               <Row gap={0}>
@@ -259,20 +334,23 @@ export default function HomeScreen() {
       <SectionHeader title={t('home.hadithOfDay')} icon="format-quote-open" action={t('common.more')} onAction={() => router.push('/hadith')} />
       <Card variant="filled">
         <ArabicText size={19}>{vm.dailyHadith.ar}</ArabicText>
-        <TranslationText lang={lang === 'ur' ? 'ur' : 'en'} style={{ marginTop: spacing.sm }}>
-          {lang === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}
+        <TranslationText lang={hadithTr} style={{ marginTop: spacing.sm }}>
+          {hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}
         </TranslationText>
+        <Row style={{ marginTop: spacing.sm }}>
+          <TranslationSwitch value={hadithTr} onChange={(v) => setHomeTr(v)} />
+        </Row>
         <Row justify="space-between" style={{ marginTop: spacing.md }}>
           <View style={{ flex: 1, gap: 4 }}>
             <Badge tone="emerald" label={vm.dailyHadith.ref} />
             <Text variant="caption" color="onSurfaceVariant">
-              {t('hadith.narratedBy', { name: lang === 'ur' ? vm.dailyHadith.narrator.ur : vm.dailyHadith.narrator.en })}
+              {t('hadith.narratedBy', { name: hadithTr === 'ur' ? vm.dailyHadith.narrator.ur : vm.dailyHadith.narrator.en })}
             </Text>
           </View>
           <IconButton
             icon="share-variant-outline"
             label={t('common.share')}
-            onPress={() => void shareText(`${vm.dailyHadith.ar}\n\n${lang === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}\n\n— ${vm.dailyHadith.ref}\n\nShared via Rafiq`)}
+            onPress={() => void shareText(`${vm.dailyHadith.ar}\n\n${hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}\n\n— ${vm.dailyHadith.ref}\n\nShared via Rafiq`)}
           />
         </Row>
       </Card>

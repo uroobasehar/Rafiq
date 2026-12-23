@@ -184,10 +184,10 @@ export function markerLabel(m: Marker, t: TFn): string {
   switch (m.kind) {
     case 'juz':
       return t('quran.marker.juz', { n: m.juz });
-    case 'hizb':
-      return t('quran.marker.hizb', { n: m.hizb });
+    case 'juzQuarter':
+      return t(m.part === 1 ? 'quran.juzPart.rub' : m.part === 2 ? 'quran.juzPart.nisf' : 'quran.juzPart.thuluth', { n: m.juz });
     case 'quarter':
-      return t(m.quarter === 1 ? 'quran.marker.quarter' : m.quarter === 2 ? 'quran.marker.half' : 'quran.marker.threeQuarters', { n: m.hizb });
+      return t(m.quarter === 1 ? 'quran.marker.quarter' : 'quran.marker.threeQuarters', { n: m.hizb });
     case 'manzil':
       return t('quran.marker.manzil', { n: m.manzil });
     case 'ruku':

@@ -102,20 +102,17 @@ export default function SettingsScreen() {
       <SectionHeader title={t('settings.quranSection')} />
       <Card padding={0}>
         <ListItem icon="book-cog-outline" title={t('settings.quran')} subtitle={t('settings.quranHint')} chevron onPress={() => router.push('/settings/quran')} />
-        <ListItem
-          icon="book-open-page-variant-outline"
-          title={t('settings.openQuranIn')}
-          trailing={
-            <Segmented
-              value={s.mushafMode}
-              onChange={(v) => s.set({ mushafMode: v })}
-              options={[
-                { value: 'page', label: t('quran.mushafView') },
-                { value: 'list', label: t('quran.listView') },
-              ]}
-            />
-          }
-        />
+        <ListItem icon="book-open-page-variant-outline" title={t('settings.openQuranIn')} />
+        <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.md }}>
+          <Segmented
+            value={s.mushafMode}
+            onChange={(v) => s.set({ mushafMode: v })}
+            options={[
+              { value: 'page', label: t('quran.mushafView'), icon: 'book-open-page-variant-outline' },
+              { value: 'list', label: t('quran.listView'), icon: 'format-list-text' },
+            ]}
+          />
+        </View>
       </Card>
 
       {ADS_BUILD_ENABLED ? (

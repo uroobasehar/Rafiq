@@ -6,11 +6,14 @@ import { Screen } from '@/components/Screen';
 import { shareText } from '@/components/islamic';
 import { BarChart, Button, Card, EmptyState, Icon, IconButton, ProgressBar, ProgressRing, Row, SectionHeader, Segmented, StatTile, Text, type IconName } from '@/components/ui';
 import { evaluateBadges } from '@/core/achievements';
-import { addDays, formatGregorian, formatMonthYear, keyToUtcNoon, parseDateKey, weekdayOfKey } from '@/core/time';
+import { addDays, formatGregorian, formatMonthYear, keyToUtcNoon, parseDateKey } from '@/core/time';
 import { HifzTodayCard } from '@/components/hifz';
 import { GoalRow, KhatmCard } from '@/components/planner';
-import { DAY_SLOTS, type DaySlot } from '@/core/planner';
-import { getHifzToday } from '@/data/repositories/hifzRepository';
+import { DayTiles, MonthScoreGrid, PeriodGoals, ScoreLegend, WeekStrip, YearScoreGrid } from '@/components/progressViz';
+import { averageScore, fractionLevel, scoreLevel } from '@/core/dayScore';
+import { goalDoneToday } from '@/core/hifzGoals';
+import { DAY_SLOTS, periodRange, type DaySlot } from '@/core/planner';
+import { getHifzToday, getSurahGoalsToday } from '@/data/repositories/hifzRepository';
 import { getDayProgress } from '@/data/repositories/plannerRepository';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { getDayLog } from '@/data/repositories/prayerRepository';
@@ -22,43 +25,7 @@ import { radius, spacing } from '@/theme/tokens';
 import { useAsync, useNow } from '@/viewmodels/common';
 import { usePrayerTimes } from '@/viewmodels/usePrayerTimes';
 
-type View_ = 'today' | 'week' | 'month';
-
-function Heatmap({ days, month, year }: { days: { date: string; prayers: number }[]; month: number; year: number }) {
-  const { colors } = useTheme();
-  const { t, lang } = useT();
-  const { from } = monthBounds(year, month);
-  const lead = weekdayOfKey(from);
-  const map = new Map(days.map((d) => [d.date, d.prayers]));
-  const total = parseDateKey(addDays(monthBounds(year, month).to, 0)).day;
-  const cells = [...Array(lead).fill(null), ...Array.from({ length: total }, (_, i) => addDays(from, i))];
-  const shade = (n: number) => (n >= 5 ? colors.primary : n >= 3 ? colors.primary + 'AA' : n >= 1 ? colors.primary + '55' : colors.surfaceContainerHighest);
-  const weekdays = Array.from({ length: 7 }, (_, i) => formatGregorian(keyToUtcNoon(addDays('2023-01-01', i)), { locale: intlLocale(lang), style: 'weekday', timeZone: 'UTC' }));
-  return (
-    <View accessibilityLabel={t('stats.heatmapA11y')}>
-      <Row gap={4} style={{ marginBottom: 4 }}>
-        {weekdays.map((w, i) => (
-          <Text key={i} variant="caption" color="onSurfaceVariant" align="center" style={{ flex: 1 }} numberOfLines={1}>
-            {w}
-          </Text>
-        ))}
-      </Row>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {cells.map((d, i) => (
-          <View key={i} style={{ width: `${100 / 7}%`, padding: 2 }}>
-            {d ? (
-              <View style={{ aspectRatio: 1, borderRadius: 8, backgroundColor: shade(map.get(d) ?? 0), alignItems: 'center', justifyContent: 'center' }}>
-                <Text variant="caption" script="latin" color={(map.get(d) ?? 0) >= 3 ? colors.onPrimary : colors.onSurfaceVariant}>
-                  {parseDateKey(d).day}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
+type View_ = 'today' | 'week' | 'month' | 'year';
 
 export default function ProgressScreen() {
   const { t, lang } = useT();
@@ -80,6 +47,12 @@ export default function ProgressScreen() {
   const hifzPlan = useSettings((s) => s.hifz);
   const layout = useSettings((s) => s.mushafLayout);
   const hifzDay = useAsync(async () => (hifzPlan.enabled ? getHifzToday(hifzPlan, layout, today) : null), [hifzPlan, layout, today]);
+  const hifzGoals = useSettings((s) => s.hifzGoals);
+  const hifzGoalDays = useAsync(() => getSurahGoalsToday(hifzGoals, today), [hifzGoals, today]);
+  const todaySummary = useAsync(async () => (await getDaySummaries(today, today))[0], [today]);
+  const weekRange = periodRange('weekly', today);
+  const thisWeek = useAsync(() => getDaySummaries(weekRange.from, weekRange.to), [weekRange.from, weekRange.to, today]);
+  const yearReport = useAsync(async () => (view === 'year' ? getPeriodReport(`${year}-01-01`, `${year}-12-31`, today) : null), [view, year, today]);
 
   const all = progress.data ?? [];
   const daily = all.filter((p) => p.goal.period === 'daily' && p.goal.kind !== 'khatm');
@@ -93,6 +66,46 @@ export default function ProgressScreen() {
   const dayLabel = (d: string) => formatGregorian(keyToUtcNoon(d), { locale: intlLocale(lang), style: 'weekday', timeZone: 'UTC' });
   const nextBadges = useMemo(() => (badges.data ?? []).filter((b) => !b.unlocked).sort((a, b) => b.progress - a.progress).slice(0, 3), [badges.data]);
   const unlockedCount = (badges.data ?? []).filter((b) => b.unlocked).length;
+  const goalCards = hifzGoals
+    .map((g) => ({ goal: g, day: hifzGoalDays.data?.get(g.id), name: surahs.get(g.surah)?.nameTranslit ?? String(g.surah) }))
+    .filter((x): x is { goal: typeof x.goal; day: NonNullable<typeof x.day>; name: string } => !!x.day);
+  const showHifz = !!hifzDay.data || goalCards.some((x) => x.day.status === 'active' || x.day.status === 'rest');
+
+  // Today's parts as coloured tiles.
+  const ts = todaySummary.data;
+  const quranGoal = all.find((p) => p.goal.kind === 'quran' && p.goal.period === 'daily');
+  const dhikrGoal = all.find((p) => p.goal.kind === 'dhikr' && p.goal.period === 'daily');
+  const hifzItems = [
+    ...(hifzDay.data ? [!!hifzDay.data.sabaq && !hifzDay.data.sabaq.done ? 0 : 1, hifzDay.data.sabqi.every((p) => p.done) ? 1 : 0, hifzDay.data.manzil.every((p) => p.done) ? 1 : 0] : []),
+    ...goalCards.filter((x) => x.day.status === 'active').map((x) => (goalDoneToday(x.day) ? 1 : 0)),
+  ];
+  const tiles = ts
+    ? [
+        { key: 'prayers', icon: 'mosque' as IconName, label: t('progressViz.tile.prayers'), value: `${ts.prayers}/5`, level: fractionLevel(ts.prayers, 5), onPress: () => router.push('/prayer') },
+        { key: 'quran', icon: 'book-open-page-variant' as IconName, label: t('progressViz.tile.quran'), value: t('progressViz.pagesShort', { count: ts.quranPages }), level: fractionLevel(ts.quranPages, quranGoal?.target ?? 1), onPress: () => router.push('/quran') },
+        { key: 'adhkar', icon: 'weather-sunset-up' as IconName, label: t('progressViz.tile.adhkar'), value: `${Math.min(ts.adhkar, 2)}/2`, level: fractionLevel(Math.min(ts.adhkar, 2), 2), onPress: () => router.push('/adhkar') },
+        { key: 'dhikr', icon: 'counter' as IconName, label: t('progressViz.tile.dhikr'), value: String(ts.dhikr), level: fractionLevel(ts.dhikr, dhikrGoal?.target ?? 100), onPress: () => router.push('/tasbeeh') },
+        { key: 'goals', icon: 'target' as IconName, label: t('progressViz.tile.goals'), value: `${done}/${scheduled.length}`, level: fractionLevel(done, scheduled.length) },
+        hifzItems.length
+          ? { key: 'hifz', icon: 'head-heart-outline' as IconName, label: t('progressViz.tile.hifz'), value: `${hifzItems.reduce((a, b) => a + b, 0)}/${hifzItems.length}`, level: fractionLevel(hifzItems.reduce((a, b) => a + b, 0), hifzItems.length), onPress: () => router.push('/hifz') }
+          : { key: 'streak', icon: 'fire' as IconName, label: t('stats.prayerStreak'), value: String(streaks.data?.prayer.current ?? 0), level: scoreLevel(null) },
+      ]
+    : [];
+  const weekly = all.filter((p) => p.goal.period === 'weekly');
+  const monthly = all.filter((p) => p.goal.period === 'monthly');
+  const yearly = all.filter((p) => p.goal.period === 'yearly');
+  const yr = yearReport.data;
+  const monthAverages = yr
+    ? Array.from({ length: 12 }, (_, m) => {
+        const key = `${year}-${String(m + 1).padStart(2, '0')}`;
+        const avg = averageScore(yr.days.filter((d) => d.date.startsWith(key)));
+        return { label: String(m + 1), value: avg == null ? 0 : Math.round(avg * 100) };
+      })
+    : [];
+  const weekAvg = averageScore((thisWeek.data ?? []).filter((d) => d.date <= today));
+  const monthAvg = averageScore(monthReport.data?.days ?? []);
+  const yearAvg = yr ? averageScore(yr.days) : null;
+  const pctText = (x: number | null) => (x == null ? '–' : `${Math.round(x * 100)}%`);
 
   const shareReport = () => {
     const r = monthReport.data;
@@ -128,6 +141,7 @@ export default function ProgressScreen() {
           { value: 'today', label: t('progress.today') },
           { value: 'week', label: t('progress.week') },
           { value: 'month', label: t('progress.month') },
+          { value: 'year', label: t('progressViz.year') },
         ]}
       />
 
@@ -150,13 +164,26 @@ export default function ProgressScreen() {
             </View>
           </Card>
 
+          {tiles.length ? (
+            <Card style={{ gap: spacing.sm }}>
+              <Row justify="space-between">
+                <Text variant="subtitle">{t('progressViz.dayTitle')}</Text>
+                <Text variant="caption" color="onSurfaceVariant">
+                  {t('progressViz.tapTile')}
+                </Text>
+              </Row>
+              <DayTiles tiles={tiles} />
+              <ScoreLegend />
+            </Card>
+          ) : null}
+
           <Row gap={spacing.sm}>
             <StatTile icon="fire" value={String(streaks.data?.prayer.current ?? 0)} label={t('stats.prayerStreak')} tint={colors.gold} compact />
             <StatTile icon="book-open-variant" value={String(streaks.data?.quran.current ?? 0)} label={t('stats.quranStreak')} tint={colors.primary} compact />
             <StatTile icon="shield-sun-outline" value={String(streaks.data?.adhkar.current ?? 0)} label={t('stats.adhkarStreak')} tint={colors.tertiary} compact />
           </Row>
 
-          {hifzDay.data ? <HifzTodayCard day={hifzDay.data} /> : null}
+          {showHifz ? <HifzTodayCard day={hifzDay.data ?? null} goals={goalCards} /> : null}
           {plans.map((p) => (
             <KhatmCard key={p.goal.id} p={p} />
           ))}
@@ -220,6 +247,20 @@ export default function ProgressScreen() {
         </>
       ) : view === 'week' ? (
         <>
+          <Card style={{ gap: spacing.md }}>
+            <Row justify="space-between">
+              <Text variant="subtitle">{t('progressViz.thisWeek')}</Text>
+              <Text variant="subtitle" script="latin" color="primary">
+                {pctText(weekAvg)}
+              </Text>
+            </Row>
+            <WeekStrip days={thisWeek.data ?? []} today={today} />
+            <ScoreLegend />
+            <Text variant="caption" color="onSurfaceVariant">
+              {t('progressViz.scoreNote')}
+            </Text>
+          </Card>
+          <PeriodGoals period="weekly" items={weekly} today={today} surahs={surahs} />
           <Card>
             <Text variant="subtitle">{t('stats.prayersPerDay')}</Text>
             <View style={{ marginTop: spacing.md }}>
@@ -247,7 +288,7 @@ export default function ProgressScreen() {
             <StatTile icon="weather-sunset" value={String(wk.reduce((n, d) => n + d.adhkar, 0))} label={t('stats.adhkarSessions')} tint={colors.tertiary} />
           </Row>
         </>
-      ) : (
+      ) : view === 'month' ? (
         <>
           <Card>
             <Row justify="space-between" style={{ marginBottom: spacing.md }}>
@@ -258,14 +299,13 @@ export default function ProgressScreen() {
                 </Text>
               </Pressable>
             </Row>
-            <Heatmap days={monthReport.data?.days ?? []} month={month} year={year} />
-            <Row gap={6} style={{ marginTop: spacing.md }} justify="center">
-              <Text variant="caption" color="onSurfaceVariant">{t('stats.less')}</Text>
-              {[colors.surfaceContainerHighest, colors.primary + '55', colors.primary + 'AA', colors.primary].map((c, i) => (
-                <View key={i} style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: c }} />
-              ))}
-              <Text variant="caption" color="onSurfaceVariant">{t('stats.more')}</Text>
-            </Row>
+            <MonthScoreGrid days={monthReport.data?.days ?? []} from={monthBounds(year, month).from} total={Number(monthBounds(year, month).to.slice(8, 10))} today={today} />
+            <View style={{ marginTop: spacing.md, gap: 6 }}>
+              <ScoreLegend />
+              <Text variant="caption" color="onSurfaceVariant" align="center">
+                {t('progressViz.average', { pct: pctText(monthAvg) })}
+              </Text>
+            </View>
           </Card>
           <Row gap={spacing.sm} wrap>
             <StatTile icon="percent" value={`${Math.round((monthReport.data?.prayerRate ?? 0) * 100)}%`} label={t('stats.prayerRate')} />
@@ -287,7 +327,42 @@ export default function ProgressScreen() {
               <Text variant="title" script="latin">{`${Math.round((monthReport.data?.goalCompletion ?? 0) * 100)}%`}</Text>
             </Row>
           </Card>
+          <PeriodGoals period="monthly" items={monthly} today={today} surahs={surahs} />
           <Button label={t('stats.shareMonth')} icon="share-variant" variant="tonal" onPress={shareReport} />
+        </>
+      ) : (
+        <>
+          <Card style={{ gap: spacing.md }}>
+            <Row justify="space-between">
+              <Text variant="subtitle" script="latin">
+                {String(year)}
+              </Text>
+              <Text variant="subtitle" script="latin" color="primary">
+                {pctText(yearAvg)}
+              </Text>
+            </Row>
+            <YearScoreGrid year={year} days={yr?.days ?? []} today={today} />
+            <ScoreLegend />
+          </Card>
+          <Row gap={spacing.sm} wrap>
+            <StatTile icon="percent" value={`${Math.round((yr?.prayerRate ?? 0) * 100)}%`} label={t('stats.prayerRate')} />
+            <StatTile icon="book-open-page-variant" value={String(yr?.quranPages ?? 0)} label={t('stats.pagesRead')} tint={colors.secondary} />
+          </Row>
+          <Row gap={spacing.sm} wrap>
+            <StatTile icon="counter" value={String(yr?.dhikr ?? 0)} label={t('stats.dhikrCount')} tint={colors.tertiary} />
+            <StatTile icon="star-circle-outline" value={String(yr?.perfectDays ?? 0)} label={t('stats.perfectDays')} tint={colors.gold} />
+          </Row>
+          <Row gap={spacing.sm} wrap>
+            <StatTile icon="food-apple-outline" value={String(yr?.fasts ?? 0)} label={t('progressViz.fasts')} tint={colors.success} />
+            <StatTile icon="account-group" value={String(yr?.jamaah ?? 0)} label={t('stats.jamaah')} tint={colors.primary} />
+          </Row>
+          <Card>
+            <Text variant="subtitle">{t('progressViz.monthlyAverage')}</Text>
+            <View style={{ marginTop: spacing.md }}>
+              <BarChart data={monthAverages} max={100} color={colors.primary} />
+            </View>
+          </Card>
+          <PeriodGoals period="yearly" items={yearly} today={today} surahs={surahs} />
         </>
       )}
       <View style={{ height: radius.md }} />

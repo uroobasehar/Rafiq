@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { ayahAudioUrls, ayahFileName, getReciter, RECITERS } from '@/config/reciters';
 import { toDateKey } from '@/core/time';
-import { addListeningSeconds, getAyahsBySurah, getSurah, type Ayah } from '@/data/repositories/quranRepository';
+import { addListeningSeconds, getAyahsBySurah, getSurah, getSurahs as getSurahsLite, type Ayah } from '@/data/repositories/quranRepository';
 import { useSettings } from '@/stores/settingsStore';
 
 /**
@@ -253,35 +253,44 @@ export function setRange(end: number | null, loop: boolean) {
 
 let cancelDownload = false;
 
-/** Downloads every verse of a surah for offline playback. Resumable; already-present files are skipped. */
-export async function downloadSurah(surah: number): Promise<boolean> {
+async function fetchVerse(reciter: ReturnType<typeof getReciter>, a: Ayah) {
+  const target = localFile(reciter.id, a.surah, a.ayah);
+  if (target.exists && (target.size ?? 0) > 0) return;
+  for (const url of ayahAudioUrls(reciter, a.surah, a.ayah, a.id)) {
+    try {
+      await File.downloadFileAsync(url, target, { idempotent: true });
+      return;
+    } catch {
+      // try the next mirror
+    }
+  }
+  throw new Error('download failed');
+}
+
+/**
+ * Downloads every verse of a surah for offline playback (three at a time). Resumable: files already present are
+ * skipped, and a marker file records a complete surah.
+ */
+export async function downloadSurah(surah: number, reciterId = useSettings.getState().reciter): Promise<boolean> {
   if (Platform.OS === 'web') return false;
-  const reciter = getReciter(useSettings.getState().reciter);
+  const reciter = getReciter(reciterId);
   const ayahs = await getAyahsBySurah(surah);
   const dir = audioDir(reciter.id);
   dir.create({ intermediates: true, idempotent: true });
-  cancelDownload = false;
-  useAudio.setState({ downloading: { surah, done: 0, total: ayahs.length } });
+  let done = 0;
+  useAudio.setState({ downloading: { surah, done, total: ayahs.length } });
   try {
-    for (let i = 0; i < ayahs.length; i++) {
-      if (cancelDownload) throw new Error('cancelled');
-      const a = ayahs[i];
-      const target = localFile(reciter.id, a.surah, a.ayah);
-      if (!target.exists) {
-        let ok = false;
-        for (const url of ayahAudioUrls(reciter, a.surah, a.ayah, a.id)) {
-          try {
-            await File.downloadFileAsync(url, target, { idempotent: true });
-            ok = true;
-            break;
-          } catch {
-            // try next mirror
-          }
-        }
-        if (!ok) throw new Error('download failed');
+    let next = 0;
+    const worker = async () => {
+      while (next < ayahs.length) {
+        if (cancelDownload) throw new Error('cancelled');
+        const a = ayahs[next++];
+        await fetchVerse(reciter, a);
+        done++;
+        useAudio.setState({ downloading: { surah, done, total: ayahs.length } });
       }
-      useAudio.setState({ downloading: { surah, done: i + 1, total: ayahs.length } });
-    }
+    };
+    await Promise.all([worker(), worker(), worker()]);
     new File(dir, `surah-${surah}.done`).write('ok');
     return true;
   } finally {
@@ -289,17 +298,99 @@ export async function downloadSurah(surah: number): Promise<boolean> {
   }
 }
 
-export function cancelSurahDownload() {
-  cancelDownload = true;
+/** Surahs waiting to download, and the reciter they are for. */
+export const useDownloadQueue = create<{ reciter: string | null; queue: number[]; failed: number[]; finished: number }>(() => ({ reciter: null, queue: [], failed: [], finished: 0 }));
+let queueRunning = false;
+
+async function runQueue() {
+  if (queueRunning) return;
+  queueRunning = true;
+  cancelDownload = false;
+  try {
+    for (;;) {
+      const { queue, reciter } = useDownloadQueue.getState();
+      if (!queue.length || !reciter || cancelDownload) break;
+      const surah = queue[0];
+      try {
+        await downloadSurah(surah, reciter);
+        useDownloadQueue.setState((st) => ({ finished: st.finished + 1 }));
+      } catch {
+        if (cancelDownload) break;
+        useDownloadQueue.setState((st) => ({ failed: [...st.failed.filter((x) => x !== surah), surah] }));
+      }
+      useDownloadQueue.setState((st) => ({ queue: st.queue.filter((x) => x !== surah) }));
+    }
+  } finally {
+    queueRunning = false;
+    if (cancelDownload) useDownloadQueue.setState({ queue: [] });
+  }
 }
 
-export function deleteSurahAudio(surah: number) {
-  const reciter = getReciter(useSettings.getState().reciter);
-  const dir = audioDir(reciter.id);
+/** Adds surahs to the download queue for a reciter (switching reciter restarts the queue). */
+export async function queueDownloads(surahs: number[], reciterId = useSettings.getState().reciter) {
+  if (Platform.OS === 'web') return;
+  const ayahCounts = new Map((await getSurahsLite()).map((x) => [x.id, x.ayahCount]));
+  const st = useDownloadQueue.getState();
+  const fresh = surahs.filter((n) => !isSurahDownloaded(reciterId, n, ayahCounts.get(n) ?? 0));
+  if (st.reciter !== reciterId && st.queue.length) {
+    cancelSurahDownload();
+    while (queueRunning) await new Promise((r) => setTimeout(r, 100));
+  }
+  const base = useDownloadQueue.getState().reciter === reciterId ? useDownloadQueue.getState().queue : [];
+  useDownloadQueue.setState({ reciter: reciterId, queue: [...base, ...fresh.filter((n) => !base.includes(n))], failed: [] });
+  void runQueue();
+}
+
+export function cancelSurahDownload() {
+  cancelDownload = true;
+  useDownloadQueue.setState({ queue: [] });
+}
+
+export function deleteSurahAudio(surah: number, reciterId = useSettings.getState().reciter) {
+  const dir = audioDir(getReciter(reciterId).id);
   if (!dir.exists) return;
   const prefix = String(surah).padStart(3, '0');
   for (const item of dir.list()) {
-    if (item instanceof File && (item.name.startsWith(prefix) || item.name === `surah-${surah}.done`)) item.delete();
+    if (item instanceof File && ((item.name.startsWith(prefix) && item.name.length === 10) || item.name === `surah-${surah}.done`)) item.delete();
+  }
+}
+
+/** Surahs fully downloaded for a reciter. */
+export function downloadedSurahs(reciterId: string): Set<number> {
+  const out = new Set<number>();
+  if (Platform.OS === 'web') return out;
+  try {
+    const dir = audioDir(reciterId);
+    if (!dir.exists) return out;
+    for (const item of dir.list()) {
+      const m = item instanceof File ? /^surah-(\d+)\.done$/.exec(item.name) : null;
+      if (m) out.add(Number(m[1]));
+    }
+  } catch {
+    // nothing downloaded
+  }
+  return out;
+}
+
+/** Space used by one reciter's downloads, in MB. */
+export function reciterSizeMb(reciterId: string): number {
+  if (Platform.OS === 'web') return 0;
+  let bytes = 0;
+  try {
+    const dir = audioDir(reciterId);
+    if (dir.exists) for (const item of dir.list()) if (item instanceof File) bytes += item.size ?? 0;
+  } catch {
+    // unreadable
+  }
+  return Math.round((bytes / 1024 / 1024) * 10) / 10;
+}
+
+export function deleteReciterAudio(reciterId: string) {
+  try {
+    const dir = audioDir(reciterId);
+    if (dir.exists) dir.delete();
+  } catch {
+    // already gone
   }
 }
 

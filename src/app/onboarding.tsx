@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { Image } from 'expo-image';
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -77,9 +78,7 @@ export default function Onboarding() {
 
         {step === 0 ? (
           <Animated.View entering={FadeInDown.duration(500)} style={{ flex: 1, justifyContent: 'center', gap: spacing.lg }}>
-            <Text script="arabic" weight="bold" size={56} color={colors.goldSoft} align="center">
-              رفيق
-            </Text>
+            <Image source={require('../../assets/images/logo-mark.png')} style={{ width: 132, height: 132, alignSelf: 'center' }} contentFit="contain" accessibilityLabel="Rafiq — رفیق" />
             <Text variant="headline" color="onHero" align="center">
               {t('onboarding.welcome')}
             </Text>
