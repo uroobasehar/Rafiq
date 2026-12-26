@@ -2,21 +2,24 @@ import * as Clipboard from 'expo-clipboard';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text as RNText, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text as RNText, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioBar } from '@/components/AudioBar';
+import { Cartouche, FRAME, MushafFrame, PAPER } from '@/components/MushafFrame';
 import { MushafTabs, type MushafTab } from '@/components/MushafTabs';
+import { TajweedLegend, TajweedPieces, useTajweed } from '@/components/Tajweed';
 import { PdfMushafReader } from '@/components/PdfMushafReader';
 import { ayahShareText, BISMILLAH, markerLabel, shareText, SurahBanner, TranslationText } from '@/components/islamic';
 import { ReaderPrefs } from '@/components/ReaderPrefs';
+import { LangToggle } from '@/components/ScriptureCard';
 import { toast } from '@/components/Toaster';
 import { Button, Chip, IconButton, Row, Sheet, Text } from '@/components/ui';
 import { toArabicIndic, toDateKey } from '@/core/time';
 import { LAYOUT_LINES, LAYOUT_PAGES, lineFontSize, lineTokens, MIN_GAP_EM, pageWidthFontSize, type LayoutId } from '@/core/mushafLayout';
-import { JUZ_QUARTER_NAME, juzQuarterAt, lineMarkers, markerStyleFor, QUARTER_GLYPH, type Marker } from '@/core/mushafMarkers';
+import { JUZ_QUARTER_NAME, juzQuarterAt, lineMarkers, markerStyleFor, PARA_NAMES, QUARTER_GLYPH, type Marker } from '@/core/mushafMarkers';
 import { getJuzStartPage, getLayoutPage, getSurahs, pageIn, toggleBookmark, type Ayah, type LayoutPage, type Surah } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
-import { activePdf, BUILTIN_PDF_ID, ensureBuiltinPdf, pdfSupported } from '@/services/pdfMushaf';
+import { activePdf, BUILTIN_PDF_ID, BUILTIN_PDF_VERSION, ensureBuiltinPdf, pdfSupported } from '@/services/pdfMushaf';
 import { playSurah, useAudio } from '@/services/quranAudio';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
 import { adaptQuranText, ayahEndMarker } from '@/theme/fonts';
@@ -25,26 +28,33 @@ import { fonts, radius, spacing } from '@/theme/tokens';
 import { recordPageRead } from '@/viewmodels/actions';
 import { useAsync } from '@/viewmodels/common';
 
-const PAPER = { light: '#FBF6EA', dark: '#0E1613' };
-/** Width of the outer margin that carries the ruku, quarter, juz, manzil and sajdah signs. */
-const GUTTER = 28;
 /** Height of the 15 / 16 / PDF tab bar under the header. */
 const TABS_H = 50;
 
-/** The printed margin signs for one line, stacked in the page's outer margin. */
-function MarginMarks({ marks, height, color }: { marks: Marker[]; height: number; color: string }) {
+/** The printed margin signs for one line: small boxes sitting on the page border's side band, as in printed copies. */
+function MarginMarks({ marks, height, width, color }: { marks: Marker[]; height: number; width: number; color: string }) {
   const { t } = useT();
-  if (marks.length === 0) return <View style={{ width: GUTTER }} />;
+  const { dark } = useTheme();
   const small = { fontFamily: fonts.arabic.medium, fontSize: 8.5, lineHeight: 10, color, textAlign: 'center' as const };
   const big = { fontFamily: fonts.arabic.bold, fontSize: 12, lineHeight: 13, color, textAlign: 'center' as const };
+  const box = {
+    alignItems: 'center' as const,
+    minWidth: width - 2,
+    paddingVertical: 2,
+    paddingHorizontal: 1,
+    borderRadius: 6,
+    borderWidth: 0.8,
+    borderColor: color,
+    backgroundColor: dark ? PAPER.dark : PAPER.light,
+  };
   return (
-    <View style={{ width: GUTTER, height, justifyContent: 'center', alignItems: 'center', overflow: 'visible' }} accessible accessibilityLabel={marks.map((m) => markerLabel(m, t)).join(', ')}>
+    <View style={{ width, height, justifyContent: 'center', alignItems: 'center', gap: 2, overflow: 'visible' }} accessible accessibilityLabel={marks.map((m) => markerLabel(m, t)).join(', ')}>
       {marks.map((m) => {
         const key = `${m.kind}-${m.ayahId}`;
         switch (m.kind) {
           case 'ruku':
             return (
-              <View key={key} style={{ alignItems: 'center' }}>
+              <View key={key} style={box}>
                 <RNText style={small}>{toArabicIndic(m.no)}</RNText>
                 <RNText style={big}>ع</RNText>
                 <RNText style={small}>{toArabicIndic(m.len)}</RNText>
@@ -52,14 +62,14 @@ function MarginMarks({ marks, height, color }: { marks: Marker[]; height: number
             );
           case 'quarter':
             return (
-              <View key={key} style={{ alignItems: 'center' }}>
+              <View key={key} style={box}>
                 <RNText style={big}>۞</RNText>
                 <RNText style={small}>{QUARTER_GLYPH[m.quarter]}</RNText>
               </View>
             );
           case 'juzQuarter':
             return (
-              <View key={key} style={{ alignItems: 'center', borderWidth: 0.8, borderColor: color, borderRadius: 4, paddingHorizontal: 1, paddingVertical: 1 }}>
+              <View key={key} style={[box, { paddingVertical: 3 }]}>
                 <RNText style={{ ...small, fontFamily: fonts.arabic.bold, fontSize: 8, lineHeight: 10 }} numberOfLines={1} adjustsFontSizeToFit>
                   {JUZ_QUARTER_NAME[m.part]}
                 </RNText>
@@ -67,21 +77,21 @@ function MarginMarks({ marks, height, color }: { marks: Marker[]; height: number
             );
           case 'juz':
             return (
-              <View key={key} style={{ alignItems: 'center' }}>
+              <View key={key} style={box}>
                 <RNText style={small}>جزء</RNText>
                 <RNText style={big}>{toArabicIndic(m.juz)}</RNText>
               </View>
             );
           case 'manzil':
             return (
-              <View key={key} style={{ alignItems: 'center' }}>
+              <View key={key} style={box}>
                 <RNText style={small}>منزل</RNText>
                 <RNText style={big}>{toArabicIndic(m.manzil)}</RNText>
               </View>
             );
           case 'sajda':
             return (
-              <View key={key} style={{ alignItems: 'center' }}>
+              <View key={key} style={box}>
                 <RNText style={{ ...big, fontSize: 14, lineHeight: 15 }}>۩</RNText>
                 <RNText style={small}>سجدة</RNText>
               </View>
@@ -136,58 +146,66 @@ const MushafPage = memo(function MushafPage({
   );
   const versesById = useMemo(() => new Map((data?.verses ?? []).map((v) => [v.id, v])), [data]);
   const first = data?.verses[0];
+  const tajweed = useTajweed(first?.id, data?.verses[data.verses.length - 1]?.id);
   const fontFamily = font === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri;
+  const adapt = useCallback((s: string) => adaptQuranText(s, font), [font]);
 
   // One size for the page, from line widths measured with the real fonts at build time, so lines never clip;
   // all lines fit the screen height when possible. 3% is kept back for rendering differences between platforms.
-  const gutter = showMarks ? GUTTER : 0;
-  const innerW = (width - spacing.lg * 2 - spacing.sm * 2 - 4 - gutter) * 0.97;
+  const pagePad = spacing.sm;
+  const frameW = width - pagePad * 2;
+  const side = showMarks ? FRAME.side : FRAME.sideNarrow;
+  const textPad = 6;
+  const innerW = (frameW - side * 2 - textPad * 2) * 0.97;
   // Margin signs go in the outer margin: the right side of odd (right-hand) pages, the left of even ones.
   const outerRight = page % 2 === 1;
   const quarter = first ? juzQuarterAt(first.rub) : 0;
   const lines = LAYOUT_LINES[layout];
-  const availH = Math.max(320, height - 92);
+  const ruled = layout === 16;
+  const availH = Math.max(320, height - 92 - FRAME.top - FRAME.bottom - (tajweed ? 24 : 0));
   const byWidth = data ? pageWidthFontSize(data.lines, font, innerW) : 20;
   const byHeight = availH / (lines * (font === 'hafs' ? 1.95 : 2.1));
   const fs = Math.min(maxSize + 4, byWidth, Math.max(byHeight, 15));
   const lineH = Math.round(fs * (font === 'hafs' ? 1.95 : 2.1));
   const short = page <= 2;
+  const rule = ruled ? { borderBottomWidth: StyleSheet.hairlineWidth * 1.5, borderBottomColor: colors.gold + '99' } : null;
+
+  const sideBand = (marks: Marker[] | null) => (
+    <View style={{ width: side, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
+      {marks && marks.length ? <MarginMarks marks={marks} height={lineH} width={side} color={colors.secondary} /> : null}
+    </View>
+  );
+  const row = (key: string, body: React.ReactNode, marks: Marker[] | null, opts?: { ruled?: boolean; height?: number }) => (
+    <View key={key} style={{ flexDirection: 'row', alignItems: 'stretch', height: opts?.height }}>
+      {sideBand(outerRight ? marks : null)}
+      <View style={[{ flex: 1, paddingHorizontal: textPad, justifyContent: 'center' }, opts?.ruled ? rule : null]}>{body}</View>
+      {sideBand(outerRight ? null : marks)}
+    </View>
+  );
+  const para = first ? `${PARA_NAMES[first.juz - 1]} ${toArabicIndic(first.juz)}` : '';
+  const surahLabel = first ? `${surahs[first.surah - 1]?.nameAr ?? ''} ${toArabicIndic(first.surah)}` : '';
+  const quarterLabel = quarter && showMarks ? <Cartouche>{JUZ_QUARTER_NAME[quarter]}</Cartouche> : null;
 
   return (
     <View style={{ width, flex: 1, backgroundColor: dark ? PAPER.dark : PAPER.light, direction: 'rtl' }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: 130, minHeight: '100%' }} showsVerticalScrollIndicator={false}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xs, opacity: 0.8 }}>
-          <Text script="arabic" size={13} color="secondary">
-            {first ? `الجزء ${toArabicIndic(first.juz)}` : ''}
-          </Text>
-          {quarter && showMarks ? (
-            <Text script="arabic" size={13} color="secondary">
-              {JUZ_QUARTER_NAME[quarter]}
-            </Text>
-          ) : null}
-          <Text script="arabic" size={13} color="secondary">
-            {first ? `سورة ${surahs[first.surah - 1]?.nameAr ?? ''}` : ''}
-          </Text>
-        </View>
-        <View
-          style={{
-            borderWidth: 1.2,
-            borderColor: colors.gold + '88',
-            borderRadius: radius.md,
-            paddingHorizontal: spacing.sm,
-            paddingVertical: spacing.sm,
-            justifyContent: short ? 'center' : 'flex-start',
-            minHeight: short ? availH * 0.8 : undefined,
-          }}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: pagePad, paddingTop: spacing.xs, paddingBottom: 130, minHeight: '100%' }} showsVerticalScrollIndicator={false}>
+        <MushafFrame
+          id={`${layout}-${page}`}
+          width={frameW}
+          side={side}
+          header={[first ? <Cartouche>{para}</Cartouche> : null, <Cartouche key="p" minWidth={40}>{toArabicIndic(page)}</Cartouche>, first ? <Cartouche>{surahLabel}</Cartouche> : null]}
+          footer={[outerRight ? quarterLabel : null, first ? <Cartouche>{`منزل ${toArabicIndic(first.manzil)}`}</Cartouche> : null, outerRight ? null : quarterLabel]}
         >
+          <View style={{ justifyContent: short ? 'center' : 'flex-start', minHeight: short ? availH * 0.8 : undefined }}>
           {rows.map(({ line, tokens, marks }, i) => {
+            const isLast = i === rows.length - 1;
             if (line.type === 'surah') {
               const s = line.surah ?? 0;
               const next = rows[i + 1]?.line;
               const inlineBismillah = s !== 1 && s !== 9 && next?.type !== 'bismillah';
-              return (
+              return row(
+                `s${line.line}`,
                 <SurahBanner
-                  key={`s${line.line}`}
                   nameAr={surahs[s - 1]?.nameAr ?? ''}
                   height={Math.max(lineH, 40)}
                   bismillah={
@@ -197,23 +215,24 @@ const MushafPage = memo(function MushafPage({
                       </RNText>
                     ) : undefined
                   }
-                />
+                />,
+                null,
+                { ruled: ruled && !isLast },
               );
             }
             if (line.type === 'bismillah') {
-              return (
-                <RNText key={`b${line.line}`} style={{ fontFamily, fontSize: fs, lineHeight: lineH, height: lineH, textAlign: 'center', color: colors.primary }}>
-                  {adaptQuranText(BISMILLAH, font)}
-                </RNText>
+              return row(
+                `b${line.line}`,
+                <RNText style={{ fontFamily, fontSize: fs, lineHeight: lineH, textAlign: 'center', color: colors.primary }}>{adaptQuranText(BISMILLAH, font)}</RNText>,
+                null,
+                { ruled: ruled && !isLast, height: lineH },
               );
             }
             const lfs = lineFontSize(line, font, innerW, fs);
-            const margin = showMarks ? <MarginMarks marks={marks} height={lineH} color={colors.secondary} /> : null;
-            return (
-              <View key={`l${line.line}`} style={{ height: lineH, flexDirection: 'row', alignItems: 'center' }}>
-              {outerRight ? margin : null}
+            return row(
+              `l${line.line}`,
               <View
-                style={{ flex: 1, height: lineH, flexDirection: 'row', alignItems: 'center', justifyContent: line.centered || short ? 'center' : 'space-between', gap: line.centered || short ? lfs * MIN_GAP_EM.centered : lfs * MIN_GAP_EM.justified }}
+                style={{ height: lineH, flexDirection: 'row', alignItems: 'center', justifyContent: line.centered || short ? 'center' : 'space-between', gap: line.centered || short ? lfs * MIN_GAP_EM.centered : lfs * MIN_GAP_EM.justified }}
               >
                 {tokens.map((tk) => {
                   const hl = selected === tk.ayahId || playing === tk.ayahId;
@@ -232,29 +251,41 @@ const MushafPage = memo(function MushafPage({
                         backgroundColor: hl ? colors.ayahHighlight : 'transparent',
                       }}
                     >
-                      {tk.text == null ? ayahEndMarker(tk.ayah, font) : adaptQuranText(tk.text, font)}
+                      {tk.text == null ? ayahEndMarker(tk.ayah, font) : <TajweedPieces text={tk.text} offset={tk.start} ayahId={tk.ayahId} tajweed={tajweed} adapt={adapt} />}
                     </RNText>
                   );
                 })}
-              </View>
-              {outerRight ? null : margin}
-              </View>
+              </View>,
+              showMarks ? marks : null,
+              { ruled: ruled && !isLast },
             );
           })}
-        </View>
-        <View style={{ alignItems: 'center', marginTop: spacing.sm }}>
-          <View style={{ paddingHorizontal: 16, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: colors.gold + '99' }}>
-            <Text script="arabic" size={13} color="secondary" align="center">
-              {toArabicIndic(page)}
-            </Text>
           </View>
-        </View>
+        </MushafFrame>
+        {tajweed ? (
+          <View style={{ marginTop: spacing.sm, direction: 'ltr' }}>
+            <TajweedLegend scheme={tajweed.scheme} compact />
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
 });
 
 type FirstVerse = Pick<Ayah, 'page' | 'page16'> | null;
+
+/** A newer app ships a redesigned built-in PDF: copy it again (the reading position is kept), then show it. */
+function BuiltinPdfUpdate() {
+  const { colors } = useTheme();
+  useEffect(() => {
+    void ensureBuiltinPdf().catch(() => useSettings.getState().set({ mushafSource: 'text' }));
+  }, []);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
+      <ActivityIndicator color={colors.primary} />
+    </View>
+  );
+}
 
 /**
  * The Mushaf, with tabs for the 15-line pages, the 16-line pages and a PDF (Rafiq's own 16-line PDF built into the
@@ -297,6 +328,7 @@ export default function MushafScreen() {
   };
   const tabs = (first: FirstVerse) => <MushafTabs value={tab} onChange={(n) => void switchTab(n, first)} />;
 
+  if (pdf && pdf.id === BUILTIN_PDF_ID && pdf.version !== BUILTIN_PDF_VERSION) return <BuiltinPdfUpdate />;
   if (pdf) return <PdfMushafReader key={`${pdf.id}-${start.nonce}`} pdf={pdf} startPage={start.page} tabs={tabs} />;
   return <TextMushaf key={`${layout}-${start.nonce}`} layout={layout} startAt={start.page} tabs={tabs} />;
 }
@@ -415,6 +447,12 @@ function TextMushaf({ layout, startAt, tabs }: { layout: LayoutId; startAt: numb
       <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected ? `${surahName} ${selected.surah}:${selected.ayah}` : ''}>
         {selected ? (
           <View style={{ gap: spacing.md }}>
+            <Row justify="space-between">
+              <Text variant="label" color="onSurfaceVariant">
+                {t('quran.translation')}
+              </Text>
+              <LangToggle value={translation === 'none' ? null : translation} onChange={(v) => useSettings.getState().set({ translation: v })} />
+            </Row>
             {translation !== 'none' && (translation === 'ur' ? selected.ur : selected.en) ? <TranslationText lang={translation}>{translation === 'ur' ? selected.ur : selected.en}</TranslationText> : null}
             <Row gap={8} wrap>
               <Chip icon="play" label={t('audio.playFrom', { n: selected.ayah })} onPress={() => { void playSurah(selected.surah, selected.ayah); setSelected(null); }} />

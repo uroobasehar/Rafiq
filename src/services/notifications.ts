@@ -508,6 +508,8 @@ async function doReschedule(_reason: string): Promise<number> {
   // Re-planning cleared every scheduled alert, including the next lock-screen verse.
   const { scheduleNextHourlyAyah } = await import('./hourlyAyah');
   await scheduleNextHourlyAyah(now);
+  const { scheduleNextLockPrayers } = await import('./lockPrayers');
+  await scheduleNextLockPrayers(now);
   return count;
 }
 

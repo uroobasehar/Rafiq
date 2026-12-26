@@ -1,7 +1,6 @@
 import { averageScore, dayScore, fractionLevel, SCORE_COLORS, scoreLevel } from '@/core/dayScore';
 import { naflTimes } from '@/core/planner';
-import { computePrayerDay } from '@/core/prayer';
-import { DEFAULT_PRAYER_SETTINGS } from '@/core/prayer';
+import { computePrayerDay, DEFAULT_PRAYER_SETTINGS } from '@/core/prayer';
 
 describe('day score', () => {
   it('averages the five prayers and the scheduled goals', () => {

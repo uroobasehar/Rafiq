@@ -1,5 +1,6 @@
 import { DEFAULT_HIFZ_PLAN, type HifzPlan } from '@/core/hifz';
 import type { SurahGoal } from '@/core/hifzGoals';
+import type { TajweedPref } from '@/core/tajweed';
 import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -27,6 +28,8 @@ export interface PdfMushaf {
   sizeBytes: number;
   addedAt: number;
   source: 'import' | 'download' | 'builtin';
+  /** For the built-in PDF: which design it was copied from (a newer app copies it again). */
+  version?: number;
   url?: string;
   /** PDF page index last open */
   lastIndex: number;
@@ -76,6 +79,8 @@ export interface NotificationSettings {
   awwabin: boolean;
   /** A quiet notification on the lock screen with a verse and its translation, refreshed about every hour. */
   hourlyAyah: boolean;
+  /** Next prayer and today's times as a quiet lock-screen notification (works on every phone, unlike widgets). */
+  lockPrayers: boolean;
 }
 
 export interface SettingsState {
@@ -106,6 +111,8 @@ export interface SettingsState {
   mushafLayout: MushafLayout;
   /** Ruku, quarter, juz, manzil and sajdah signs in the Mushaf margin. */
   mushafMarkers: boolean;
+  /** Colour the tajweed rules in the Mushaf and the verse reader, after one printed mushaf's legend. */
+  tajweed: TajweedPref;
   /** 'text' = the built-in line-by-line Mushaf, otherwise the id of a PDF Mushaf. */
   mushafSource: string;
   pdfMushafs: PdfMushaf[];
@@ -153,6 +160,7 @@ export const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   chasht: false,
   awwabin: false,
   hourlyAyah: false,
+  lockPrayers: false,
 };
 
 const DEFAULTS = {
@@ -181,6 +189,7 @@ const DEFAULTS = {
   mushafMode: 'page' as const,
   mushafLayout: 15 as MushafLayout,
   mushafMarkers: true,
+  tajweed: 'off' as TajweedPref,
   mushafSource: 'text',
   pdfMushafs: [] as PdfMushaf[],
   hifz: DEFAULT_HIFZ_PLAN,

@@ -6,6 +6,7 @@ import { Button, Card, Chip, EmptyState, Icon, IconButton, ProgressBar, Row, Sec
 import { getReciter, RECITERS } from '@/config/reciters';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
+import { cachedTafsirSurahs, cancelTafsirDownload, downloadAllTafsir, useTafsirDownload, type TafsirLang } from '@/services/tafsir';
 import { cancelSurahDownload, deleteReciterAudio, deleteSurahAudio, downloadedSurahs, queueDownloads, reciterSizeMb, useAudio, useDownloadQueue } from '@/services/quranAudio';
 import { useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -15,6 +16,58 @@ import { useAsync } from '@/viewmodels/common';
 const JUZ_AMMA = Array.from({ length: 37 }, (_, i) => 78 + i);
 const POPULAR = [1, 18, 36, 55, 56, 67];
 const ALL = Array.from({ length: 114 }, (_, i) => i + 1);
+
+/** Tafheem-ul-Quran for offline reading: everything in one download per language. */
+function TafsirDownloads() {
+  const { t } = useT();
+  const { colors } = useTheme();
+  const pref = useSettings((s) => s.tafsirLang);
+  const appLang = useSettings((s) => s.language);
+  const [lang, setLang] = useState<TafsirLang>(pref === 'auto' ? (appLang === 'ur' ? 'ur' : 'en') : pref);
+  const surahs = useAsync(getSurahs, []);
+  const st = useTafsirDownload();
+  const have = useAsync(() => cachedTafsirSurahs(lang), [lang, st.done, st.running]);
+  const count = have.data?.size ?? 0;
+  const running = st.running && st.lang === lang;
+  return (
+    <Card style={{ gap: spacing.sm }}>
+      <Row gap={8}>
+        <Chip label={t('tafsir.urdu')} selected={lang === 'ur'} onPress={() => setLang('ur')} />
+        <Chip label={t('tafsir.english')} selected={lang === 'en'} onPress={() => setLang('en')} />
+      </Row>
+      <Text variant="subtitle">{t('offlineAudio.tafsirStatus', { done: running ? st.done : count, total: 114 })}</Text>
+      <ProgressBar progress={(running ? st.done : count) / 114} color={colors.secondary} />
+      {running ? (
+        <Row justify="space-between">
+          <Text variant="caption" color="onSurfaceVariant">
+            {t('offlineAudio.tafsirRunning')}
+          </Text>
+          <Chip compact icon="close" label={t('common.cancel')} onPress={cancelTafsirDownload} />
+        </Row>
+      ) : count < 114 ? (
+        <Button
+          label={count ? t('offlineAudio.tafsirResume') : t('offlineAudio.tafsirDownload')}
+          icon="download"
+          variant="tonal"
+          disabled={!surahs.data || st.running}
+          onPress={() => void downloadAllTafsir(lang, (surahs.data ?? []).map((x) => x.ayahCount))}
+        />
+      ) : (
+        <Row gap={8}>
+          <Icon name="check-circle" color="success" size={18} />
+          <Text variant="bodySmall" color="success">
+            {t('offlineAudio.tafsirReady')}
+          </Text>
+        </Row>
+      )}
+      {st.failed && !running && st.lang === lang ? (
+        <Text variant="caption" color="error">
+          {t('offlineAudio.tafsirFailed')}
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
 
 /** Download recitations while online, to listen without internet: per surah, popular sets or the whole Quran. */
 export default function AudioDownloads() {
@@ -35,7 +88,7 @@ export default function AudioDownloads() {
 
   if (Platform.OS === 'web') {
     return (
-      <Screen back title={t('offlineAudio.title')}>
+      <Screen back title={t('offlineAudio.hubTitle')}>
         <EmptyState icon="cellphone" title={t('offlineAudio.phoneOnly')} />
       </Screen>
     );
@@ -47,8 +100,23 @@ export default function AudioDownloads() {
   };
 
   return (
-    <Screen back title={t('offlineAudio.title')} subtitle={t('offlineAudio.subtitle')}>
-      <SectionHeader title={t('settings.reciter')} />
+    <Screen back title={t('offlineAudio.hubTitle')} subtitle={t('offlineAudio.hubSubtitle')}>
+      <Card style={{ gap: spacing.sm }}>
+        <Row gap={10}>
+          <Icon name="check-decagram" color="success" />
+          <Text variant="bodySmall" style={{ flex: 1 }}>
+            {t('offlineAudio.alwaysOffline')}
+          </Text>
+        </Row>
+      </Card>
+
+      <SectionHeader title={t('offlineAudio.tafsirTitle')} />
+      <TafsirDownloads />
+
+      <SectionHeader title={t('offlineAudio.title')} />
+      <Text variant="label" color="onSurfaceVariant">
+        {t('settings.reciter')}
+      </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
         {RECITERS.map((x) => (
           <Chip key={x.id} label={lang === 'en' ? x.name : x.nameAr} selected={reciter === x.id} onPress={() => setReciter(x.id)} />

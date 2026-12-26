@@ -15,7 +15,7 @@ import { toast } from '@/components/Toaster';
 import { intlLocale, useT } from '@/i18n';
 import { useSettings, type AzanMode } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { useAsync } from '@/viewmodels/common';
 import { usePrayerTimes } from '@/viewmodels/usePrayerTimes';
 
@@ -116,7 +116,7 @@ export default function PrayerScreen() {
             <IconButton icon="chevron-right" label={t('common.nextDay')} onPress={() => setOffset((o) => o + 1)} />
           </Row>
 
-          <Card padding={0}>
+          <Card padding={0} style={{ overflow: 'hidden' }}>
             {TIMINGS.map((n, i) => {
               const isPrayer = n !== 'sunrise';
               const active = isToday && vm.next.name === n && vm.next.dayOfNext === vm.todayKey;
@@ -137,8 +137,7 @@ export default function PrayerScreen() {
                       paddingHorizontal: spacing.lg,
                       paddingVertical: 14,
                       gap: 14,
-                      backgroundColor: active ? colors.secondaryContainer : current ? colors.primaryContainer + '66' : 'transparent',
-                      borderRadius: active ? radius.lg : 0,
+                      backgroundColor: active ? colors.secondaryContainer : 'transparent',
                     }}
                   >
                     <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: active ? colors.gold : colors.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}>
@@ -159,6 +158,13 @@ export default function PrayerScreen() {
                         <Text variant="caption" color="onSecondaryContainer">
                           {t('prayer.upNext')}
                         </Text>
+                      ) : current ? (
+                        <Row gap={4}>
+                          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
+                          <Text variant="caption" color="primary">
+                            {t('prayer.nowTime')}
+                          </Text>
+                        </Row>
                       ) : null}
                     </View>
                     <Text variant="title" weight="bold">

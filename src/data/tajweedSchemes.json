@@ -1,0 +1,199 @@
+{
+  "corpus": "0.5.0",
+  "schemes": [
+    {
+      "id": "indopak7",
+      "source": "lafz-e-noor",
+      "name": {
+        "ar": "المصحف الهندي الباكستاني الملوّن، ثلاثة عشر سطرًا — لفظ نور",
+        "en": "13 Line Script Colour Coded Tajweed Rules — Lafz-e-Noor"
+      },
+      "shortName": {
+        "ar": "لفظ نور، ١٣ سطرًا",
+        "en": "Lafz-e-Noor, 13 lines"
+      },
+      "legend": [
+        {
+          "color": "#ef171f",
+          "label": {
+            "ar": "قلقلة",
+            "en": "Qalqala",
+            "ur": "قلقلہ"
+          }
+        },
+        {
+          "color": "#007e39",
+          "label": {
+            "ar": "إدغام",
+            "en": "Idghaam",
+            "ur": "ادغام"
+          }
+        },
+        {
+          "color": "#99cc33",
+          "label": {
+            "ar": "إدغام الميم الساكنة",
+            "en": "Idghaam Meem Saakin",
+            "ur": "ادغام میم ساکن"
+          }
+        },
+        {
+          "color": "#ff0099",
+          "label": {
+            "ar": "إخفاء الميم الساكنة",
+            "en": "Ikhfa Meem Saakin",
+            "ur": "اخفاء میم ساکن"
+          }
+        },
+        {
+          "color": "#0099cc",
+          "label": {
+            "ar": "إخفاء",
+            "en": "Ikhfa",
+            "ur": "اخفاء"
+          }
+        },
+        {
+          "color": "#f78322",
+          "label": {
+            "ar": "غنة",
+            "en": "Ghunna",
+            "ur": "غنہ"
+          }
+        },
+        {
+          "color": "#333399",
+          "label": {
+            "ar": "قلب",
+            "en": "Qalb",
+            "ur": "اقلاب"
+          }
+        }
+      ]
+    },
+    {
+      "id": "indopak4",
+      "source": "tajweed-quran-16-line",
+      "name": {
+        "ar": "مصحف التجويد الملوّن، ستة عشر سطرًا، بأربعة ألوان",
+        "en": "16 Line Tajweed Quran, four colours"
+      },
+      "shortName": {
+        "ar": "مصحف التجويد، ١٦ سطرًا",
+        "en": "16 Line Tajweed Quran"
+      },
+      "legend": [
+        {
+          "color": "#0b8a43",
+          "label": {
+            "ar": "تَفۡخِيم",
+            "en": "Tafkheem",
+            "ur": "تفخیم"
+          }
+        },
+        {
+          "color": "#0378c3",
+          "label": {
+            "ar": "قَلۡقَلَة",
+            "en": "Qalqala",
+            "ur": "قلقلہ"
+          }
+        },
+        {
+          "color": "#ed131c",
+          "label": {
+            "ar": "غُنَّة",
+            "en": "Ghunna",
+            "ur": "غنہ"
+          }
+        },
+        {
+          "color": "#a52c89",
+          "label": {
+            "ar": "إِخۡفَاء",
+            "en": "Ikhfa",
+            "ur": "اخفاء"
+          }
+        }
+      ]
+    },
+    {
+      "id": "arabic",
+      "source": "dar-al-maarifa",
+      "name": {
+        "ar": "مصحف التجويد الملوّن — دار المعرفة، دمشق",
+        "en": "Colour-coded Tajweed Mushaf — Dar al-Maʿrifa, Damascus"
+      },
+      "shortName": {
+        "ar": "دار المعرفة",
+        "en": "Dar al-Maʿrifa"
+      },
+      "legend": [
+        {
+          "color": "#9a1040",
+          "label": {
+            "ar": "مدّ ٦ حركات لزوماً",
+            "en": "Necessary madd, 6 counts",
+            "ur": "مدّ ٦ حركات لزوماً"
+          }
+        },
+        {
+          "color": "#ff1f3a",
+          "label": {
+            "ar": "مدّواجب ٤ أو ٥ حركات",
+            "en": "Obligatory madd, 4 or 5 counts",
+            "ur": "مدّواجب ٤ أو ٥ حركات"
+          }
+        },
+        {
+          "color": "#ff7a1a",
+          "label": {
+            "ar": "مدّ ٢ أو ٤ أو ٦ جوازاً",
+            "en": "Permissible madd, 2, 4 or 6 counts",
+            "ur": "مدّ ٢ أو ٤ أو ٦ جوازاً"
+          }
+        },
+        {
+          "color": "#e8b830",
+          "label": {
+            "ar": "مدّ حركتان",
+            "en": "Madd of 2 counts",
+            "ur": "مدّ حركتان"
+          }
+        },
+        {
+          "color": "#a5a3a4",
+          "label": {
+            "ar": "ادغام ، ومالا يُلفَظ",
+            "en": "Idghām, and letters not pronounced",
+            "ur": "ادغام ، ومالا يُلفَظ"
+          }
+        },
+        {
+          "color": "#5e996e",
+          "label": {
+            "ar": "إخفاء، ومواقع الغُنَّة (حركتان)",
+            "en": "Ikhfāʾ and ghunnah (2 counts)",
+            "ur": "إخفاء، ومواقع الغُنَّة (حركتان)"
+          }
+        },
+        {
+          "color": "#264f86",
+          "label": {
+            "ar": "تفخيم الراء",
+            "en": "Heavy rāʾ",
+            "ur": "تفخيم الراء"
+          }
+        },
+        {
+          "color": "#12a8f0",
+          "label": {
+            "ar": "قلقلة",
+            "en": "Qalqalah",
+            "ur": "قلقلة"
+          }
+        }
+      ]
+    }
+  ]
+}

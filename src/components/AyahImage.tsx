@@ -24,7 +24,8 @@ export interface AyahImageProps {
   format: ImageFormat;
   template: ImageTemplate;
   arabic: string;
-  ayah: number;
+  /** The verse number for a Quranic verse; null for a hadith or dua (Arabic prose, no verse marker). */
+  ayah: number | null;
   translation: string | null;
   translationLang: 'en' | 'ur';
   reference: string;
@@ -132,8 +133,17 @@ export const AyahImage = forwardRef<AyahImageRef, AyahImageProps & { onFit?: (fi
         </View>
         <View style={{ flex: 1, justifyContent: 'center', overflow: 'hidden' }} onLayout={onFrame}>
           <View onLayout={onContent}>
-            <RNText style={{ fontFamily: font === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri, fontSize: arabicSize, lineHeight: Math.round(arabicSize * 1.9), color: theme.arabic, textAlign: 'center', writingDirection: 'rtl' }}>
-              {`${adaptQuranText(arabic, font)} ${ayahEndMarker(ayah, font)}`}
+            <RNText
+              style={{
+                fontFamily: ayah == null ? fonts.arabic.medium : font === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri,
+                fontSize: ayah == null ? arabicSize * 0.92 : arabicSize,
+                lineHeight: Math.round(arabicSize * 1.9),
+                color: theme.arabic,
+                textAlign: 'center',
+                writingDirection: 'rtl',
+              }}
+            >
+              {ayah == null ? adaptQuranText(arabic, 'amiri') : `${adaptQuranText(arabic, font)} ${ayahEndMarker(ayah, font)}`}
             </RNText>
             {showTr ? (
               <RNText

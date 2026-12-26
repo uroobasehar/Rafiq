@@ -1,6 +1,6 @@
 {
   "name": "rafiq-muslim-companion",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/amiri-quran": "^0.4.1",
@@ -60,6 +60,9 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@quran.ws/tajweed": "0.4.0",
+    "@quran.ws/tajweed-rules": "0.3.0",
+    "@quran.ws/tajweed-schemes": "0.3.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.8",
@@ -79,7 +82,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "build:data": "node scripts/build-quran-db.mjs && node scripts/build-markers.mjs && node scripts/build-simple-text.mjs && node scripts/build-layouts.mjs && node scripts/measure-lines.mjs && node scripts/build-cities.mjs",
+    "build:data": "node scripts/build-quran-db.mjs && node scripts/build-markers.mjs && node scripts/build-simple-text.mjs && node scripts/build-layouts.mjs && node scripts/measure-lines.mjs && node scripts/build-tajweed.mjs && node scripts/build-cities.mjs",
     "build:assets": "python3 scripts/generate-assets.py && python3 scripts/generate-logo.py && python3 scripts/generate-sounds.py",
     "build:pdf-mushaf": "node scripts/build-pdf-mushaf.mjs && python3 scripts/render-pdf-mushaf.py",
     "typecheck": "tsc --noEmit",

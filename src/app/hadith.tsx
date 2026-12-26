@@ -1,36 +1,38 @@
+import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { ArabicText, shareText, TranslationText } from '@/components/islamic';
 import { Screen } from '@/components/Screen';
-import { Badge, Card, Chip, HeroCard, IconButton, Row, Text } from '@/components/ui';
+import { LangToggle, ScriptureCard } from '@/components/ScriptureCard';
+import { Chip, HeroCard, IconButton, Row, Text } from '@/components/ui';
 import { dailyIndex } from '@/core/dailyContent';
 import { HADITH, type Hadith } from '@/data/content';
 import { useT } from '@/i18n';
 import { AdBanner } from '@/services/ads';
+import { useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import { useToday } from '@/viewmodels/common';
 
-function HadithCard({ h }: { h: Hadith }) {
-  const { t, lang } = useT();
-  const tr = lang === 'ur' ? h.ur : h.en;
+function HadithCard({ h, tr, onLang }: { h: Hadith; tr: 'en' | 'ur'; onLang: (v: 'en' | 'ur') => void }) {
+  const { t } = useT();
+  const text = tr === 'ur' ? h.ur : h.en;
   return (
-    <Card style={{ gap: spacing.sm }}>
-      <ArabicText size={20}>{h.ar}</ArabicText>
-      <TranslationText lang={lang === 'ur' ? 'ur' : 'en'}>{tr}</TranslationText>
-      <Row justify="space-between" style={{ marginTop: 4 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Row gap={6} wrap>
-            <Badge tone="emerald" label={h.ref} />
-            <Badge tone="neutral" label={t(`grades.${h.grade}` as 'grades.sahih')} />
-          </Row>
-          <Text variant="caption" color="onSurfaceVariant">
-            {t('hadith.narratedBy', { name: lang === 'ur' ? h.narrator.ur : h.narrator.en })}
-          </Text>
-        </View>
-        <IconButton icon="share-variant-outline" label={t('common.share')} onPress={() => void shareText(`${h.ar}\n\n${tr}\n\n— ${h.ref}\n\nShared via Rafiq`)} />
-      </Row>
-    </Card>
+    <ScriptureCard
+      tone="gold"
+      label={h.ref}
+      icon="book-check-outline"
+      lang={tr}
+      onLang={onLang}
+      actions={[
+        { icon: 'image-outline', label: t('shareImage.title'), onPress: () => router.push({ pathname: '/share-ayah', params: { hadith: h.id } }) },
+        { icon: 'share-variant-outline', label: t('common.share'), onPress: () => void shareText(`${h.ar}\n\n${text}\n\n— ${h.ref}\n\nShared via Rafiq`) },
+      ]}
+      arabic={h.ar}
+      arabicSize={20}
+      translation={text}
+      footer={`${t('hadith.narratedBy', { name: tr === 'ur' ? h.narrator.ur : h.narrator.en })} · ${t(`grades.${h.grade}` as 'grades.sahih')}`}
+    />
   );
 }
 
@@ -42,6 +44,10 @@ export default function HadithScreen() {
   const daily = HADITH[dailyIndex(today, HADITH.length, 3)];
   const topics = useMemo(() => [...new Set(HADITH.map((h) => h.topic))], []);
   const list = topic ? HADITH.filter((h) => h.topic === topic) : HADITH;
+  const homeTr = useSettings((s) => s.homeTranslation);
+  const setSettings = useSettings((s) => s.set);
+  const tr: 'en' | 'ur' = homeTr === 'auto' ? (lang === 'ur' ? 'ur' : 'en') : homeTr;
+  const setTr = (v: 'en' | 'ur') => setSettings({ homeTranslation: v });
   return (
     <Screen back title={t('features.hadith')} subtitle={t('hadith.subtitle', { count: HADITH.length })}>
       <HeroCard>
@@ -51,12 +57,16 @@ export default function HadithScreen() {
         <ArabicText size={21} color="#FFFFFF" style={{ marginTop: spacing.sm }}>
           {daily.ar}
         </ArabicText>
-        <TranslationText lang={lang === 'ur' ? 'ur' : 'en'} color="rgba(255,255,255,0.86)" style={{ marginTop: spacing.sm }}>
-          {lang === 'ur' ? daily.ur : daily.en}
+        <TranslationText lang={tr} color="rgba(255,255,255,0.86)" style={{ marginTop: spacing.sm }}>
+          {tr === 'ur' ? daily.ur : daily.en}
         </TranslationText>
-        <Text variant="caption" color={colors.goldSoft} style={{ marginTop: spacing.md }}>
-          {`${daily.ref} · ${t('hadith.narratedBy', { name: lang === 'ur' ? daily.narrator.ur : daily.narrator.en })}`}
-        </Text>
+        <Row justify="space-between" gap={8} style={{ marginTop: spacing.md }}>
+          <Text variant="caption" color={colors.goldSoft} style={{ flex: 1 }}>
+            {`${daily.ref} · ${t('hadith.narratedBy', { name: tr === 'ur' ? daily.narrator.ur : daily.narrator.en })}`}
+          </Text>
+          <LangToggle value={tr} onChange={setTr} onDark />
+          <IconButton icon="image-outline" variant="onHero" size={36} label={t('shareImage.title')} onPress={() => router.push({ pathname: '/share-ayah', params: { hadith: daily.id } })} />
+        </Row>
       </HeroCard>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         <Chip label={t('common.all')} selected={!topic} onPress={() => setTopic(null)} />
@@ -65,7 +75,7 @@ export default function HadithScreen() {
         ))}
       </ScrollView>
       {list.map((h) => (
-        <HadithCard key={h.id} h={h} />
+        <HadithCard key={h.id} h={h} tr={tr} onLang={setTr} />
       ))}
       <Text variant="caption" color="onSurfaceVariant">
         {t('hadith.sourceNote')}

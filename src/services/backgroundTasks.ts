@@ -21,8 +21,10 @@ if (Platform.OS !== 'web') {
         Storage.setItemSync(LAST_FULL_KEY, String(Date.now()));
       }
       const { refreshHourlyAyah } = await import('./hourlyAyah');
+      const { refreshLockPrayers } = await import('./lockPrayers');
       const { updateAllWidgets } = await import('@/widgets/updateWidgets');
       await refreshHourlyAyah();
+      await refreshLockPrayers();
       await updateAllWidgets();
       return BackgroundTask.BackgroundTaskResult.Success;
     } catch {

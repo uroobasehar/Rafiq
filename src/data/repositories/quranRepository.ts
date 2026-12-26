@@ -1,4 +1,5 @@
 import { LAYOUT_PAGES, pageWordRange, type LayoutId, type LayoutLine, type WordSource } from '@/core/mushafLayout';
+import { decodeRuns, type TajweedRun } from '@/core/tajweed';
 import { toDateKey, type DateKey } from '@/core/time';
 import { getAppDb, getQuranDb } from '../db/database';
 
@@ -391,4 +392,16 @@ export async function getKhatmProgress(
     readingDays: days.map((d) => d.date),
     layoutPages: LAYOUT_PAGES[layout],
   };
+}
+
+/** Tajweed colour runs for verses `fromId`…`toId` in one scheme (verses with nothing to colour are absent). */
+export async function getTajweedRuns(scheme: number, fromId: number, toId: number): Promise<Map<number, TajweedRun[]>> {
+  const db = await getQuranDb();
+  const rows = await db.getAllAsync<{ ayah_id: number; runs: string }>(
+    'SELECT ayah_id, runs FROM tajweed WHERE scheme = ? AND ayah_id BETWEEN ? AND ?',
+    scheme,
+    fromId,
+    toId,
+  );
+  return new Map(rows.map((r) => [r.ayah_id, decodeRuns(r.runs)]));
 }

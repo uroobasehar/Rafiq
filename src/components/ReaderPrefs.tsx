@@ -5,6 +5,7 @@ import { useSettings, type TranslationPref } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 import { BISMILLAH, QuranText } from './islamic';
+import { TajweedPicker } from './Tajweed';
 import { Chip, Row, Sheet, Stepper, Text } from './ui';
 
 /** Display preferences sheet shared by the verse reader and the Mushaf. */
@@ -48,6 +49,10 @@ export function ReaderPrefs({ visible, onClose }: { visible: boolean; onClose: (
           <Chip key={o.v} label={o.label} selected={s.translation === o.v} onPress={() => s.set({ translation: o.v })} />
         ))}
       </Row>
+      <Text variant="label" color="onSurfaceVariant" style={{ marginTop: spacing.lg, marginBottom: 8 }}>
+        {t('tajweed.title')}
+      </Text>
+      <TajweedPicker />
       <Row gap={8} wrap style={{ marginTop: spacing.lg }}>
         <Chip icon="cellphone-screenshot" label={t('quran.keepScreenOn')} selected={s.keepScreenOn} onPress={() => s.set({ keepScreenOn: !s.keepScreenOn })} />
         <Chip icon="arrow-down-circle-outline" label={t('quran.autoScroll')} selected={s.audioAutoScroll} onPress={() => s.set({ audioAutoScroll: !s.audioAutoScroll })} />

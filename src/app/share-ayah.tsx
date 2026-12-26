@@ -10,6 +10,7 @@ import { Header } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
 import { Button, Chip, Row, Switch, Text } from '@/components/ui';
 import { toArabicIndic } from '@/core/time';
+import { HADITH } from '@/data/content';
 import { getAyah, getSurah } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
@@ -17,9 +18,10 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import { useAsync } from '@/viewmodels/common';
 
-/** Make a picture of a verse (for a WhatsApp status, a story or a post) and share it. */
+/** Make a picture of a verse or a hadith (for a WhatsApp status, a story or a post) and share it. */
 export default function ShareAyahScreen() {
-  const params = useLocalSearchParams<{ surah: string; ayah: string }>();
+  const params = useLocalSearchParams<{ surah: string; ayah: string; hadith?: string }>();
+  const hadith = params.hadith ? HADITH.find((h) => h.id === params.hadith) : undefined;
   const surahNo = Math.min(114, Math.max(1, Number(params.surah) || 1));
   const ayahNo = Math.max(1, Number(params.ayah) || 1);
   const { t, lang } = useT();
@@ -37,30 +39,32 @@ export default function ShareAyahScreen() {
   const ref = useRef<AyahImageRef>(null);
 
   const data = useAsync(async () => {
+    if (hadith) return null;
     const [a, s] = await Promise.all([getAyah(surahNo, ayahNo), getSurah(surahNo)]);
     return a && s ? { a, s } : null;
-  }, [surahNo, ayahNo]);
-  const a = data.data?.a;
-  const s = data.data?.s;
+  }, [surahNo, ayahNo, hadith]);
+  // A hadith is shaped like a verse here: Arabic, English, Urdu and a reference line.
+  const a = hadith ? { text: hadith.ar, en: hadith.en, ur: hadith.ur, ayah: null } : data.data?.a ? { ...data.data.a, ayah: data.data.a.ayah as number | null } : undefined;
+  const s = hadith ? { nameTranslit: hadith.ref, nameAr: '' } : data.data?.s;
 
   // Fit the preview on screen: full width, but never taller than about 60% of the screen.
   const maxH = height * 0.6;
   const previewW = Math.min(width - spacing.lg * 2, Math.round(maxH / FORMAT_RATIO[format]), 420);
   const translation = a && trLang !== 'none' ? (trLang === 'ur' ? a.ur : a.en) : null;
-  const reference = s ? `${s.nameTranslit} ${surahNo}:${ayahNo}` : '';
-  const referenceAr = s ? `سورة ${s.nameAr} · ${toArabicIndic(ayahNo)}` : '';
+  const reference = hadith ? `${hadith.ref} · ${lang === 'ur' ? hadith.narrator.ur : hadith.narrator.en}` : s ? `${s.nameTranslit} ${surahNo}:${ayahNo}` : '';
+  const referenceAr = hadith ? 'حديث شريف' : s ? `سورة ${s.nameAr} · ${toArabicIndic(ayahNo)}` : '';
 
   const share = async () => {
     if (!a || !s) return;
     if (Platform.OS === 'web' || !(await Sharing.isAvailableAsync())) {
       toast(t('shareImage.webOnly'));
-      void shareText(ayahShareText(a.text, translation, s.nameTranslit, surahNo, ayahNo));
+      void shareText(hadith ? `${hadith.ar}\n\n${translation ?? ''}\n\n— ${hadith.ref}\n\nShared via Rafiq` : ayahShareText(a.text, translation, s.nameTranslit, surahNo, ayahNo));
       return;
     }
     setBusy(true);
     try {
       const px = FORMAT_PIXELS[format];
-      const uri = await captureRef(ref, { format: 'png', quality: 1, width: px.width, height: px.height, result: 'tmpfile', fileName: `rafiq-${surahNo}-${ayahNo}` });
+      const uri = await captureRef(ref, { format: 'png', quality: 1, width: px.width, height: px.height, result: 'tmpfile', fileName: hadith ? `rafiq-hadith-${hadith.id}` : `rafiq-${surahNo}-${ayahNo}` });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: t('shareImage.title') });
     } catch {
       toast(t('shareImage.failed'), 'alert-circle-outline');

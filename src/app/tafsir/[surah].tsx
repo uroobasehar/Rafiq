@@ -106,6 +106,9 @@ export default function TafsirScreen() {
           onAction={() => setNonce((n) => n + 1)}
         />
       ) : null}
+      {errorCode ? (
+        <Button variant="tonal" icon="download" label={t('offlineAudio.tafsirDownload')} onPress={() => router.push('/settings/audio-downloads')} style={{ alignSelf: 'center' }} />
+      ) : null}
     </View>
   );
 

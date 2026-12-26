@@ -2,6 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Modal,
@@ -651,6 +652,7 @@ export function BarChart({ data, max, height = 120, color, highlightLast }: { da
 
 export function Sheet({ visible, onClose, title, children, scroll = true }: { visible: boolean; onClose: () => void; title?: string; children: React.ReactNode; scroll?: boolean }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const y = useSharedValue(40);
   useEffect(() => {
     y.value = visible ? withSpring(0, { damping: 18, stiffness: 180 }) : 40;
@@ -658,7 +660,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: { vi
   const anim = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" />
+      <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={onClose} accessibilityLabel={t('common.close')} accessibilityRole="button" />
       <Animated.View
         style={[
           {
@@ -683,7 +685,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: { vi
             <Text variant="title" style={{ flex: 1 }}>
               {title}
             </Text>
-            <IconButton icon="close" label="Close" onPress={onClose} size={38} />
+            <IconButton icon="close" label={t('common.close')} onPress={onClose} size={38} />
           </Row>
         ) : null}
         {scroll ? (

@@ -8,6 +8,8 @@ import { AudioBar } from '@/components/AudioBar';
 import { ReaderPrefs } from '@/components/ReaderPrefs';
 import { ayahShareText, BISMILLAH, markerLabel, QuranText, shareText, StarNumber, SurahBanner, TranslationText } from '@/components/islamic';
 import { Header } from '@/components/Screen';
+import { LangToggle } from '@/components/ScriptureCard';
+import { useTajweed } from '@/components/Tajweed';
 import { toast } from '@/components/Toaster';
 import { Badge, Card, Chip, IconButton, Row, Sheet, Text } from '@/components/ui';
 import { markerStyleFor, startMarkers } from '@/core/mushafMarkers';
@@ -48,6 +50,7 @@ export default function SurahReader() {
 
   const surah = useAsync(() => getSurah(surahNo), [surahNo]);
   const ayahs = useAsync(() => getAyahsBySurah(surahNo), [surahNo]);
+  const tajweed = useTajweed(ayahs.data?.[0]?.id, ayahs.data?.[ayahs.data.length - 1]?.id);
   useEffect(() => {
     void getBookmarkedAyahs(surahNo).then(setBookmarks);
   }, [surahNo]);
@@ -163,34 +166,29 @@ export default function SurahReader() {
     const active = playingAyah === item.ayah;
     const marked = bookmarks.has(item.ayah);
     const tr = trText(item);
+    const badges = startMarkers(item, markerStyleFor(settings.mushafLayout === 16 ? 16 : 15));
     return (
       <Card
         variant={active ? 'gold' : 'elevated'}
         style={{ marginBottom: spacing.md, borderColor: active ? colors.gold : colors.outlineVariant, borderWidth: active ? 1.5 : 0 }}
         accessibilityLabel={`${t('quran.ayahN', { n: item.ayah })}. ${tr ?? ''}`}
       >
-        <Row justify="space-between" style={{ marginBottom: spacing.sm }}>
-          <Row gap={8}>
-            <StarNumber n={item.ayah} size={34} filled={active} />
-            {item.sajda ? <Badge icon="arrow-down-bold-circle-outline" tone="warning" label={t('quran.sajda')} /> : null}
-            {startMarkers(item, markerStyleFor(settings.mushafLayout === 16 ? 16 : 15)).map((m) => (
-              <Badge key={m.kind} tone="neutral" label={markerLabel(m, t)} />
-            ))}
-          </Row>
+        <Row justify="space-between" style={{ marginBottom: spacing.xs }}>
+          <StarNumber n={item.ayah} size={32} filled={active} />
           <Row gap={0}>
-            <IconButton icon={active && audio.playing ? 'pause-circle-outline' : 'play-circle-outline'} size={38} label={t('audio.playFrom', { n: item.ayah })} onPress={() => void playSurah(surahNo, item.ayah)} />
-            <IconButton icon={marked ? 'bookmark' : 'bookmark-outline'} size={38} color={marked ? colors.gold : undefined} label={t('quran.bookmark')} onPress={() => void onToggleBookmark(item)} />
+            <IconButton icon={active && audio.playing ? 'pause-circle-outline' : 'play-circle-outline'} size={34} label={t('audio.playFrom', { n: item.ayah })} onPress={() => void playSurah(surahNo, item.ayah)} />
+            <IconButton icon={marked ? 'bookmark' : 'bookmark-outline'} size={34} color={marked ? colors.gold : undefined} label={t('quran.bookmark')} onPress={() => void onToggleBookmark(item)} />
             <IconButton
               icon="book-open-outline"
-              size={38}
+              size={34}
               label={t('tafsir.open')}
               onPress={() => router.push({ pathname: '/tafsir/[surah]', params: { surah: String(item.surah), ayah: String(item.ayah) } })}
             />
-            <IconButton icon="image-outline" size={38} label={t('shareImage.title')} onPress={() => router.push({ pathname: '/share-ayah', params: { surah: String(item.surah), ayah: String(item.ayah) } })} />
-            <IconButton icon="share-variant-outline" size={38} label={t('common.share')} onPress={() => void shareText(ayahShareText(item.text, tr, name, item.surah, item.ayah))} />
+            <IconButton icon="image-outline" size={34} label={t('shareImage.title')} onPress={() => router.push({ pathname: '/share-ayah', params: { surah: String(item.surah), ayah: String(item.ayah) } })} />
+            <IconButton icon="share-variant-outline" size={34} label={t('common.share')} onPress={() => void shareText(ayahShareText(item.text, tr, name, item.surah, item.ayah))} />
             <IconButton
               icon="content-copy"
-              size={38}
+              size={34}
               label={t('common.copy')}
               onPress={() => {
                 void Clipboard.setStringAsync(ayahShareText(item.text, tr, name, item.surah, item.ayah));
@@ -199,7 +197,15 @@ export default function SurahReader() {
             />
           </Row>
         </Row>
-        <QuranText>{`${item.text} ${ayahEndMarker(item.ayah, quranFont)}`}</QuranText>
+        {item.sajda || badges.length ? (
+          <Row gap={6} wrap style={{ marginBottom: spacing.xs }}>
+            {item.sajda ? <Badge icon="arrow-down-bold-circle-outline" tone="warning" label={t('quran.sajda')} /> : null}
+            {badges.map((m) => (
+              <Badge key={m.kind} tone="neutral" label={markerLabel(m, t)} />
+            ))}
+          </Row>
+        ) : null}
+        <QuranText tajweed={tajweed} ayahId={item.id}>{`${item.text} ${ayahEndMarker(item.ayah, quranFont)}`}</QuranText>
         {item.rukuEnd ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs }} accessible>
             <Text script="arabic" size={16} color="secondary">
@@ -228,6 +234,7 @@ export default function SurahReader() {
         subtitle={lang === 'ur' ? surah.data?.meaningUr : surah.data?.meaningEn}
         actions={
           <>
+            <LangToggle value={translation === 'none' ? null : translation} onChange={(v) => settings.set({ translation: v })} />
             <IconButton icon="microphone-message" label={t('readCheck.title')} onPress={() => setCheck(topAyah.current)} />
             <IconButton icon="format-size" label={t('quran.displaySettings')} onPress={() => setPrefs(true)} />
           </>

@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { ayahShareText, ArabicText, PRAYER_ICONS, QuranText, shareText, TranslationText } from '@/components/islamic';
+import { ayahShareText, PRAYER_ICONS, shareText } from '@/components/islamic';
 import { PrayerTracker, TimingDetail } from '@/components/prayer';
 import { Screen } from '@/components/Screen';
 import { goalTitle, hasStepper, isBinary, openGoal, toggleGoal } from '@/components/planner';
+import { ScriptureCard } from '@/components/ScriptureCard';
 import { Badge, Button, Card, HeroCard, Icon, IconButton, ProgressBar, ProgressRing, Row, SectionHeader, Text, type IconName } from '@/components/ui';
 import type { GoalProgress } from '@/data/repositories/plannerRepository';
 import { clockParts, formatGregorian, keyToUtcNoon, localizeDigits } from '@/core/time';
@@ -33,32 +34,6 @@ function QuickAction({ icon, label, onPress, tint }: { icon: IconName; label: st
         {label}
       </Text>
     </Pressable>
-  );
-}
-
-/** EN / اردو switch for the translation under the ayah and hadith of the day. */
-function TranslationSwitch({ value, onChange }: { value: 'en' | 'ur' | null; onChange: (v: 'en' | 'ur') => void }) {
-  const { colors } = useTheme();
-  const { t } = useT();
-  return (
-    <View style={{ flexDirection: 'row', borderRadius: 999, borderWidth: 1, borderColor: colors.outlineVariant, overflow: 'hidden' }} accessibilityRole="tablist" accessibilityLabel={t('home.translationSwitch')}>
-      {(['en', 'ur'] as const).map((v) => {
-        const on = value === v;
-        return (
-          <Pressable
-            key={v}
-            onPress={() => onChange(v)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            style={{ paddingHorizontal: 14, minHeight: 30, justifyContent: 'center', backgroundColor: on ? colors.primary : 'transparent' }}
-          >
-            <Text variant="caption" weight="semibold" script={v === 'ur' ? 'arabic' : 'latin'} color={on ? colors.onPrimary : colors.onSurfaceVariant}>
-              {v === 'en' ? 'English' : 'اردو'}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }
 
@@ -238,6 +213,52 @@ export default function HomeScreen() {
         </Card>
       ) : null}
 
+      {/* ── Ayah of the day */}
+      {vm.dailyAyah ? (
+        <>
+          <SectionHeader title={t('home.ayahOfDay')} icon="star-four-points" />
+          <ScriptureCard
+            quran
+            label={`${lang === 'en' ? vm.dailyAyah.surah.nameTranslit : vm.dailyAyah.surah.nameAr} · ${vm.dailyAyah.ayah.surah}:${vm.dailyAyah.ayah.ayah}`}
+            icon="book-open-variant"
+            lang={translation === 'none' ? null : translation}
+            onLang={setHomeTr}
+            actions={[
+              { icon: 'image-outline', label: t('shareImage.title'), onPress: () => router.push({ pathname: '/share-ayah', params: { surah: String(vm.dailyAyah!.ayah.surah), ayah: String(vm.dailyAyah!.ayah.ayah) } }) },
+              {
+                icon: 'share-variant-outline',
+                label: t('common.share'),
+                onPress: () =>
+                  void shareText(
+                    ayahShareText(vm.dailyAyah!.ayah.text, translation === 'none' ? null : translation === 'ur' ? vm.dailyAyah!.ayah.ur : vm.dailyAyah!.ayah.en, vm.dailyAyah!.surah.nameTranslit, vm.dailyAyah!.ayah.surah, vm.dailyAyah!.ayah.ayah),
+                  ),
+              },
+            ]}
+            arabic={vm.dailyAyah.ayah.text}
+            translation={translation === 'none' ? null : translation === 'ur' ? vm.dailyAyah.ayah.ur : vm.dailyAyah.ayah.en}
+            onPress={() => router.push(`/quran/${vm.dailyAyah!.ayah.surah}?ayah=${vm.dailyAyah!.ayah.ayah}`)}
+          />
+        </>
+      ) : null}
+
+      {/* ── Hadith of the day */}
+      <SectionHeader title={t('home.hadithOfDay')} icon="format-quote-open" action={t('common.more')} onAction={() => router.push('/hadith')} />
+      <ScriptureCard
+        tone="gold"
+        label={vm.dailyHadith.ref}
+        icon="book-check-outline"
+        lang={hadithTr}
+        onLang={setHomeTr}
+        actions={[
+          { icon: 'image-outline', label: t('shareImage.title'), onPress: () => router.push({ pathname: '/share-ayah', params: { hadith: vm.dailyHadith.id } }) },
+          { icon: 'share-variant-outline', label: t('common.share'), onPress: () => void shareText(`${vm.dailyHadith.ar}\n\n${hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}\n\n— ${vm.dailyHadith.ref}\n\nShared via Rafiq`) },
+        ]}
+        arabic={vm.dailyHadith.ar}
+        arabicSize={20}
+        translation={hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}
+        footer={t('hadith.narratedBy', { name: hadithTr === 'ur' ? vm.dailyHadith.narrator.ur : vm.dailyHadith.narrator.en })}
+      />
+
       {/* ── Daily progress */}
       <SectionHeader title={t('home.todayProgress')} action={t('home.openProgress')} onAction={() => router.push('/progress')} />
       <Card>
@@ -263,8 +284,8 @@ export default function HomeScreen() {
             <QuickGoal key={g.goal.id} p={g} today={vm.todayKey} />
           ))}
         </View>
-        <Row gap={8} style={{ marginTop: spacing.sm }} wrap>
-          {vm.goals.length > 5 ? (
+        {vm.goals.length > 5 ? (
+          <Row style={{ marginTop: spacing.xs }}>
             <Button
               label={showAllGoals ? t('home.showLess') : t('home.showAllGoals', { count: vm.goals.length })}
               icon={showAllGoals ? 'chevron-up' : 'chevron-down'}
@@ -272,9 +293,8 @@ export default function HomeScreen() {
               variant="text"
               onPress={() => setShowAllGoals((v) => !v)}
             />
-          ) : null}
-          <Button label={t('home.openProgress')} icon="chart-donut" size="sm" variant="tonal" onPress={() => router.push('/progress')} style={{ marginStart: 'auto' }} />
-        </Row>
+          </Row>
+        ) : null}
       </Card>
 
       {/* ── Continue reading */}
@@ -292,68 +312,6 @@ export default function HomeScreen() {
           </Row>
         </Card>
       ) : null}
-
-      {/* ── Ayah of the day */}
-      {vm.dailyAyah ? (
-        <>
-          <SectionHeader title={t('home.ayahOfDay')} icon="star-four-points" />
-          <Card onPress={() => router.push(`/quran/${vm.dailyAyah!.ayah.surah}?ayah=${vm.dailyAyah!.ayah.ayah}`)}>
-            <QuranText size={24}>{vm.dailyAyah.ayah.text}</QuranText>
-            {translation !== 'none' && (translation === 'ur' ? vm.dailyAyah.ayah.ur : vm.dailyAyah.ayah.en) ? (
-              <TranslationText lang={translation} style={{ marginTop: spacing.sm }}>
-                {translation === 'ur' ? vm.dailyAyah.ayah.ur : vm.dailyAyah.ayah.en}
-              </TranslationText>
-            ) : null}
-            <Row style={{ marginTop: spacing.sm }}>
-              <TranslationSwitch value={translation === 'none' ? null : translation} onChange={(v) => setHomeTr(v)} />
-            </Row>
-            <Row justify="space-between" style={{ marginTop: spacing.md }}>
-              <Badge label={`${lang === 'en' ? vm.dailyAyah.surah.nameTranslit : vm.dailyAyah.surah.nameAr} · ${vm.dailyAyah.ayah.surah}:${vm.dailyAyah.ayah.ayah}`} />
-              <Row gap={0}>
-                <IconButton
-                  icon="image-outline"
-                  label={t('shareImage.title')}
-                  onPress={() => router.push({ pathname: '/share-ayah', params: { surah: String(vm.dailyAyah!.ayah.surah), ayah: String(vm.dailyAyah!.ayah.ayah) } })}
-                />
-                <IconButton
-                  icon="share-variant-outline"
-                  label={t('common.share')}
-                  onPress={() =>
-                    void shareText(
-                      ayahShareText(vm.dailyAyah!.ayah.text, translation === 'none' ? null : translation === 'ur' ? vm.dailyAyah!.ayah.ur : vm.dailyAyah!.ayah.en, vm.dailyAyah!.surah.nameTranslit, vm.dailyAyah!.ayah.surah, vm.dailyAyah!.ayah.ayah),
-                    )
-                  }
-                />
-              </Row>
-            </Row>
-          </Card>
-        </>
-      ) : null}
-
-      {/* ── Hadith of the day */}
-      <SectionHeader title={t('home.hadithOfDay')} icon="format-quote-open" action={t('common.more')} onAction={() => router.push('/hadith')} />
-      <Card variant="filled">
-        <ArabicText size={19}>{vm.dailyHadith.ar}</ArabicText>
-        <TranslationText lang={hadithTr} style={{ marginTop: spacing.sm }}>
-          {hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}
-        </TranslationText>
-        <Row style={{ marginTop: spacing.sm }}>
-          <TranslationSwitch value={hadithTr} onChange={(v) => setHomeTr(v)} />
-        </Row>
-        <Row justify="space-between" style={{ marginTop: spacing.md }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Badge tone="emerald" label={vm.dailyHadith.ref} />
-            <Text variant="caption" color="onSurfaceVariant">
-              {t('hadith.narratedBy', { name: hadithTr === 'ur' ? vm.dailyHadith.narrator.ur : vm.dailyHadith.narrator.en })}
-            </Text>
-          </View>
-          <IconButton
-            icon="share-variant-outline"
-            label={t('common.share')}
-            onPress={() => void shareText(`${vm.dailyHadith.ar}\n\n${hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}\n\n— ${vm.dailyHadith.ref}\n\nShared via Rafiq`)}
-          />
-        </Row>
-      </Card>
 
       {/* ── Reminder & events */}
       <Card variant="gold">

@@ -9,6 +9,7 @@ import { RECITERS } from '@/config/reciters';
 import { useT } from '@/i18n';
 import { clearAllAudio, downloadedSizeMb, playSurah, stopAudio } from '@/services/quranAudio';
 import { clearTafsir, tafsirStorage } from '@/services/tafsir';
+import { TajweedPicker } from '@/components/Tajweed';
 import { useAsync } from '@/viewmodels/common';
 import { useSettings, type TranslationPref } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -73,6 +74,14 @@ export default function QuranSettings() {
       <Text variant="caption" color="onSurfaceVariant">
         {t('settings.layoutNote')}
       </Text>
+
+      <SectionHeader title={t('tajweed.title')} />
+      <Card style={{ gap: spacing.sm }}>
+        <Text variant="bodySmall" color="onSurfaceVariant">
+          {t('tajweed.hint')}
+        </Text>
+        <TajweedPicker />
+      </Card>
 
       <SectionHeader title={t('tafsir.settingsTitle')} />
       <Card padding={0}>
@@ -149,7 +158,7 @@ export default function QuranSettings() {
 
       <SectionHeader title={t('settings.offline')} />
       <Card padding={0}>
-        <ListItem icon="download-circle-outline" title={t('offlineAudio.title')} subtitle={t('offlineAudio.settingsHint')} chevron onPress={() => router.push('/settings/audio-downloads')} />
+        <ListItem icon="download-circle-outline" title={t('offlineAudio.hubTitle')} subtitle={t('offlineAudio.hubSubtitle')} chevron onPress={() => router.push('/settings/audio-downloads')} />
       </Card>
       <Card style={{ gap: spacing.sm }}>
         <Text variant="body">{t('settings.offlineText')}</Text>

@@ -5,6 +5,7 @@
  * those translations' footnotes) and then kept on the device for offline reading.
  */
 import { getAppDb } from '@/data/db/database';
+import { create } from 'zustand';
 
 export type TafsirLang = 'ur' | 'en';
 export const TAFSIR_SOURCES: Record<TafsirLang, { resource: number; key: string }> = {
@@ -214,4 +215,47 @@ export async function tafsirStorage(): Promise<{ surahs: number; ur: number; en:
 export async function clearTafsir() {
   const db = await getAppDb();
   await db.execAsync('DELETE FROM tafsir_cache; DELETE FROM tafsir_intro;');
+}
+
+/** Progress of a whole-Tafheem download (so the screen can show it while it runs in the background). */
+export const useTafsirDownload = create<{ lang: TafsirLang | null; done: number; total: number; failed: number; running: boolean }>(() => ({ lang: null, done: 0, total: 0, failed: 0, running: false }));
+let cancelTafsir = false;
+
+/** Surahs whose notes are already saved for offline reading. */
+export async function cachedTafsirSurahs(lang: TafsirLang): Promise<Set<number>> {
+  const db = await getAppDb();
+  const rows = await db.getAllAsync<{ surah: number }>('SELECT DISTINCT surah FROM tafsir_cache WHERE source = ?', TAFSIR_SOURCES[lang].key);
+  return new Set(rows.map((r) => r.surah));
+}
+
+/**
+ * Downloads Tafheem-ul-Quran for every surah (notes and introductions) so it opens without internet afterwards.
+ * Resumable: surahs already saved are skipped.
+ */
+export async function downloadAllTafsir(lang: TafsirLang, ayahCounts: number[]): Promise<void> {
+  if (useTafsirDownload.getState().running) return;
+  cancelTafsir = false;
+  const have = await cachedTafsirSurahs(lang);
+  const todo = ayahCounts.map((_, i) => i + 1).filter((n) => !have.has(n));
+  useTafsirDownload.setState({ lang, done: 114 - todo.length, total: 114, failed: 0, running: true });
+  try {
+    for (const surah of todo) {
+      if (cancelTafsir) break;
+      try {
+        await loadSurahTafsir(lang, surah, ayahCounts[surah - 1]);
+        await loadSurahIntro(lang, surah).catch(() => '');
+        useTafsirDownload.setState((s) => ({ done: s.done + 1 }));
+      } catch {
+        useTafsirDownload.setState((s) => ({ failed: s.failed + 1 }));
+        // Stop early when offline rather than failing every surah.
+        if (useTafsirDownload.getState().failed >= 3) break;
+      }
+    }
+  } finally {
+    useTafsirDownload.setState({ running: false });
+  }
+}
+
+export function cancelTafsirDownload() {
+  cancelTafsir = true;
 }

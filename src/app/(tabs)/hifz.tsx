@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { HifzLessonCard, JuzGrid, portionLabel, SurahGoalCard } from '@/components/hifz';
 import { Screen } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
@@ -10,6 +10,7 @@ import type { VerseSpan } from '@/core/hifzGoals';
 import { getHifzStats, getHifzToday, getSurahGoalsToday, saveSession, wordsIn, type PagePortion, type Portion } from '@/data/repositories/hifzRepository';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
+import { downloadOfflineArabic, offlineArabicInstalled, speechSupport } from '@/services/speech';
 import { useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -37,6 +38,42 @@ export default function HifzHome() {
   const start = (kind: Kind | 'test', p: Pick<Portion, 'firstAyah' | 'lastAyah'>) => router.push({ pathname: '/hifz/test', params: { kind, first: String(p.firstAyah), last: String(p.lastAyah) } });
   const goalSelf = async (kind: 'sabaq' | 'sabqi', surah: number, sp: VerseSpan) =>
     setSelf({ kind, portion: { firstAyah: sp.firstId, lastAyah: sp.lastId, surah, fromAyah: sp.fromAyah, toAyah: sp.toAyah, words: await wordsIn(sp.firstId, sp.lastId) } });
+
+  const offline = useAsync(async () => {
+    const sup = speechSupport();
+    if (Platform.OS !== 'android' || !sup.available) return null;
+    return { onDevice: sup.onDevice, installed: await offlineArabicInstalled() };
+  }, []);
+  const offlineCard =
+    offline.data && offline.data.installed !== true ? (
+      <Card variant="filled" style={{ gap: spacing.sm }}>
+        <Row gap={12}>
+          <Icon name="wifi-off" color="primary" />
+          <View style={{ flex: 1 }}>
+            <Text variant="subtitle">{t('hifzOffline.title')}</Text>
+            <Text variant="caption" color="onSurfaceVariant">
+              {offline.data.onDevice ? t('hifzOffline.hint') : t('hifzOffline.noOnDevice')}
+            </Text>
+          </View>
+        </Row>
+        {offline.data.onDevice ? (
+          <Row gap={8} wrap>
+            <Button
+              label={t('hifzOffline.download')}
+              icon="download"
+              size="sm"
+              variant="tonal"
+              onPress={() =>
+                void downloadOfflineArabic().then((r) => {
+                  toast(r === 'failed' ? t('hifzOffline.downloadFailed') : r === 'done' ? t('hifzOffline.ready') : t('hifzOffline.downloadStarted'), r === 'failed' ? 'alert-circle-outline' : 'download');
+                  offline.reload();
+                })
+              }
+            />
+          </Row>
+        ) : null}
+      </Card>
+    ) : null;
 
   const goalsSection = (
     <>
@@ -119,7 +156,7 @@ export default function HifzHome() {
 
   if (!plan.enabled) {
     return (
-      <Screen back title={t('hifz.title')}>
+      <Screen tab title={t('hifz.title')}>
         <Card variant="gold" style={{ gap: spacing.md }}>
           <Icon name="head-heart-outline" color="secondary" size={34} />
           <Text variant="title">{t('hifz.introTitle')}</Text>
@@ -137,6 +174,7 @@ export default function HifzHome() {
           <Button label={t('hifz.setUp')} icon="arrow-right" onPress={() => router.push('/hifz/plan')} />
         </Card>
         {goalsSection}
+        {offlineCard}
         <ListItem icon="microphone-outline" title={t('hifz.practice')} subtitle={t('hifz.practiceHint')} chevron onPress={() => router.push('/hifz/practice')} />
         {selfSheet}
       </Screen>
@@ -149,7 +187,7 @@ export default function HifzHome() {
   const share = stats.data?.share ?? 0;
 
   return (
-    <Screen back title={t('hifz.title')} actions={<Chip compact icon="tune-variant" label={t('hifz.plan')} onPress={() => router.push('/hifz/plan')} />}>
+    <Screen tab title={t('hifz.title')} actions={<Chip compact icon="tune-variant" label={t('hifz.plan')} onPress={() => router.push('/hifz/plan')} />}>
       <Card>
         <Row gap={spacing.lg}>
           <ProgressRing progress={share} size={88} stroke={8} color={colors.gold}>
@@ -209,6 +247,7 @@ export default function HifzHome() {
       />
 
       {goalsSection}
+      {offlineCard}
 
       <SectionHeader title={t('hifz.juzMap')} action={t('hifz.journey')} onAction={() => router.push('/hifz/journey')} />
       <Card>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { TajweedPieces, type TajweedLookup } from './Tajweed';
 import { Share, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { Marker } from '@/core/mushafMarkers';
@@ -31,7 +32,26 @@ export const STATUS_META: Record<string, { icon: IconName; tone: 'success' | 'em
 export type { PrayerName };
 
 /** Quran text in the user's chosen Mushaf font with the matching encoding. */
-export function QuranText({ children, size, style, center, onPress, color }: { children: string; size?: number; style?: StyleProp<TextStyle>; center?: boolean; onPress?: () => void; color?: string }) {
+export function QuranText({
+  children,
+  size,
+  style,
+  center,
+  onPress,
+  color,
+  tajweed,
+  ayahId,
+}: {
+  children: string;
+  size?: number;
+  style?: StyleProp<TextStyle>;
+  center?: boolean;
+  onPress?: () => void;
+  color?: string;
+  /** Colour the tajweed rules: `children` must then start with the verse text of `ayahId`. */
+  tajweed?: TajweedLookup | null;
+  ayahId?: number;
+}) {
   const { colors, scale } = useTheme();
   const font = useSettings((s) => s.quranFont);
   const base = useSettings((s) => s.arabicSize);
@@ -53,7 +73,7 @@ export function QuranText({ children, size, style, center, onPress, color }: { c
         style,
       ]}
     >
-      {adaptQuranText(children, font)}
+      {tajweed && ayahId ? <TajweedPieces text={children} offset={0} ayahId={ayahId} tajweed={tajweed} adapt={(x) => adaptQuranText(x, font)} /> : adaptQuranText(children, font)}
     </Text>
   );
 }

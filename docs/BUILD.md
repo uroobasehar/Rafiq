@@ -18,9 +18,12 @@ The native `android/` and `ios/` folders are generated (`expo prebuild`) and are
 
 The workflow runs by itself on every push to `main`. You can also start it by hand: **Actions → Android build → Run workflow**.
 
-When the run finishes (≈ 25–40 min), open it and download the **rafiq-android-N** artifact (a zip). It contains:
-   - `Rafiq-…apk` — install it on any Android 8.0+ phone (allow "install unknown apps").
-   - `Rafiq-…aab` — the bundle for Google Play.
+When the run finishes (≈ 25–40 min), the latest phone APKs are also pushed as plain files to the **`apk-builds`** branch (replaced on every build, no history), so they can be downloaded without signing in:
+`https://github.com/<owner>/<repo>/raw/apk-builds/Rafiq-arm64.apk` (and `Rafiq-armv7.apk` for 32-bit phones).
+
+The **rafiq-android-N** artifact (a zip) of the run contains every file:
+   - `Rafiq-…-arm64.apk` — most phones; `Rafiq-…-armv7.apk` — older 32-bit phones; `Rafiq-…-universal.apk` — any phone (largest); `Rafiq-…-x86_64-emulator.apk` — the emulator. Install on Android 8.0+ (allow "install unknown apps"). The split APKs come from `plugins/withAbiSplits.js`.
+   - `Rafiq-…aab` — the bundle for Google Play (not split: Play delivers per-device code itself).
 
 Without signing secrets the build is signed with the debug key: perfect for testing, but Google Play needs your own upload key. Add these repository secrets (**Settings → Secrets and variables → Actions**) and re-run:
 
@@ -118,7 +121,7 @@ or `npx expo run:ios --configuration Release` on a Mac with Xcode. Home-screen a
 Everything generated is already committed. To rebuild:
 
 ```bash
-npm run build:data      # assets/db/quran.db (text, translations, both Mushaf layouts, measured line widths) and the city list — needs Node 22.18+
+npm run build:data      # assets/db/quran.db (text, translations, both Mushaf layouts, measured line widths, tajweed colours) and the city list — needs Node 22.18+
 npm run build:content -- --hadith-db path/to/hadith.db   # re-verifies adhkar, duas and hadith
 npm run build:assets    # icons, splash, widget previews and alert tones (needs Python 3, numpy, rsvg-convert)
 ```
@@ -134,6 +137,8 @@ EXPO_PUBLIC_PDF_MUSHAF_SOURCES='[{"name":"Taj Company 16 lines","url":"https://e
 In GitHub Actions, add it as a repository *variable* and pass it in the workflow's `env`.
 
 ## Regenerating the built-in PDF Mushaf and the logo
+
+After changing the PDF's design, bump `BUILTIN_PDF_VERSION` in `src/services/pdfMushaf.ts` so phones that already copied the old PDF copy the new one (and drop their cached pages).
 
 Both are committed, so a normal build needs neither step. To rebuild them (for example after changing the page design), you need Python 3 with Playwright and Google Chrome:
 

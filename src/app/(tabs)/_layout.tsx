@@ -9,10 +9,11 @@ import { useT } from '@/i18n';
 import { useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 
-const TABS: { name: string; icon: IconName; iconActive: IconName; label: 'tabs.home' | 'tabs.prayer' | 'tabs.quran' | 'tabs.progress' | 'tabs.more' }[] = [
+const TABS: { name: string; icon: IconName; iconActive: IconName; label: 'tabs.home' | 'tabs.prayer' | 'tabs.quran' | 'tabs.hifz' | 'tabs.progress' | 'tabs.more' }[] = [
   { name: 'index', icon: 'home-variant-outline', iconActive: 'home-variant', label: 'tabs.home' },
   { name: 'prayer', icon: 'mosque-outline', iconActive: 'mosque', label: 'tabs.prayer' },
   { name: 'quran', icon: 'book-open-page-variant-outline', iconActive: 'book-open-page-variant', label: 'tabs.quran' },
+  { name: 'hifz', icon: 'head-heart-outline', iconActive: 'head-heart', label: 'tabs.hifz' },
   { name: 'progress', icon: 'chart-donut', iconActive: 'chart-donut-variant', label: 'tabs.progress' },
   { name: 'more', icon: 'view-grid-outline', iconActive: 'view-grid', label: 'tabs.more' },
 ];
@@ -34,11 +35,11 @@ function TabItem({ active, icon, iconActive, label, onPress }: { active: boolean
       }}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, gap: 3 }}
     >
-      <View style={{ width: 60, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={[{ position: 'absolute', width: 60, height: 32, borderRadius: 16, backgroundColor: colors.secondaryContainer }, pill]} />
-        <Icon name={active ? iconActive : icon} size={23} color={active ? 'onSecondaryContainer' : 'onSurfaceVariant'} />
+      <View style={{ width: 52, height: 30, alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={[{ position: 'absolute', width: 52, height: 30, borderRadius: 15, backgroundColor: colors.secondaryContainer }, pill]} />
+        <Icon name={active ? iconActive : icon} size={22} color={active ? 'onSecondaryContainer' : 'onSurfaceVariant'} />
       </View>
-      <Text variant="caption" weight={active ? 'bold' : 'medium'} color={active ? 'onSurface' : 'onSurfaceVariant'} align="center" numberOfLines={1}>
+      <Text variant="caption" weight={active ? 'bold' : 'medium'} color={active ? 'onSurface' : 'onSurfaceVariant'} align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ alignSelf: 'stretch' }}>
         {label}
       </Text>
     </Pressable>

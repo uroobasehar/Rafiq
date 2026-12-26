@@ -69,6 +69,8 @@ async function register(id: string, file: File, name: string, source: PdfMushaf[
 /** Id of Rafiq's own 16-line PDF Mushaf (assets/mushaf/rafiq-16-line.pdf, built by scripts/build-pdf-mushaf.mjs). */
 export const BUILTIN_PDF_ID = 'builtin-16';
 export const BUILTIN_PDF_NAME = 'Rafiq Mushaf · 16';
+/** Bumped whenever assets/mushaf/rafiq-16-line.pdf is rebuilt with a new design (2 = Indo-Pak border, v1.4). */
+export const BUILTIN_PDF_VERSION = 2;
 
 let builtinPending: Promise<PdfMushaf> | null = null;
 
@@ -78,7 +80,7 @@ let builtinPending: Promise<PdfMushaf> | null = null;
  */
 export function ensureBuiltinPdf(): Promise<PdfMushaf> {
   const existing = useSettings.getState().pdfMushafs.find((x) => x.id === BUILTIN_PDF_ID);
-  if (existing) {
+  if (existing && existing.version === BUILTIN_PDF_VERSION) {
     try {
       if (new File(existing.file).exists) return Promise.resolve(existing);
     } catch {
@@ -92,9 +94,18 @@ export function ensureBuiltinPdf(): Promise<PdfMushaf> {
     if (!asset.localUri) throw new PdfMushafError('notPdf');
     const target = new File(storeDir(), `${BUILTIN_PDF_ID}.pdf`);
     if (target.exists) target.delete();
+    // Pages rendered from an older copy would show the old design.
+    try {
+      new Directory(Paths.cache, 'mushaf-pdf', BUILTIN_PDF_ID).delete();
+    } catch {
+      // nothing cached yet
+    }
     await new File(asset.localUri).copy(target);
     const m = await register(BUILTIN_PDF_ID, target, BUILTIN_PDF_NAME, 'builtin', undefined, { layout: 16, offset: 0 });
-    return m;
+    const lastIndex = existing?.lastIndex;
+    const v = { ...m, version: BUILTIN_PDF_VERSION, ...(lastIndex != null ? { lastIndex } : {}) };
+    useSettings.getState().update('pdfMushafs', (list) => list.map((x) => (x.id === BUILTIN_PDF_ID ? v : x)));
+    return v;
   })().finally(() => {
     builtinPending = null;
   });

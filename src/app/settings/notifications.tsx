@@ -150,6 +150,7 @@ export default function NotificationSettingsScreen() {
 
       <SectionHeader title={t('notifSettings.lockScreen')} />
       <Card padding={0}>
+        <SwitchRow icon="mosque" title={t('lockPrayers.setting')} subtitle={t('lockPrayers.settingHint')} value={n.lockPrayers} onValueChange={(v) => update({ lockPrayers: v })} />
         <SwitchRow icon="cellphone-lock" title={t('notifSettings.hourlyAyah')} subtitle={t('notifSettings.hourlyAyahHint')} value={n.hourlyAyah} onValueChange={(v) => update({ hourlyAyah: v })} />
       </Card>
       <Text variant="caption" color="onSurfaceVariant">

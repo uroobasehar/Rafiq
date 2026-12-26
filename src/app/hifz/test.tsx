@@ -14,7 +14,7 @@ import { toDateKey } from '@/core/time';
 import { getRecitationVerses, saveSession, type MistakeType } from '@/data/repositories/hifzRepository';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
-import { listen, requestSpeechPermission, speechSupport, type ListenSession, type SpeechProblem } from '@/services/speech';
+import { downloadOfflineArabic, listen, offlineArabicInstalled, requestSpeechPermission, speechSupport, type ListenSession, type SpeechProblem } from '@/services/speech';
 import { useSettings } from '@/stores/settingsStore';
 import { playSurah } from '@/services/quranAudio';
 import { adaptQuranText } from '@/theme/fonts';
@@ -105,8 +105,12 @@ function HifzTest() {
     }
     if (!startedAt) setStartedAt(Date.now());
     setListening('starting');
+    // With the Arabic model on the phone, recognise offline from the start (also more private).
+    const offlineReady = support.onDevice && (plan.onDeviceOnly || (await offlineArabicInstalled()) === true);
     session.current = listen({
-      onDeviceOnly: plan.onDeviceOnly,
+      onDeviceOnly: offlineReady,
+      offlineFallback: true,
+      onOffline: () => toast(t('hifzOffline.switched'), 'wifi-off'),
       hints: hintsList,
       onText: (text) => {
         if (tracker.current) setState(tracker.current.update(text));
@@ -334,9 +338,24 @@ function HifzTest() {
 
       <View onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: insets.bottom + spacing.md, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.outlineVariant, gap: spacing.sm }}>
         {problem ? (
-          <Text variant="bodySmall" color="error">
-            {t(`hifz.problem.${problem}`)}
-          </Text>
+          <View style={{ gap: 6 }}>
+            <Text variant="bodySmall" color="error">
+              {t(`hifz.problem.${problem}`)}
+            </Text>
+            {problem === 'network' || problem === 'offlineModel' ? (
+              <Row gap={8} wrap>
+                <Chip
+                  compact
+                  icon="download"
+                  label={t('hifzOffline.download')}
+                  onPress={() =>
+                    void downloadOfflineArabic().then((r) => toast(r === 'failed' ? t('hifzOffline.downloadFailed') : t('hifzOffline.downloadStarted'), r === 'failed' ? 'alert-circle-outline' : 'download'))
+                  }
+                />
+                <Chip compact icon="gesture-tap" label={t('hifzOffline.useTap')} onPress={() => { setProblem(null); setMode('manual'); }} />
+              </Row>
+            ) : null}
+          </View>
         ) : (
           <Text variant="bodySmall" color="onSurfaceVariant" align="center">
             {mode === 'manual' ? t('hifz.manualHint') : listening === 'listening' ? t('hifz.listening') : listening === 'starting' ? t('hifz.starting') : position >= total ? t('hifz.reachedEnd') : t('hifz.tapToStart')}

@@ -61,7 +61,12 @@ export async function downloadOfflineArabic(): Promise<'done' | 'started' | 'fai
 }
 
 export interface ListenOptions {
+  /** Recognise on the phone only (works offline once the Arabic model is installed). */
   onDeviceOnly: boolean;
+  /** If the online recogniser reports no network, switch to the phone's own recogniser instead of stopping. */
+  offlineFallback?: boolean;
+  /** Called once when the session switches to on-device recognition. */
+  onOffline?: () => void;
   /** Words of the passage, to help the recogniser expect them. */
   hints: string[];
   onText: (text: string) => void;
@@ -79,6 +84,7 @@ export interface ListenSession {
 const QUIET_ERRORS = new Set(['no-speech', 'speech-timeout', 'aborted', 'nomatch']);
 
 export function listen(o: ListenOptions): ListenSession {
+  let onDevice = o.onDeviceOnly;
   const finals: string[] = [];
   let interim = '';
   let active = true;
@@ -100,8 +106,14 @@ export function listen(o: ListenOptions): ListenSession {
     }),
     ExpoSpeechRecognitionModule.addListener('error', (e) => {
       if (QUIET_ERRORS.has(e.error)) return;
+      // No internet: carry on with the phone's own recogniser (the 'end' event restarts it).
+      if (e.error === 'network' && !onDevice && o.offlineFallback !== false && speechSupport().onDevice) {
+        onDevice = true;
+        o.onOffline?.();
+        return;
+      }
       const problem: SpeechProblem =
-        e.error === 'not-allowed' ? (o.onDeviceOnly && Platform.OS === 'ios' ? 'offlineModel' : 'permission') : e.error === 'language-not-supported' ? (o.onDeviceOnly ? 'offlineModel' : 'language') : e.error === 'network' ? 'network' : e.error === 'service-not-allowed' ? 'unavailable' : 'other';
+        e.error === 'not-allowed' ? (onDevice && Platform.OS === 'ios' ? 'offlineModel' : 'permission') : e.error === 'language-not-supported' ? (onDevice ? 'offlineModel' : 'language') : e.error === 'network' ? 'network' : e.error === 'service-not-allowed' ? 'unavailable' : 'other';
       if (problem !== 'other' || restarts > 8) {
         active = false;
         o.onProblem(problem);
@@ -144,7 +156,7 @@ export function listen(o: ListenOptions): ListenSession {
       interimResults: true,
       continuous: true,
       maxAlternatives: 1,
-      requiresOnDeviceRecognition: o.onDeviceOnly,
+      requiresOnDeviceRecognition: onDevice,
       addsPunctuation: false,
       contextualStrings: o.hints.slice(0, 100),
       iosTaskHint: 'dictation',

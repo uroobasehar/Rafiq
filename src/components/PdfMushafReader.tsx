@@ -11,7 +11,8 @@ import { pageForPdfIndex, pdfIndexForPage } from '@/core/pdfMushaf';
 import { toDateKey } from '@/core/time';
 import { getJuzStartPage, getLayoutPage } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
-import { renderPdfPage, updatePdf } from '@/services/pdfMushaf';
+import { importPdf, PdfMushafError, renderPdfPage, updatePdf } from '@/services/pdfMushaf';
+import { toast } from '@/components/Toaster';
 import { useSettings, type PdfMushaf } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
@@ -148,6 +149,22 @@ export function PdfMushafReader({
         </Pressable>
         <IconButton icon={zoom === 1 ? 'magnify-plus-outline' : zoom === 2 ? 'magnify-minus-outline' : 'magnify-plus-outline'} label={t('pdf.zoom', { n: zoom })} onPress={() => setZoom(ZOOMS[(ZOOMS.indexOf(zoom) + 1) % ZOOMS.length])} />
         <IconButton icon={dim ? 'brightness-4' : 'brightness-5'} label={t('pdf.dim')} onPress={() => setDim(!dim)} />
+        <IconButton
+          icon="file-document-plus-outline"
+          label={t('pdf.import')}
+          onPress={() =>
+            void importPdf()
+              .then((m) => {
+                if (!m) return;
+                toast(t('pdf.added', { name: m.name }));
+                router.push({ pathname: '/pdf-calibrate', params: { id: m.id } });
+              })
+              .catch((e: unknown) => {
+                const code = e instanceof PdfMushafError ? e.code : 'notPdf';
+                if (code !== 'cancelled') toast(t(`pdf.error.${code}`), 'alert-circle-outline');
+              })
+          }
+        />
         <IconButton icon="cog-outline" label={t('pdf.manage')} onPress={() => router.push('/settings/pdf-mushaf')} />
       </Row>
       {tabs ? tabs(firstVerse) : null}

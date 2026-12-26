@@ -15,6 +15,7 @@ import { getQuranDb } from '@/data/db/database';
 import { deviceLanguage, setLanguage } from '@/i18n';
 import { registerBackgroundRefresh } from '@/services/backgroundTasks';
 import { clearHourlyAyah, refreshHourlyAyah } from '@/services/hourlyAyah';
+import { clearLockPrayers, refreshLockPrayers } from '@/services/lockPrayers';
 import {
   configureForegroundPresentation,
   handleNotificationResponse,
@@ -87,6 +88,8 @@ function AppShell() {
         await refreshWidgetSnapshot();
         if (notifications.hourlyAyah) await refreshHourlyAyah();
         else await clearHourlyAyah();
+        if (notifications.lockPrayers) await refreshLockPrayers();
+        else await clearLockPrayers();
       })().catch(() => undefined);
     }, 600);
     return () => clearTimeout(id);
@@ -94,8 +97,8 @@ function AppShell() {
 
   useEffect(() => {
     if (!hydrated || !onboarded) return;
-    void registerBackgroundRefresh(notifications.hourlyAyah);
-  }, [hydrated, onboarded, notifications.hourlyAyah]);
+    void registerBackgroundRefresh(notifications.hourlyAyah || notifications.lockPrayers);
+  }, [hydrated, onboarded, notifications.hourlyAyah, notifications.lockPrayers]);
 
   useEffect(() => {
     if (!hydrated || !onboarded) return;

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.4.0 — 26 December 2026
+
+**New**
+- **Hifz tab**: hifz planning and testing now have their own tab in the bottom bar.
+- **Tajweed colours** in the Mushaf (15 and 16 lines) and the verse reader, with three legends modelled on printed colour-coded mushafs: Indo-Pak 7 colours (qalqala, idgham, idgham meem saakin, ikhfa meem saakin, ikhfa, ghunna, qalb — with Urdu labels), 16-line 4 colours (tafkheem, qalqala, ghunna, ikhfa) and Arabic madd lengths. A legend appears under each page; colours are lightened on dark pages. Computed at build time, so they work offline.
+- **Mushaf page like a printed Indo-Pak copy**: a patterned border band with the para name, page number and surah in cartouches, منزل at the foot, a double-ruled text frame, ruled lines on the 16-line pages, and the ع ruku, quarter, juz, manzil and sajdah signs in small boxes on the border band, outside the text.
+- **Built-in PDF Mushaf redesigned** in the same Indo-Pak style (olive border band, cartouches, ruled lines, margin boxes). Phones that already opened the old one get the new pages automatically.
+- **Add your own PDF** straight from the PDF reader's toolbar (as well as Settings → PDF Mushaf).
+- **EN | UR switch** in the verse reader header and the Mushaf verse sheet.
+- **Prayer times on the lock screen**: a quiet notification with the next prayer and today's five times that updates by itself — it shows on every phone's lock screen, including phones that don't allow other apps' lock-screen widgets.
+- **Offline downloads** page (More → Offline): download all of Tafheem-ul-Quran (Urdu or English) in one go, plus recitations; it lists what already works offline.
+- **Hifz offline**: if the internet drops during a voice test, Rafiq switches to the phone's own recogniser; the Hifz tab offers to download the phone's Arabic speech model, and tap-to-mark is always one tap away.
+- Hadith page: share any hadith as an image (also from the Hadith of the day).
+
+**Improved**
+- Home: the Ayah and Hadith cards have a new design with the reference on the top left and EN/UR, image and share in one row on the top right; they now come before Today's progress; the repeated "Open progress" link is gone.
+- Hadith, adhkar and dua cards follow the same design: actions on top, an ornament divider, the source in a footer row. The adhkar tap counter moved to the top of each card.
+- Prayer tab: only the next prayer is coloured, with square edges; the current prayer shows a small "Now" label.
+- Verse reader: actions sit in one row above the verse; division badges get their own row.
+- More tab: Khatm planner instead of the duplicate Hifz tile; screen-reader labels for closing sheets are now translated.
+- 210 tests (was 197), including tajweed alignment for every verse and every Mushaf word.
+
 ## 1.3.0 — 23 December 2026
 
 **New**

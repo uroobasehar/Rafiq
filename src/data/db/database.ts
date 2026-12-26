@@ -6,7 +6,7 @@ import * as SQLite from 'expo-sqlite';
  */
 
 /** Bump the suffix whenever assets/db/quran.db changes, so devices import the new copy. */
-const QURAN_DB_NAME = 'quran_v4.db';
+const QURAN_DB_NAME = 'quran_v5.db';
 const APP_DB_NAME = 'rafiq.db';
 
 type Migration = (db: SQLite.SQLiteDatabase) => Promise<void>;
@@ -264,7 +264,7 @@ export function getQuranDb(): Promise<SQLite.SQLiteDatabase> {
       );
       if (!check || check.n !== 6236 || check.l < 2) throw new Error('Quran database is incomplete');
       // Free the space of previous bundled copies, if this device still has them.
-      for (const old of ['quran_v1.db', 'quran_v2.db', 'quran_v3.db']) void SQLite.deleteDatabaseAsync(old).catch(() => undefined);
+      for (const old of ['quran_v1.db', 'quran_v2.db', 'quran_v3.db', 'quran_v4.db']) void SQLite.deleteDatabaseAsync(old).catch(() => undefined);
       return db;
     })().catch((e) => {
       quranDbPromise = null;

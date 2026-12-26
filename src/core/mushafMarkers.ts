@@ -91,3 +91,10 @@ export function juzQuarterAt(rub: number): 0 | 1 | 2 | 3 {
 
 /** Names printed in the margin of Indo-Pak copies for the quarters of a juz. */
 export const JUZ_QUARTER_NAME = ['', 'الربع', 'النصف', 'الثلٰثة'] as const;
+
+/** The traditional name of each para (juz), from its opening words, as printed in the page header of Indo-Pak copies. */
+export const PARA_NAMES = [
+  'الٓمّٓ', 'سيقول', 'تلك الرسل', 'لن تنالوا', 'والمحصنات', 'لا يحب الله', 'وإذا سمعوا', 'ولو أننا', 'قال الملأ', 'واعلموا',
+  'يعتذرون', 'وما من دابة', 'وما أبرئ', 'ربما', 'سبحان الذي', 'قال ألم', 'اقترب', 'قد أفلح', 'وقال الذين', 'أمن خلق',
+  'اتل ما أوحي', 'ومن يقنت', 'وما لي', 'فمن أظلم', 'إليه يرد', 'حٰمٓ', 'قال فما خطبكم', 'قد سمع الله', 'تبارك الذي', 'عمّ',
+] as const;

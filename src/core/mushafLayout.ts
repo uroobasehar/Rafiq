@@ -35,6 +35,8 @@ export interface LineToken {
   key: string;
   /** Verse words, or null for a verse-number marker. */
   text: string | null;
+  /** Where `text` starts in its verse's text (for tajweed colours); −1 if it can't be matched. */
+  start: number;
   ayahId: number;
   surah: number;
   ayah: number;
@@ -42,10 +44,13 @@ export interface LineToken {
 
 /** Same splitting as scripts/build-layouts.mjs: a fragment that starts with a combining mark belongs to the previous word. */
 export function splitWords(text: string): string[] {
-  const raw = text.split(/\s+/).filter(Boolean);
+  // Words at even indices, the whitespace between them at odd ones (kept, so a rejoined word is a slice of the verse).
+  const parts = text.split(/(\s+)/);
   const out: string[] = [];
-  for (const w of raw) {
-    if (out.length && /^[\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/u.test(w)) out[out.length - 1] += ' ' + w;
+  for (let i = 0; i < parts.length; i += 2) {
+    const w = parts[i];
+    if (!w) continue;
+    if (out.length && /^[\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/u.test(w)) out[out.length - 1] += (parts[i - 1] ?? ' ') + w;
     else out.push(w);
   }
   return out;
@@ -82,10 +87,18 @@ export function lineTokens(line: LayoutLine, verses: WordSource[]): LineToken[] 
     const last = v.wid + v.wcount - 1;
     if (last < line.firstWord || v.wid > line.lastWord) continue;
     const ids = verseWordIds(v);
+    const starts = new Map<number, number>();
+    let cursor = 0;
+    for (const [id, text] of ids) {
+      if (!text) continue;
+      const at = v.text.indexOf(text, cursor);
+      starts.set(id, at);
+      if (at >= 0) cursor = at + text.length;
+    }
     for (let w = Math.max(v.wid, line.firstWord); w <= Math.min(last, line.lastWord); w++) {
       const text = ids.get(w);
       if (text === '') continue;
-      out.push({ key: `${w}`, text: text ?? null, ayahId: v.id, surah: v.surah, ayah: v.ayah });
+      out.push({ key: `${w}`, text: text ?? null, start: starts.get(w) ?? -1, ayahId: v.id, surah: v.surah, ayah: v.ayah });
     }
   }
   return out;

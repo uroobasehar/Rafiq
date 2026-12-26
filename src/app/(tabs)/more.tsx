@@ -44,8 +44,7 @@ function Tile({ icon, label, hint, href, tint }: { icon: IconName; label: string
 export default function MoreScreen() {
   const { t } = useT();
   const { colors } = useTheme();
-  const tiles: { icon: IconName; key: 'hifz' | 'qibla' | 'tasbeeh' | 'adhkar' | 'duas' | 'hadith' | 'calendar' | 'ramadan' | 'achievements' | 'offlineAudio'; href: string; tint: string }[] = [
-    { icon: 'head-heart-outline', key: 'hifz', href: '/hifz', tint: colors.tertiary },
+  const tiles: { icon: IconName; key: 'khatm' | 'qibla' | 'tasbeeh' | 'adhkar' | 'duas' | 'hadith' | 'calendar' | 'ramadan' | 'achievements' | 'offlineAudio'; href: string; tint: string }[] = [
     { icon: 'compass-outline', key: 'qibla', href: '/qibla', tint: colors.primary },
     { icon: 'counter', key: 'tasbeeh', href: '/tasbeeh', tint: colors.secondary },
     { icon: 'weather-sunset', key: 'adhkar', href: '/adhkar', tint: colors.tertiary },
@@ -54,6 +53,7 @@ export default function MoreScreen() {
     { icon: 'calendar-month-outline', key: 'calendar', href: '/calendar', tint: colors.primary },
     { icon: 'moon-waxing-crescent', key: 'ramadan', href: '/ramadan', tint: colors.secondary },
     { icon: 'trophy-outline', key: 'achievements', href: '/achievements', tint: colors.gold },
+    { icon: 'book-check-outline', key: 'khatm', href: '/khatm', tint: colors.tertiary },
     { icon: 'download-circle-outline', key: 'offlineAudio', href: '/settings/audio-downloads', tint: colors.success },
   ];
   return (

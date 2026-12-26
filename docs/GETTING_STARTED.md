@@ -174,7 +174,7 @@ The full list with versions is in `package.json`.
 ```powershell
 npm run typecheck    # TypeScript: should finish with no output
 npm run lint         # ESLint: should finish with no errors
-npm test             # Jest: "Tests: 197 passed"
+npm test             # Jest: "Tests: 210 passed"
 ```
 
 If all three pass, your setup is correct.
@@ -252,12 +252,19 @@ Or copy the file to the phone and open it (see [Part 7](#part-7--install-the-apk
 
 The repository has a GitHub Actions workflow (`.github/workflows/android.yml`) that builds the app on GitHub's computers for free.
 
-**It runs by itself on every push to `main`.** To get the APK:
+**It runs by itself on every push to `main`.** The quickest way to get the APK — no sign-in, works on the phone:
+
+- **<https://github.com/uroobasehar/Rafiq/raw/apk-builds/Rafiq-arm64.apk>** — the latest build for almost every phone (about 40 MB).
+- <https://github.com/uroobasehar/Rafiq/raw/apk-builds/Rafiq-armv7.apk> — only for old 32-bit phones that say the arm64 file isn't compatible.
+
+Each build replaces these files (the **apk-builds** branch holds only the latest APKs, no history).
+
+All files of a build, including the universal APK and the Google Play bundle:
 
 1. Open <https://github.com/uroobasehar/Rafiq/actions>.
 2. Click the newest **Android build** run with a green tick ✅ (a yellow dot means it's still running — it takes about 25–40 minutes).
 3. Scroll down to **Artifacts** and click **rafiq-android-N**. A zip downloads.
-4. Unzip it. Inside are `Rafiq-…apk` (install this on phones) and `Rafiq-…aab` (for Google Play).
+4. Unzip it. Inside are `Rafiq-…-arm64.apk` (most phones), `Rafiq-…-armv7.apk` (older phones), `Rafiq-…-universal.apk` (any phone, largest), `Rafiq-…-x86_64-emulator.apk` (the emulator) and `Rafiq-…aab` (for Google Play).
 
 To start a build without pushing anything: **Actions → Android build → Run workflow → Run workflow**.
 
@@ -374,7 +381,21 @@ Upload the AAB in Play Console (start with *Internal testing*). The full checkli
 | **Offline recitations** | *More* tab → **Offline audio** (or Settings → Quran & recitation → *Offline recitations*): pick a reciter, then download a surah, *Juz ʿAmma*, the popular surahs or the whole Quran. Downloaded audio plays without internet |
 | **Your own PDF Mushaf (e.g. Taj Company)** | Settings → Quran & recitation → **PDF Mushaf** → *Choose a PDF on this phone* (or paste a link and *Download*). Then set which PDF page shows Al-Fatihah and tap **Save and read this Mushaf**. The Mushaf's **PDF** tab then opens it; use the 15 / 16 tabs to go back |
 | **Ayah as a status image** | Home → Ayah of the day → the picture icon (or the picture icon on any verse). Pick *Status / story*, a style and the translation, then **Share image** → WhatsApp → *My status* |
-| **Hourly Ayah on the lock screen** | Settings → Notifications → *Lock screen* → **Hourly Ayah on the lock screen**. For the widget: long-press the lock screen (Android 16 QPR2+) or home screen → Widgets → Rafiq → *Hourly Ayah* |
+| **Hourly Ayah on the lock screen** | Settings → Notifications → *Lock screen* → **Hourly Ayah on the lock screen**. Widgets: long-press the home screen → Widgets → Rafiq |
+
+### New in 1.4
+
+| Feature | Where to find it |
+|---|---|
+| **Hifz tab** | The **Hifz** tab in the bottom bar (between Quran and Progress) |
+| **Tajweed colours** | In the Mushaf or the verse reader tap the **Tт** (Display) icon → *Tajweed colours* → **Indo-Pak · 7 colours**, **16-line · 4 colours** or **Arabic · madd lengths**. Also in Settings → Quran & recitation. A legend appears under each Mushaf page |
+| **Printed-style Mushaf page** | Open the Mushaf: para name, page number and surah sit in cartouches on the border; the ع ruku and quarter signs are in boxes on the border band, outside the text; 16-line pages have ruled lines |
+| **EN / UR translation switch** | Verse-by-verse reader → **EN UR** at the top. In the Mushaf, tap a verse: the same switch is above the translation |
+| **Your own PDF** | Mushaf → **PDF** tab → the **page-with-plus** icon at the top → pick the PDF on your phone (or Settings → Quran & recitation → PDF Mushaf). Rafiq's built-in PDF now has the Indo-Pak border too |
+| **Prayer times on the lock screen** | Settings → Notifications → *Lock screen* → **Prayer times on the lock screen**. Shows the next prayer and today's times, and updates itself at each prayer |
+| **Everything offline** | *More* tab → **Offline**: *Download all of Tafheem* (Urdu or English) and recitations. The Quran, translations, prayer times, adhkar, duas, tajweed colours, Mushaf and hifz tap-to-mark are always offline |
+| **Hifz without internet** | Hifz tab → *Hifz without internet* → **Download Arabic model** (once, on Wi-Fi). Voice tests then work offline; if the internet drops mid-test Rafiq switches to the phone's recogniser by itself, or tap **Use tap-to-mark** |
+| **Share a hadith as an image** | Home → Hadith of the day → picture icon, or any hadith on the Hadith page |
 
 ---
 
@@ -393,10 +414,12 @@ Upload the AAB in Play Console (start with *Internal testing*). The full checkli
 | Metro shows "Unable to resolve module" after pulling changes | Run `npm ci` again, then `npx expo start --clear`. |
 | Weird native errors after changing `app.config.ts` or packages | Regenerate the native folder: `npx expo prebuild --platform android --clean`, then `npx expo run:android`. |
 | Azan comes late or not at all | Allow exact alarms and notifications, set battery to Unrestricted, and keep Rafiq out of "sleeping apps". |
-| Tafsir says "You're offline" | Connect to the internet once per surah; it's saved for offline use afterwards. |
+| Tafsir says "You're offline" | Connect once and use *More → Offline → Download all of Tafheem*, or open each surah once while online; it's saved for offline use afterwards. |
 | A downloaded recitation stopped half-way | Downloads run while Rafiq is open. Open *Offline recitations* and tap the surah again — files already downloaded are kept. |
 | The PDF tab says it can't open the PDF | Make sure there is about 20 MB free (the built-in PDF is copied once into the app's storage), then try again. In a web browser the PDF reader isn't available — use the phone app. |
-| The lock-screen widget isn't offered | Third-party lock-screen widgets need Android 16 QPR2 or newer (and some tablets). Use the *Hourly Ayah* lock-screen notification instead — it works on every phone. |
+| Rafiq isn't in the lock-screen widget list | Most phones (Samsung, Xiaomi, Oppo, Vivo, Pixel before the newest Android) only allow their own widgets on the lock screen — no app can add itself there. Turn on Settings → Notifications → **Prayer times on the lock screen** and **Hourly Ayah**: both show on every phone's lock screen. |
+| "App not installed" / "isn't compatible" with Rafiq-arm64.apk | Your phone is 32-bit: install **Rafiq-armv7.apk** instead (or the universal APK from the build's artifacts). If an older Rafiq built elsewhere is installed, uninstall it first. |
+| Voice test says the network is needed | Hifz tab → **Download Arabic model** once on Wi-Fi, or use **tap-to-mark**, which never needs internet. |
 
 Still stuck? Copy the **first** red error line from the terminal and search for it, or open an issue on the repository with the full log.
 
@@ -409,10 +432,10 @@ Still stuck? Copy the **first** red error line from the terminal and search for 
 | `npm ci` | Install exact package versions |
 | `npx expo run:android` | Build + install a development build, then start Metro |
 | `npx expo start` | Start Metro only (app already installed) |
-| `npm run typecheck` / `npm run lint` / `npm test` | Check types / lint / run the 197 tests |
+| `npm run typecheck` / `npm run lint` / `npm test` | Check types / lint / run the 210 tests |
 | `npm run apk:release` | Release APK → `android/app/build/outputs/apk/release/` |
 | `npm run aab:release` | Release AAB for Google Play → `android/app/build/outputs/bundle/release/` |
 | `npx expo prebuild --platform android --clean` | Regenerate the `android/` folder from `app.config.ts` |
-| `npm run build:data` | Rebuild the Quran database and layouts (only if you change the data scripts; needs Node 22.18+) |
+| `npm run build:data` | Rebuild the Quran database, layouts and tajweed colours (only if you change the data scripts; needs Node 22.18+) |
 
 The `android/` and `ios/` folders are generated and not stored in Git — never edit them by hand. Change `app.config.ts` or a plugin in `plugins/` instead.

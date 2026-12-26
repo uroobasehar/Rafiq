@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Builds the HTML for Rafiq's own PDF Mushaf: the 548 pages of the 16-line Indo-Pak (Taj Company) page and line
- * breaks, set in the KFGQPC Uthmanic Hafs font from the app's verified text, with an ornamental frame, surah
- * headings and the margin signs of Indo-Pak prints (ع ruku, الربع / النصف / الثلٰثة, juz, manzil, sajdah).
+ * breaks, set in the KFGQPC Uthmanic Hafs font from the app's verified text, in the look of an Indo-Pak print: a
+ * patterned border band with the para, page and surah in cartouches, a double-ruled text frame, ruled lines, and the
+ * margin signs (ع ruku, الربع / النصف / الثلٰثة, juz, manzil, sajdah) in small boxes on the band.
  * Page n of the PDF is page n of a 16-line Taj print. No scan is used: every letter comes from assets/db/quran.db.
  *
  *   node scripts/build-pdf-mushaf.mjs           → build/pdf-mushaf/mushaf16.html
@@ -16,13 +17,18 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { lineTokens, LAYOUT_PAGES } from '../src/core/mushafLayout.ts';
-import { JUZ_QUARTER_NAME, juzQuarterAt, lineMarkers } from '../src/core/mushafMarkers.ts';
+import { JUZ_QUARTER_NAME, juzQuarterAt, lineMarkers, PARA_NAMES } from '../src/core/mushafMarkers.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'build', 'pdf-mushaf');
 const LAYOUT = 16;
 const TOTAL_WORDS = 83668;
 const BISMILLAH = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
+
+// Border-band tiles as small PNGs: Chrome keeps one image per PDF instead of drawing thousands of vector tiles.
+// (Drawn with cairo: a diamond lattice with dots, olive on parchment; the plain one has no dots.)
+const TILE_BAND = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAIAAADYYG7QAAAABmJLR0QA/wD/AP+gvaeTAAADaElEQVRYhbXZT08TQRQA8Ndiu13aJrJAWxICFRMgJpQmXjRIjImHIgrbAiZ+AQ5+AC9+DS96NiZKaRcTgn8ihhAunqA9GAUi9GL/SEvYdsuyYDxsu5Gy3c68XeY0nem8/NJ9230za3v+7AkAAADjZObnnwKqFYtFAOA4Drf85asXJyeK2rdro319/bhwpcOiIMQTyXcHB39wEXp7+7R+DeRyucbv3EXEKhaLicWFilSpVquCsKj+VLRt7PY4wzBqv+3+vZsD164/fDDl9ngQmmRyQapK6kflVNnd2Q4GB1iWpYrjYtmhweFyRSyXy7Zs5hut46Kmu9sPAIVCDgDa2fZodA6dT3aC7+g0NW/qmm5+OhblZ3w+PwBIVclMPmFApcNiMhGvSJW6ZtblcjEMw0/XTNVqNSnEcSZqkK5GnbLERAcy0FhlogC11FhiIgURasybiEBUGpOm1iCExoypBQitQZuMQCY1OFNTkCUahEkfZKGG1qQDslxDZWoEXZKG3HSu/EBoRPEold7KZn8DQCDQMzoS9ni9xktkWRaWFvP5HACwLBvlZzs7u3RACM3+3q+Vj8uKomgjDodzIjLZ3x9Em+xojSgeNWgAQFFOVj4sl0XReK3BtbOj8yaV3mrQaKZUerPl8mYmu1alq5VolDiL1bzRn8rlSCIwDMNPxdTyV9sjIEtYALDZbOi1Bs3OcdxM7LG73a1W6cml+PHxMclKvz/QbCrQfOr/Jsuy8D6hbg1YluX5GY7j7ABwtaMjFp2rmwoCmWl0JOxwOC+OO52OUChMpNG70WqXDGHyeL0TkckGk9PpiEQeeVpt8Qxu+3N/jIelUiK5QHW7lUUxld7M5rIAEPD3hEJhM5pGEM5E1Yw1Os8yXD5ZpdF/2l+SiUTTtB6y3ESoMaoYLTSRa1rU1JaYqDStdx0mTbQaon0Z2oTQkO5cESachmJvT2VCa+hOPwhNZjTU50MtTSY1mBM0A5N5DfKMUddkiUbnaU/eLulYuM3rlnO5rK/L56I87WZZNhgc2N3ZVk4VSapIUsWMpiyKX75+Xl391DZ260apVPrx8/vQ4LCzfr6PMJnUvHn7upDPn539reWQLMvrG2u0gdQ3QOoeQavSEUHWN9bk+p1xRRvNZPYRsdQc5/lZM6+nMpk9rf8PHBSBDynWHG4AAAAASUVORK5CYII=';
+const TILE_PLAIN = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAIAAADYYG7QAAAABmJLR0QA/wD/AP+gvaeTAAAB9ElEQVRYhcXZTXKCMBQA4CcbBTc1lnqrCqg9ZEWIPUaP0VWVGt0AsusCxWoRkvdCzI5hJnwDIXk/ve+vTyAPIQQAMMboU1n0KfYHwXkYxe+73c/jQUKIaLVMszTPc85X5at6GEgIEcfLLM/KyyzP4nhJNOFBfzWuO3HdiRYTElSum7PG9aaB781eXk4mynrCgPYHEUdhmqVnzXwwGPT7fW96MuV5HvMQZ1IG1WrKW1pMaqAGjS6TAqhVo8UkC5LU0E1SICUN0dQOQmgophYQWoM2NYGIGpzpLkiLBmGqB2nUqJpqQNo1SqZbUEcaedMVqFONpOkCMqCRMVmGNa0my7ym2WRVUXoZifpGNBfTa1DGvlWOoCEN0jssxtgseBs6QwBIkk28Do/Ho5lnF0XBP6Ik2QCAbdueN2OMWQDwNBoF/uJsSrgRU1EUfL3abk8a35uPx8+Xv8yw6Z7mah8yZmrQ3O7UBkzNmpqzrFNTq6b+tO/IJKO5Gw9pN0lqmiJGjSZ5TUtMrcWkpGnPOogmVY1UXoY2ITSymSvChNMo5PZKJrRGrfohaaJolOtDrSaiBlNBazDRNcgaY61JiwYAeujWwk1ZuAw4AcCxHd9foNsMeND/wjldQ63kM8Z8f+HYji6Nhl5HlSNUUTpxQtInq4bG9tQvl+79NIbrT/gAAAAASUVORK5CYII=';
 
 const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -96,16 +102,18 @@ for (let page = 1; page <= LAYOUT_PAGES[LAYOUT]; page++) {
   const outer = page % 2 === 1 ? 'right' : 'left';
   const short = page <= 2;
   const q = juzQuarterAt(firstVerse.rub);
-  const header = `<header><span>${esc(`سورة ${surahs[firstVerse.surah - 1].nameAr}`)}</span><span>${esc(`الجزء ${ar(firstVerse.juz)}`)}${q ? ` · ${JUZ_QUARTER_NAME[q]}` : ''}</span></header>`;
+  const header = `<div class="hdr"><span class="ct">${esc(`${PARA_NAMES[firstVerse.juz - 1]} ${ar(firstVerse.juz)}`)}</span><span class="ct pg">${ar(page)}</span><span class="ct">${esc(`${surahs[firstVerse.surah - 1].nameAr} ${ar(firstVerse.surah)}`)}</span></div>`;
+  const quarter = q ? `<span class="ct">${JUZ_QUARTER_NAME[q]}</span>` : '<span></span>';
+  const footer = `<div class="ftr">${outer === 'right' ? quarter : '<span></span>'}<span class="ct">${esc(`منزل ${ar(firstVerse.manzil)}`)}</span>${outer === 'left' ? quarter : '<span></span>'}</div>`;
   const body = rows
     .map((l, i) => {
       if (l.type === 'surah') {
         const s = surahs[l.surah - 1];
         const next = rows[i + 1];
         const inline = s.id !== 1 && s.id !== 9 && next?.type !== 'bismillah';
-        return `<div class="row"><div class="gut"></div><div class="sh"><span class="meta">${esc(`آياتها ${ar(s.ayahCount)}`)}</span><span class="nm">${esc(`سورة ${s.nameAr}`)}${inline ? `<em>${BISMILLAH}</em>` : ''}</span><span class="meta">${esc(`ركوعاتها ${ar(s.rukuCount)}`)}</span></div><div class="gut"></div></div>`;
+        return `<div class="row"><div class="sh"><span class="meta">${esc(`آياتها ${ar(s.ayahCount)}`)}</span><span class="nm">${esc(`سورة ${s.nameAr}`)}${inline ? `<em>${BISMILLAH}</em>` : ''}</span><span class="meta">${esc(`ركوعاتها ${ar(s.rukuCount)}`)}</span></div></div>`;
       }
-      if (l.type === 'bismillah') return `<div class="row"><div class="gut"></div><div class="ln c bism">${BISMILLAH}</div><div class="gut"></div></div>`;
+      if (l.type === 'bismillah') return `<div class="row"><div class="ln c bism">${BISMILLAH}</div></div>`;
       const toks = lineTokens(l, versesFor(l.firstWord, l.lastWord));
       for (const tk of toks) {
         const id = Number(tk.key);
@@ -118,12 +126,12 @@ for (let page = 1; page <= LAYOUT_PAGES[LAYOUT]; page++) {
       for (let w = l.firstWord; w <= l.lastWord; w++) seen[w] = 1;
       const marks = lineMarkers(l, versesFor(l.firstWord, l.lastWord), 'indopak');
       const words = toks.map((tk) => (tk.text == null ? `<span class="n">${ar(tk.ayah)}</span>` : `<span>${esc(tk.text)}</span>`)).join('');
-      const gutter = `<div class="gut">${marginHtml(marks)}</div>`;
-      return `<div class="row">${outer === 'right' ? gutter : '<div class="gut"></div>'}<div class="ln${l.centered || short ? ' c' : ''}">${words}</div>${outer === 'left' ? gutter : '<div class="gut"></div>'}</div>`;
+      const gutter = marks.length ? `<div class="gut ${outer}">${marginHtml(marks)}</div>` : '';
+      return `<div class="row">${gutter}<div class="ln${l.centered || short ? ' c' : ''}">${words}</div></div>`;
     })
     .join('');
   pagesHtml.push(
-    `<section class="page ${short ? 'short' : ''}" data-page="${page}"><div class="frame"><div class="inner">${header}<div class="body">${body}</div><footer><span>${ar(page)}</span></footer></div></div></section>`,
+    `<section class="page ${short ? 'short' : ''}" data-page="${page}"><div class="frame">${header}<div class="inner"><div class="body">${body}</div></div>${footer}</div></section>`,
   );
 }
 
@@ -137,35 +145,54 @@ const html = `<!DOCTYPE html>
 @font-face { font-family: Naskh; src: url('${font('assets/fonts/NotoNaskhArabic.ttf')}'); }
 @page { size: 110mm 180mm; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { background: #FBF6E9; }
-.page { width: 110mm; height: 180mm; padding: 3.2mm; page-break-after: always; break-after: page; overflow: hidden; background: #FBF6E9; }
-.frame { height: 100%; border: 0.7mm solid #0F5A47; padding: 0.7mm; border-radius: 1.2mm; position: relative; }
-.frame::before { content: ''; position: absolute; inset: 0.55mm; border: 0.25mm solid #B88A2E; border-radius: 0.8mm; pointer-events: none; }
-.inner { height: 100%; border: 0.35mm solid #0F5A47; border-radius: 0.6mm; display: flex; flex-direction: column; padding: 0 1.2mm; background:
-  linear-gradient(#FFFDF6, #FFFDF6) padding-box; }
-header { height: 6.2mm; display: flex; justify-content: space-between; align-items: center; font-family: Naskh; font-size: 8.6pt; color: #0F5A47; border-bottom: 0.25mm solid #B88A2E; padding: 0 1mm; }
-footer { height: 5.6mm; display: flex; justify-content: center; align-items: center; border-top: 0.25mm solid #B88A2E; }
-footer span { font-family: Naskh; font-size: 8.4pt; color: #0F5A47; border: 0.25mm solid #B88A2E; border-radius: 3mm; padding: 0 2.6mm; line-height: 4.2mm; }
-.body { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding: 0.6mm 0; }
+:root { --paper: #FCF9EF; --band: #E8E2CA; --rule: #5C5841; --motif: #7B7659; --ink: #121212; }
+html, body { background: var(--paper); }
+.page { width: 110mm; height: 180mm; padding: 2.6mm; page-break-after: always; break-after: page; overflow: hidden; background: var(--paper); }
+/* Border band: an outer double rule around a patterned band (the pattern is a tiny SVG tile). */
+.frame { height: 100%; position: relative; border: 0.6mm solid var(--rule); padding: 7mm 5.6mm 6mm;
+  background: var(--band) url("${TILE_BAND}") repeat;
+  background-size: 2.6mm 2.6mm; }
+.frame::before { content: ''; position: absolute; inset: 0.7mm; border: 0.2mm solid var(--rule); pointer-events: none; }
+/* Text frame: a double rule on paper. */
+.inner { height: 100%; position: relative; border: 0.45mm solid var(--rule); background: var(--paper); padding: 0 1.2mm; }
+.inner::after { content: ''; position: absolute; inset: 0.6mm; border: 0.15mm solid var(--rule); pointer-events: none; }
+.hdr, .ftr { position: absolute; left: 6.4mm; right: 6.4mm; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+.hdr { top: 1.25mm; height: 4.6mm; }
+.ftr { bottom: 0.8mm; height: 4.4mm; }
+.hdr > *, .ftr > * { flex: 1; display: flex; }
+.hdr > .pg, .ftr > .ct:nth-child(2) { flex: 0 0 auto; }
+.hdr > :first-child, .ftr > :first-child { justify-content: flex-start; }
+.hdr > :last-child, .ftr > :last-child { justify-content: flex-end; }
+.ct { font-family: Naskh; font-size: 7.4pt; line-height: 4mm; color: var(--ink); white-space: nowrap; }
+.ct:not(:empty) { flex: 0 0 auto; background: var(--paper); border: 0.25mm solid var(--rule); border-radius: 2.2mm; padding: 0 2.4mm; }
+.hdr > .ct:first-child { margin-left: auto; }
+.hdr > .ct:last-child { margin-right: auto; }
+.body { height: 100%; display: flex; flex-direction: column; justify-content: flex-start; padding: 0.6mm 0; position: relative; z-index: 1; }
 .short .body { justify-content: center; }
-.row { flex: 0 0 auto; height: calc((180mm - 6.4mm - 2.8mm - 0.7mm - 6.2mm - 5.6mm - 1.2mm - 0.7mm) / 16); display: flex; flex-direction: row; align-items: center; }
-.gut { width: 8.8mm; flex: 0 0 8.8mm; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.3mm; }
-.ln { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: row; justify-content: space-between; align-items: center; font-family: Hafs; font-size: 18.5px; margin: 0 0.8mm; color: #141414; white-space: nowrap; }
+.row { flex: 0 0 auto; position: relative; height: calc(158.4mm / 16); display: flex; flex-direction: row; align-items: center; }
+.row:not(:last-child) { border-bottom: 0.18mm solid var(--rule); }
+.short .row { border-bottom: 0; }
+/* Margin signs sit on the side band, outside the text frame. */
+.gut { position: absolute; top: 0; bottom: 0; width: 5.6mm; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.3mm; }
+.gut.right { right: calc(-1.2mm - 0.45mm - 5.6mm); }
+.gut.left { left: calc(-1.2mm - 0.45mm - 5.6mm); }
+.ln { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: row; justify-content: space-between; align-items: center; font-family: Hafs; font-size: 20px; margin: 0 0.8mm; color: var(--ink); white-space: nowrap; }
 .ln.c { justify-content: center; gap: 0.35em; }
 .ln span { display: inline-block; }
-.ln .n { color: #0F5A47; }
-.bism { color: #0F5A47; }
-.sh { flex: 1; height: 86%; display: flex; justify-content: space-between; align-items: center; border: 0.35mm solid #0F5A47; outline: 0.2mm solid #B88A2E; outline-offset: 0.35mm; border-radius: 1mm; background: #EEF4EC; padding: 0 2mm; }
-.sh .nm { font-family: Naskh; font-weight: 700; font-size: 11pt; color: #0F5A47; display: flex; align-items: center; gap: 2mm; }
-.sh .nm em { font-family: Hafs; font-style: normal; font-weight: 400; font-size: 10pt; color: #3d4a44; }
-.sh .meta { font-family: Naskh; font-size: 6.6pt; color: #5b6d63; }
-.mk { font-family: Naskh; color: #0F5A47; text-align: center; line-height: 1; display: flex; flex-direction: column; align-items: center; }
-.mk.ruku b { font-weight: 500; font-size: 5.6pt; }
-.mk.ruku i { font-style: normal; font-weight: 700; font-size: 9pt; line-height: 1.05; }
-.mk.q { font-size: 5.3pt; font-weight: 700; color: #8A6420; border: 0.2mm solid #B88A2E; border-radius: 0.8mm; padding: 0.5mm 0.25mm; max-width: 8.6mm; white-space: nowrap; }
-.mk.j, .mk.z { font-size: 8pt; font-weight: 700; }
-.mk small { font-size: 5pt; font-weight: 500; }
-.mk.s { font-size: 10pt; color: #8A6420; }
+.ln .n { color: var(--ink); }
+.bism { color: var(--ink); }
+.sh { flex: 1; height: 84%; display: flex; justify-content: space-between; align-items: center; border: 0.35mm solid var(--rule); outline: 0.15mm solid var(--rule); outline-offset: 0.35mm; border-radius: 0.6mm; padding: 0 2mm;
+  background: var(--band) url("${TILE_PLAIN}") repeat; background-size: 2mm 2mm; }
+.sh .nm { font-family: Naskh; font-weight: 700; font-size: 10.5pt; color: var(--ink); display: flex; align-items: center; gap: 2mm; background: var(--paper); border: 0.25mm solid var(--rule); border-radius: 3mm; padding: 0 3mm; line-height: 5.6mm; }
+.sh .nm em { font-family: Hafs; font-style: normal; font-weight: 400; font-size: 9.5pt; color: #3d3b30; }
+.sh .meta { font-family: Naskh; font-size: 6.2pt; color: var(--ink); background: var(--paper); border: 0.2mm solid var(--rule); border-radius: 2mm; padding: 0 1.4mm; line-height: 3.6mm; }
+.mk { font-family: Naskh; color: var(--ink); text-align: center; line-height: 1; display: flex; flex-direction: column; align-items: center; background: var(--paper); border: 0.22mm solid var(--rule); border-radius: 1.2mm; padding: 0.45mm 0.2mm; width: 5mm; }
+.mk.ruku b { font-weight: 500; font-size: 5.4pt; }
+.mk.ruku i { font-style: normal; font-weight: 700; font-size: 8.6pt; line-height: 1.05; }
+.mk.q { font-size: 4.6pt; font-weight: 700; padding: 0.7mm 0.1mm; white-space: nowrap; }
+.mk.j, .mk.z { font-size: 7.4pt; font-weight: 700; }
+.mk small { font-size: 4.6pt; font-weight: 500; }
+.mk.s { font-size: 9pt; }
 </style></head><body>
 ${pagesHtml.join('\n')}
 <script>

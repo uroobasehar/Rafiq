@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
-      contents: write # to attach the APK/AAB to a GitHub Release on tags
+      contents: write # to attach the APK/AAB to a GitHub Release on tags and update the apk-builds branch
     env:
       ANDROID_VERSION_CODE: ${{ github.run_number }}
       EXPO_PUBLIC_ADS_ENABLED: ${{ inputs.ads && 'true' || 'false' }}
@@ -93,8 +93,14 @@ jobs:
       - name: Collect outputs
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk "out/Rafiq-${GITHUB_REF_NAME//\//-}-${ANDROID_VERSION_CODE}.apk"
-          cp android/app/build/outputs/bundle/release/app-release.aab "out/Rafiq-${GITHUB_REF_NAME//\//-}-${ANDROID_VERSION_CODE}.aab"
+          tag="${GITHUB_REF_NAME//\//-}-${ANDROID_VERSION_CODE}"
+          apk=android/app/build/outputs/apk/release
+          # One APK per processor type (smaller downloads) plus the universal one; see plugins/withAbiSplits.js.
+          cp "$apk/app-arm64-v8a-release.apk" "out/Rafiq-$tag-arm64.apk"
+          cp "$apk/app-armeabi-v7a-release.apk" "out/Rafiq-$tag-armv7.apk"
+          cp "$apk/app-x86_64-release.apk" "out/Rafiq-$tag-x86_64-emulator.apk"
+          cp "$apk/app-universal-release.apk" "out/Rafiq-$tag-universal.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/Rafiq-$tag.aab"
           ls -lh out
 
       - uses: actions/upload-artifact@v4
@@ -102,6 +108,38 @@ jobs:
           name: rafiq-android-${{ github.run_number }}
           path: out/*
           if-no-files-found: error
+
+      # The latest phone APKs as plain files on the apk-builds branch, so they can be downloaded from the repository
+      # page without signing in (artifacts need a GitHub login). The branch is replaced on every build: no history.
+      - name: Publish phone APKs to the apk-builds branch
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          dir="$RUNNER_TEMP/apk-builds"
+          mkdir -p "$dir"
+          cp out/*-arm64.apk "$dir/Rafiq-arm64.apk"
+          cp out/*-armv7.apk "$dir/Rafiq-armv7.apk"
+          version=$(node -p "require('./package.json').version")
+          cat > "$dir/README.md" <<EOF
+          # Rafiq ${version} — latest Android build
+
+          Built from commit ${GITHUB_SHA::7} (run ${GITHUB_RUN_NUMBER}).
+
+          - **Rafiq-arm64.apk** — for almost every phone from the last 8 years. Install this one.
+          - **Rafiq-armv7.apk** — only for older 32-bit phones that say the arm64 file "isn't compatible".
+
+          Signed with the debug key unless an upload key is set (see docs/BUILD.md). The universal APK and the
+          Play bundle (.aab) are in the workflow run's artifacts.
+          EOF
+          cd "$dir"
+          git init -q -b apk-builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Rafiq ${version} APKs from ${GITHUB_SHA::7} (run ${GITHUB_RUN_NUMBER})"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-builds
 
       - name: Attach to GitHub release
         if: startsWith(github.ref, 'refs/tags/v')

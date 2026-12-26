@@ -23,6 +23,8 @@ const CREDITS: { title: string; body: string }[] = [
   { title: 'Translations', body: 'English: Saheeh International. Urdu: Abul A‘la Maududi (Tafheem-ul-Quran). Distributed by Tanzil.net.' },
   { title: 'Mushaf layout', body: 'Page, juz, hizb and sajda boundaries of the 604-page Madani Mushaf from quran-meta (MIT), cross-checked against KFGQPC data.' },
   { title: 'Rafiq PDF Mushaf', body: 'Rafiq’s own 16-line PDF: the Indo-Pak (Taj Company) page and line breaks from the Quranic Universal Library (Tarteel AI), typeset from the verified KFGQPC text in the KFGQPC Hafs font. No scanned pages are used.' },
+  { title: 'Tajweed colours', body: 'Rulings from the @quran.ws/tajweed engine (MIT) and rule corpus (CC BY 4.0); colour legends from @quran.ws/tajweed-schemes (CC BY 4.0), modelled on printed colour-coded mushafs. Computed on the app’s own text.' },
+  { title: 'Tafheem-ul-Quran notes', body: 'Sayyid Abul A‘la Maududi’s notes and surah introductions, downloaded from the Quran.com API when you open or download them, then kept on the phone.' },
   { title: 'Logo', body: 'The name رفیق in Noto Nastaliq Urdu (SIL Open Font License) inside an eight-pointed star; artwork original to Rafiq.' },
   { title: 'Fonts', body: 'KFGQPC Uthmanic Script HAFS (free to redistribute unmodified), Amiri Quran, Noto Naskh Arabic, Noto Nastaliq Urdu and Plus Jakarta Sans (SIL Open Font License).' },
   { title: 'Hadith & adhkar', body: 'Arabic texts verified against the open hadith-collection database (hadith, MIT) incl. Hisn al-Muslim; only narrations graded sahih or hasan are included. Translations are original to Rafiq.' },
