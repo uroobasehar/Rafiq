@@ -26,7 +26,7 @@ function HadithCard({ h, tr, onLang }: { h: Hadith; tr: 'en' | 'ur'; onLang: (v:
       onLang={onLang}
       actions={[
         { icon: 'image-outline', label: t('shareImage.title'), onPress: () => router.push({ pathname: '/share-ayah', params: { hadith: h.id } }) },
-        { icon: 'share-variant-outline', label: t('common.share'), onPress: () => void shareText(`${h.ar}\n\n${text}\n\n— ${h.ref}\n\nShared via Rafiq`) },
+        { icon: 'share-variant-outline', label: t('common.share'), onPress: () => void shareText(`${h.ar}\n\n${text}\n\n— ${h.ref}\n\nShared via Rafeeq`) },
       ]}
       arabic={h.ar}
       arabicSize={20}

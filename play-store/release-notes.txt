@@ -1,0 +1,9 @@
+<en-US>
+First release of Rafeeq: prayer times and Azan, Quran in 15-line, 16-line and PDF Mushaf with tajweed colours, hifz with voice checking, adhkar, duas, hadith, habit planner, Qibla, Hijri calendar, widgets — in English, Urdu and Arabic, fully offline. New: tajweed rules page, on-time prayer checkbox, period tracking with excused prayers for sisters, and friend reminders.
+</en-US>
+<ur>
+رفیق کا پہلا ورژن: نماز کے اوقات اور اذان، 15 اور 16 سطری اور PDF مصحف تجوید کے رنگوں کے ساتھ، آواز سے حفظ کی جانچ، اذکار، دعائیں، احادیث، عادات کا منصوبہ، قبلہ، ہجری کیلنڈر اور ویجٹ — اردو، انگریزی اور عربی میں، بغیر انٹرنیٹ۔ نیا: تجوید کے قواعد، وقت پر نماز کا نشان، بہنوں کے لیے ایام کا حساب اور دوستوں کو یاد دہانی۔
+</ur>
+<ar>
+الإصدار الأول من رفيق: مواقيت الصلاة والأذان، مصحف 15 و16 سطرًا وPDF بألوان التجويد، مراجعة الحفظ بالصوت، الأذكار والأدعية والأحاديث، مخطط العادات، القبلة، التقويم الهجري والأدوات — بالعربية والأردية والإنجليزية دون إنترنت. جديد: صفحة أحكام التجويد، علامة الصلاة في وقتها، متابعة أيام العذر للأخوات، وتذكير الأصدقاء.
+</ar>

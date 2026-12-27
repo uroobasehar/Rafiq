@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generates the original Rafiq app artwork (icon, adaptive icon layers, splash, notification icon,
-widget previews) as SVG and renders it to PNG with rsvg-convert. Run: python3 scripts/generate-assets.py"""
+"""Generates the widget preview images shown in the launcher's widget picker, as SVG rendered to PNG with
+rsvg-convert. (The logo, icons and splash come from scripts/generate-logo.py.) Run: python3 scripts/generate-assets.py"""
 import math
 import os
 import subprocess
@@ -9,8 +9,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets', 'images')
 os.makedirs(OUT, exist_ok=True)
 
-EMERALD_1 = '#0E7A62'
-EMERALD_2 = '#064334'
+EMERALD_1 = '#6B45A6'  # royal purple (names kept from the first palette)
+EMERALD_2 = '#24123F'
 GOLD_1 = '#F3D27A'
 GOLD_2 = '#C08A2E'
 CREAM = '#FFF7E6'
@@ -108,19 +108,6 @@ def main():
     N = 1024
     c = N / 2
     pattern = f'<g fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="3">{rosette_pattern(c, c, N*0.72, 6)}</g>'
-    # Full icon (iOS + legacy Android)
-    render('icon.png', svg(N, N, f'<rect width="{N}" height="{N}" fill="url(#bg)"/>{pattern}{emblem(c, c, N*0.78)}'), N, N)
-    # Adaptive icon: foreground within the 66% safe zone, background separate
-    render('adaptive-icon.png', svg(N, N, emblem(c, c, N * 0.56)), N, N)
-    render('adaptive-background.png', svg(N, N, f'<rect width="{N}" height="{N}" fill="url(#bg)"/>{pattern}'), N, N)
-    render('adaptive-monochrome.png', svg(N, N, emblem(c, c, N * 0.56, mono=True)), N, N)
-    # Splash emblem (transparent, drawn over emerald background colour)
-    render('splash-icon.png', svg(N, N, emblem(c, c, N * 0.9)), 512, 512)
-    # Favicon for web preview
-    render('favicon.png', svg(N, N, f'<rect width="{N}" height="{N}" rx="200" fill="url(#bg)"/>{emblem(c, c, N*0.8)}'), 64, 64)
-    # Notification small icon: white silhouette on transparent background
-    n = 96
-    render('notification-icon.png', svg(n, n, emblem(n / 2, n / 2, n * 1.1, mono=True)), 96, 96)
     # Widget preview images
     for name, w, h in [('widget-prayer.png', 640, 320), ('widget-next.png', 320, 320), ('widget-ayah.png', 640, 320), ('widget-goals.png', 640, 320)]:
         body = (

@@ -1,5 +1,6 @@
 import { DEFAULT_HIFZ_PLAN, type HifzPlan } from '@/core/hifz';
 import type { SurahGoal } from '@/core/hifzGoals';
+import type { Period } from '@/core/cycle';
 import type { TajweedPref } from '@/core/tajweed';
 import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
@@ -13,6 +14,41 @@ export type AzanMode = 'azan' | 'notify' | 'silent' | 'off';
 export type QuranFont = 'hafs' | 'amiri';
 
 /** A scanned Mushaf PDF the user imported or downloaded (the file lives in the app's documents folder). */
+export interface Profile {
+  name: string;
+  gender: 'male' | 'female' | null;
+  /** The setup question was shown (answered or skipped). */
+  asked: boolean;
+}
+
+export interface CycleSettings {
+  periods: Period[];
+  /** No Azan or prayer reminders while a period is going on. */
+  muteAzan: boolean;
+  /** A gentle reminder on the day it is expected to end (ghusl, prayers resume). */
+  remindEnd: boolean;
+  /** Rest-day acts ticked per day (kept for the last few weeks). */
+  dayChecks: Record<string, string[]>;
+}
+
+export interface FriendReminder {
+  id: string;
+  /** Message template key (see src/data/friendMessages.ts). */
+  template: string;
+  /** Days of the week, 0 = Sunday. */
+  days: number[];
+  /** "HH:MM", local time. */
+  time: string;
+}
+
+export interface Friend {
+  id: string;
+  name: string;
+  /** International number for WhatsApp (digits, optional +). Empty: pick the chat in WhatsApp. */
+  phone: string;
+  reminders: FriendReminder[];
+}
+
 export interface PdfMushaf {
   id: string;
   name: string;
@@ -122,6 +158,14 @@ export interface SettingsState {
   hifzGoals: SurahGoal[];
   /** Translation shown with the ayah and hadith of the day on Home ('auto' follows the app). */
   homeTranslation: 'auto' | 'en' | 'ur';
+  /** Translation shown under adhkar and duas (EN | UR switch on each card). */
+  duaTranslation: 'auto' | 'en' | 'ur';
+  /** Asked once during setup; changeable in Settings. Used for greetings and the sisters' features. */
+  profile: Profile;
+  /** Sisters' period tracking: excused prayer days and gentle predictions. Stored only on this phone. */
+  cycle: CycleSettings;
+  /** Friends to remind (saved on this phone only) and the weekly nudges to remind them. */
+  friends: Friend[];
   /** The PDF last read, so the Mushaf's PDF tab can return to it. */
   lastPdfSource: string | null;
   tafsirLang: TafsirLang;
@@ -167,7 +211,7 @@ const DEFAULTS = {
   onboarded: false,
   language: 'en' as Language,
   theme: 'system' as ThemePref,
-  colorScheme: 'emerald' as SchemeId,
+  colorScheme: 'royal' as SchemeId,
   uiScale: 1,
   arabicSize: 28,
   translationSize: 16,
@@ -195,6 +239,10 @@ const DEFAULTS = {
   hifz: DEFAULT_HIFZ_PLAN,
   hifzGoals: [] as SurahGoal[],
   homeTranslation: 'auto' as 'auto' | 'en' | 'ur',
+  duaTranslation: 'auto' as 'auto' | 'en' | 'ur',
+  profile: { name: '', gender: null, asked: false } as Profile,
+  cycle: { periods: [], muteAzan: true, remindEnd: true, dayChecks: {} } as CycleSettings,
+  friends: [] as Friend[],
   lastPdfSource: null as string | null,
   tafsirLang: 'auto' as TafsirLang,
   adsConsent: 'unknown' as const,

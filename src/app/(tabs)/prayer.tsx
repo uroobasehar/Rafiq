@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { PRAYER_ICONS, STATUS_META } from '@/components/islamic';
 import { PrayerStatusSheet } from '@/components/prayer';
 import { Screen } from '@/components/Screen';
-import { Badge, Card, Chip, Divider, HeroCard, Icon, IconButton, Row, SectionHeader, Segmented, Text } from '@/components/ui';
+import { Badge, Card, Chip, Divider, haptic, HeroCard, Icon, IconButton, Row, SectionHeader, Segmented, Text } from '@/components/ui';
 import { METHODS, PRAYERS, TIMINGS, type PrayerName, type TimingName } from '@/core/prayer';
 import { qiblaBearing } from '@/core/qibla';
 import { addDays, clockParts, formatGregorian, keyToUtcNoon, localizeDigits } from '@/core/time';
 import { formatHijri, gregorianKeyToHijri } from '@/core/hijri';
-import { getDayLog } from '@/data/repositories/prayerRepository';
+import { getDayLog, type PrayerStatus } from '@/data/repositories/prayerRepository';
+import { markPrayer } from '@/viewmodels/actions';
 import { naflTimes } from '@/core/planner';
 import { toast } from '@/components/Toaster';
 import { intlLocale, useT } from '@/i18n';
@@ -35,8 +36,40 @@ const NAFL_ICON: Record<(typeof NAFL)[number], React.ComponentProps<typeof Icon>
   awwabin: 'weather-sunset-down',
 };
 
+/** A tick box for "prayed on time": one tap marks it, another clears it. Other statuses show their own icon. */
+function PrayedCheck({ status, disabled, label, onToggle }: { status?: PrayerStatus; disabled: boolean; label: string; onToggle: () => void }) {
+  const { colors } = useTheme();
+  const tone = status ? STATUS_META[status].tone : null;
+  const fill = status === 'excused' ? colors.tertiary : tone === 'error' ? colors.error : tone === 'warning' ? colors.warning : tone === 'gold' ? colors.gold : colors.success;
+  return (
+    <Pressable
+      onPress={onToggle}
+      disabled={disabled}
+      hitSlop={8}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: !!status, disabled }}
+      accessibilityLabel={label}
+      style={{
+        width: 30,
+        height: 30,
+        borderRadius: 9,
+        borderWidth: status ? 0 : 2,
+        borderColor: disabled ? colors.outlineVariant : colors.outline,
+        backgroundColor: status ? fill : 'transparent',
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: disabled ? 0.45 : 1,
+      }}
+    >
+      {status ? <Icon name={status === 'ontime' ? 'check-bold' : STATUS_META[status].icon} size={18} color="#FFFFFF" /> : null}
+    </Pressable>
+  );
+}
+
 export default function PrayerScreen() {
   const vm = usePrayerTimes(1000);
+  // Narrow phones (under ~380 dp) get a tighter row so the prayer name keeps its own line next to the time and buttons.
+  const compact = useWindowDimensions().width < 380;
   const { t, lang } = useT();
   const { colors } = useTheme();
   const [offset, setOffset] = useState(0);
@@ -134,17 +167,17 @@ export default function PrayerScreen() {
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      paddingHorizontal: spacing.lg,
+                      paddingHorizontal: compact ? spacing.md : spacing.lg,
                       paddingVertical: 14,
-                      gap: 14,
-                      backgroundColor: active ? colors.secondaryContainer : 'transparent',
+                      gap: compact ? 8 : 14,
+                      backgroundColor: active ? colors.secondaryContainer : current ? colors.primaryContainer : 'transparent',
                     }}
                   >
-                    <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: active ? colors.gold : colors.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name={PRAYER_ICONS[n]} size={21} color={active ? '#FFFFFF' : 'primary'} />
+                    <View style={{ width: compact ? 34 : 40, height: compact ? 34 : 40, borderRadius: compact ? 12 : 14, backgroundColor: active ? colors.gold : colors.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name={PRAYER_ICONS[n]} size={compact ? 19 : 21} color={active ? '#FFFFFF' : 'primary'} />
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text variant="subtitle" weight={active ? 'bold' : 'semibold'}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="subtitle" weight={active ? 'bold' : 'semibold'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                         {label(n)}
                       </Text>
                       {status ? (
@@ -167,13 +200,26 @@ export default function PrayerScreen() {
                         </Row>
                       ) : null}
                     </View>
-                    <Text variant="title" weight="bold">
+                    <Text variant={compact ? 'subtitle' : 'title'} weight="bold" numberOfLines={1}>
                       {vm.formatTime(day[n])}
                     </Text>
                     {mode ? (
-                      <IconButton icon={MODE_ICON[mode]} size={38} label={t('prayer.alertMode', { mode: t(`notifModes.${mode}`) })} onPress={() => cycleMode(n as PrayerName)} color={mode === 'off' ? colors.outline : colors.primary} />
+                      <IconButton icon={MODE_ICON[mode]} size={compact ? 32 : 36} label={t('prayer.alertMode', { mode: t(`notifModes.${mode}`) })} onPress={() => cycleMode(n as PrayerName)} color={mode === 'off' ? colors.outline : colors.primary} />
                     ) : (
-                      <View style={{ width: 38 }} />
+                      <View style={{ width: compact ? 32 : 36 }} />
+                    )}
+                    {isPrayer ? (
+                      <PrayedCheck
+                        status={status}
+                        disabled={day[n].getTime() > vm.now.getTime()}
+                        label={t('prayer.markOnTime', { prayer: label(n) })}
+                        onToggle={() => {
+                          haptic(status ? 'light' : 'success');
+                          void markPrayer(dateKey, n as PrayerName, status ? null : 'ontime', vm.todayKey);
+                        }}
+                      />
+                    ) : (
+                      <View style={{ width: 30 }} />
                     )}
                   </Pressable>
                 </View>
@@ -195,7 +241,7 @@ export default function PrayerScreen() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text variant="subtitle">{t(`nafl.${k}`)}</Text>
-                      <Text variant="caption" color="onSurfaceVariant" numberOfLines={2}>
+                      <Text variant="caption" color="onSurfaceVariant" numberOfLines={3}>
                         {t(`nafl.${k}Hint`)}
                       </Text>
                     </View>

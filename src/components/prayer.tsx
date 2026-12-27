@@ -6,19 +6,23 @@ import type { DayLog, PrayerStatus } from '@/data/repositories/prayerRepository'
 import { useT } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
+import { useSettings } from '@/stores/settingsStore';
 import { markPrayer } from '@/viewmodels/actions';
 import { PRAYER_ICONS, STATUS_META } from './islamic';
 import { haptic, Icon, ListItem, Sheet, Text } from './ui';
 
 const STATUSES: PrayerStatus[] = ['jamaah', 'ontime', 'late', 'qada', 'missed'];
+/** Sisters also get "excused" (a period day): neither prayed nor missed. */
+const SISTER_STATUSES: PrayerStatus[] = [...STATUSES, 'excused'];
 
 export function PrayerStatusSheet({ visible, onClose, prayer, date, today, current }: { visible: boolean; onClose: () => void; prayer: PrayerName | null; date: DateKey; today: DateKey; current?: PrayerStatus }) {
   const { t } = useT();
   const { colors } = useTheme();
+  const sister = useSettings((s) => s.profile.gender === 'female');
   if (!prayer) return null;
   return (
     <Sheet visible={visible} onClose={onClose} title={t('tracker.markTitle', { prayer: t(`prayers.${prayer}`) })}>
-      {STATUSES.map((s) => (
+      {(sister ? SISTER_STATUSES : STATUSES).map((s) => (
         <ListItem
           key={s}
           title={t(`tracker.status.${s}`)}

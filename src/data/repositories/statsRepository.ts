@@ -13,7 +13,7 @@ import {
   recordUnlocked,
 } from './activityRepository';
 import { computeGoalStreaks, getRangeProgress } from './plannerRepository';
-import { getPrayedCountsByDate, getPrayerTotals, getRangeLogs } from './prayerRepository';
+import { getExcusedDates, getPrayedCountsByDate, getPrayerTotals, getRangeLogs } from './prayerRepository';
 import { getKhatmProgress, getPagesByDate } from './quranRepository';
 
 export interface DaySummary {
@@ -26,6 +26,8 @@ export interface DaySummary {
   goalsDone: number;
   goalsScheduled: number;
   fasted: boolean;
+  /** A sister's period day (prayers excused). */
+  excused: boolean;
 }
 
 export async function getDaySummaries(from: DateKey, to: DateKey): Promise<DaySummary[]> {
@@ -51,6 +53,7 @@ export async function getDaySummaries(from: DateKey, to: DateKey): Promise<DaySu
       goalsDone: scheduled.filter((p) => p.done).length,
       goalsScheduled: scheduled.length,
       fasted: fasts[date]?.status === 'fasted',
+      excused: Object.values(logs[date] ?? {}).some((s) => s === 'excused'),
     };
   });
 }
@@ -120,18 +123,20 @@ export interface StreakOverview {
 
 export async function getStreaks(today: DateKey): Promise<StreakOverview> {
   const from = addDays(today, -400);
-  const [totals, pages, adhkar, range] = await Promise.all([
+  const [totals, pages, adhkar, range, excused] = await Promise.all([
     getPrayerTotals(),
     getPagesByDate(from, today),
     getAdhkarByDate(from, today),
     getRangeProgress(addDays(today, -120), today),
+    getExcusedDates(from, today),
   ]);
   const full = new Set(totals.fullDays);
   const quranDays = new Set(Object.keys(pages).filter((d) => pages[d] > 0));
   const adhkarDays = new Set(Object.keys(adhkar).filter((d) => adhkar[d] >= 2));
+  // A sister's period days pause the prayer and Quran streaks instead of breaking them.
   return {
-    prayer: { current: currentStreak(full, today), best: bestStreak(full) },
-    quran: { current: currentStreak(quranDays, today), best: bestStreak(quranDays) },
+    prayer: { current: currentStreak(full, today, excused), best: bestStreak(full, excused) },
+    quran: { current: currentStreak(quranDays, today, excused), best: bestStreak(quranDays, excused) },
     adhkar: { current: currentStreak(adhkarDays, today), best: bestStreak(adhkarDays) },
     goals: computeGoalStreaks(range, today),
   };

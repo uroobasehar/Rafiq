@@ -74,6 +74,59 @@ export function tajweedPieces(text: string, offset: number, runs: readonly Tajwe
   return out.length ? out : [{ text, legend: null }];
 }
 
+// Arabic joining types (Unicode ArabicShaping.txt) for the letters the Quran text uses.
+const RIGHT_JOINING = new Set(
+  '\u0622\u0623\u0624\u0625\u0627\u0629\u062F\u0630\u0631\u0632\u0648\u0671\u0672\u0673\u0675\u0676\u0677\u0688\u0689\u068A\u068B\u068C\u068D\u068E\u068F\u0690\u0691\u0692\u0693\u0694\u0695\u0696\u0697\u0698\u0699\u06C0\u06C3\u06C4\u06C5\u06C6\u06C7\u06C8\u06C9\u06CA\u06CB\u06CD\u06CF\u06D2\u06D3\u06D5\u06EE\u06EF'.split(''),
+);
+const NON_JOINING = new Set('\u0621\u0674\u06E5\u06E6\u06FD\u06FE'.split(''));
+const JOIN_CAUSING = new Set('\u0640\u200D'.split(''));
+const TRANSPARENT = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u08D3-\u08FF]/;
+
+type Joining = 'D' | 'R' | 'C' | 'U';
+function joiningOf(ch: string): Joining {
+  if (JOIN_CAUSING.has(ch)) return 'C';
+  if (NON_JOINING.has(ch)) return 'U';
+  if (RIGHT_JOINING.has(ch)) return 'R';
+  const c = ch.charCodeAt(0);
+  if ((c >= 0x0620 && c <= 0x064a) || (c >= 0x066e && c <= 0x06d3) || (c >= 0x06fa && c <= 0x06ff) || (c >= 0x0750 && c <= 0x077f)) return 'D';
+  return 'U';
+}
+
+/** The last letter of `text` (marks skipped), or null. */
+function lastLetter(text: string): string | null {
+  for (let i = text.length - 1; i >= 0; i--) if (!TRANSPARENT.test(text[i])) return text[i];
+  return null;
+}
+function firstLetter(text: string): string | null {
+  for (let i = 0; i < text.length; i++) if (!TRANSPARENT.test(text[i])) return text[i];
+  return null;
+}
+
+const ZWJ = '\u200D';
+
+/**
+ * Keeps a word joined across its coloured pieces. Android shapes each differently styled piece of a word on its own,
+ * so a letter at the edge of a piece would take its isolated or final form and the word would break apart. Where the
+ * two letters meeting at a cut join each other, a zero-width joiner goes at the end of the first piece and the start
+ * of the next: each piece is then shaped as part of a joined word, and the joiner itself draws nothing.
+ */
+export function bridgeJoins(pieces: TajweedPiece[]): TajweedPiece[] {
+  if (pieces.length < 2) return pieces;
+  const out = pieces.map((p) => ({ ...p }));
+  for (let i = 0; i < out.length - 1; i++) {
+    const a = lastLetter(out[i].text);
+    const b = firstLetter(out[i + 1].text);
+    if (!a || !b) continue;
+    const ja = joiningOf(a);
+    const jb = joiningOf(b);
+    if ((ja === 'D' || ja === 'C') && (jb === 'D' || jb === 'R' || jb === 'C')) {
+      out[i].text += ZWJ;
+      out[i + 1].text = ZWJ + out[i + 1].text;
+    }
+  }
+  return out;
+}
+
 /** Start of each whitespace-separated piece of `words`, found in order in `verse` (−1 where it isn't found). */
 export function wordOffsets(verse: string, words: readonly string[]): number[] {
   const out: number[] = [];

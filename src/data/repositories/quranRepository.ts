@@ -11,6 +11,8 @@ export interface Surah {
   meaningUr: string;
   revelation: 'meccan' | 'medinan';
   ayahCount: number;
+  /** Number of rukus (sections) in the surah. */
+  rukuCount: number;
   startPage: number;
   endPage: number;
   /** First page in the 16-line Indo-Pak Mushaf. */
@@ -79,7 +81,7 @@ export async function getSurahs(): Promise<Surah[]> {
   const db = await getQuranDb();
   surahCache = await db.getAllAsync<Surah>(
     `SELECT id, name_ar AS nameAr, name_translit AS nameTranslit, meaning_en AS meaningEn, meaning_ur AS meaningUr,
-            revelation, ayah_count AS ayahCount, start_page AS startPage, end_page AS endPage, first_ayah_id AS firstAyahId,
+            revelation, ayah_count AS ayahCount, ruku_count AS rukuCount, start_page AS startPage, end_page AS endPage, first_ayah_id AS firstAyahId,
             (SELECT MIN(page16) FROM ayahs WHERE ayahs.surah = surahs.id) AS startPage16
        FROM surahs ORDER BY id`,
   );
@@ -404,4 +406,10 @@ export async function getTajweedRuns(scheme: number, fromId: number, toId: numbe
     toId,
   );
   return new Map(rows.map((r) => [r.ayah_id, decodeRuns(r.runs)]));
+}
+
+/** Verse texts with their surah and ayah numbers, by verse id range (inclusive). */
+export async function getAyahTexts(fromId: number, toId: number): Promise<{ id: number; surah: number; ayah: number; text: string }[]> {
+  const db = await getQuranDb();
+  return db.getAllAsync('SELECT id, surah, ayah, text FROM ayahs WHERE id BETWEEN ? AND ? ORDER BY id', fromId, toId);
 }

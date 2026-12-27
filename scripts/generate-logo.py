@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Rafiq's logo: the name رفیق in Nastaliq calligraphy (Noto Nastaliq Urdu Bold, SIL OFL) inside a gold
-eight-pointed star (rub el hizb) on deep emerald. Renders every app image that carries the mark with headless Chrome:
+"""Rafeeq's logo: the name رفیق in Nastaliq calligraphy (Noto Nastaliq Urdu Bold, SIL OFL), in a cream-to-gold
+gradient, on a deep purple disc ringed with gold beads inside a gold eight-pointed star (rub el hizb), over a royal
+purple field with a faint gold rosette. Renders every app image that carries the mark with headless Chrome:
 icon, Android adaptive layers (foreground, background, monochrome), splash, favicon, notification icon and a
 transparent logo for screens and the README.
 
@@ -18,11 +19,11 @@ OUT = os.path.join(ROOT, 'assets', 'images')
 FONT = os.path.join(ROOT, 'node_modules', '@expo-google-fonts', 'noto-nastaliq-urdu', '700Bold', 'NotoNastaliqUrdu_700Bold.ttf')
 WORD = 'رفیق'
 
-EMERALD_HI = '#11866B'
-EMERALD_LO = '#053A2D'
-DISC = '#064334'
-CREAM = '#FFF4DC'
-GOLD = ('#F6DC8C', '#E2B457', '#B98429')
+PURPLE_HI = '#8158C2'
+PURPLE_LO = '#22103F'
+DISC = ('#3B1F66', '#1E0E38')
+CREAM = ('#FFF8E6', '#F6DC8C')
+GOLD = ('#FBE6A2', '#E2B457', '#A8761F')
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 
 # Coordinates of the word in its own canvas (measured once, then scaled into each image).
@@ -37,8 +38,11 @@ def star(cx, cy, r, ri, n=8, rot=-math.pi / 2):
 
 
 DEFS = f'''<defs>
-<radialGradient id="bg" cx="50%" cy="36%" r="78%"><stop offset="0" stop-color="{EMERALD_HI}"/><stop offset="1" stop-color="{EMERALD_LO}"/></radialGradient>
-<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{GOLD[0]}"/><stop offset="0.55" stop-color="{GOLD[1]}"/><stop offset="1" stop-color="{GOLD[2]}"/></linearGradient>
+<radialGradient id="bg" cx="50%" cy="34%" r="80%"><stop offset="0" stop-color="{PURPLE_HI}"/><stop offset="0.55" stop-color="#4A2A80"/><stop offset="1" stop-color="{PURPLE_LO}"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{GOLD[0]}"/><stop offset="0.5" stop-color="{GOLD[1]}"/><stop offset="1" stop-color="{GOLD[2]}"/></linearGradient>
+<radialGradient id="disc" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="{DISC[0]}"/><stop offset="1" stop-color="{DISC[1]}"/></radialGradient>
+<linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{CREAM[0]}"/><stop offset="1" stop-color="{CREAM[1]}"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.45"/><stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
 </defs>'''
 
 
@@ -92,14 +96,22 @@ def emblem(box, cx, cy, scale, mono=False):
             + word(box, cx, cy + 6 * k, 380 * k, '#FFFFFF')
         )
     sq = 600 * k
+    beads = ''.join(
+        f'<circle cx="{math.cos(i * math.pi / 12) * 276 * k:.1f}" cy="{math.sin(i * math.pi / 12) * 276 * k:.1f}" r="{6.5 * k:.1f}" fill="url(#gold)"/>'
+        for i in range(24)
+    )
     return (
         f'<g transform="translate({cx} {cy})">'
-        f'<rect x="{-sq / 2:.1f}" y="{-sq / 2:.1f}" width="{sq:.1f}" height="{sq:.1f}" rx="{40 * k:.1f}" fill="{gold}"/>'
-        f'<rect x="{-sq / 2:.1f}" y="{-sq / 2:.1f}" width="{sq:.1f}" height="{sq:.1f}" rx="{40 * k:.1f}" fill="{gold}" transform="rotate(45)"/>'
-        f'<circle r="{318 * k:.1f}" fill="{DISC}"/>'
-        f'<circle r="{294 * k:.1f}" fill="none" stroke="url(#gold)" stroke-width="{7 * k:.1f}"/>'
-        '</g>'
-        + word(box, cx, cy + 8 * k, 400 * k, CREAM)
+        # gold star: two rounded squares with a darker gold edge
+        f'<rect x="{-sq / 2:.1f}" y="{-sq / 2:.1f}" width="{sq:.1f}" height="{sq:.1f}" rx="{46 * k:.1f}" fill="{gold}" stroke="#8A5E14" stroke-width="{5 * k:.1f}"/>'
+        f'<rect x="{-sq / 2:.1f}" y="{-sq / 2:.1f}" width="{sq:.1f}" height="{sq:.1f}" rx="{46 * k:.1f}" fill="{gold}" stroke="#8A5E14" stroke-width="{5 * k:.1f}" transform="rotate(45)"/>'
+        # purple disc with a double gold ring and a ring of gold beads
+        f'<circle r="{322 * k:.1f}" fill="url(#disc)"/>'
+        f'<circle r="{304 * k:.1f}" fill="none" stroke="url(#gold)" stroke-width="{9 * k:.1f}"/>'
+        f'<circle r="{250 * k:.1f}" fill="none" stroke="url(#gold)" stroke-opacity="0.55" stroke-width="{3 * k:.1f}"/>'
+        + beads
+        + '</g>'
+        + word(box, cx, cy + 10 * k, 360 * k, 'url(#cream)')
     )
 
 
@@ -107,10 +119,11 @@ def background(size):
     c = size / 2
     return (
         f'<rect width="{size}" height="{size}" fill="url(#bg)"/>'
-        f'<g fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="{size / 340:.2f}">'
+        f'<g fill="none" stroke="#F3D27A" stroke-opacity="0.13" stroke-width="{size / 300:.2f}">'
         f'<polygon points="{star(c, c, size * 0.55, size * 0.42)}"/>'
         f'<polygon points="{star(c, c, size * 0.69, size * 0.53, 8, -math.pi / 2 + math.pi / 8)}"/>'
-        f'<circle cx="{c}" cy="{c}" r="{size * 0.36:.1f}"/></g>'
+        f'<circle cx="{c}" cy="{c}" r="{size * 0.36:.1f}"/>'
+        f'<circle cx="{c}" cy="{c}" r="{size * 0.47:.1f}"/></g>'
     )
 
 

@@ -58,13 +58,13 @@ export default function ShareAyahScreen() {
     if (!a || !s) return;
     if (Platform.OS === 'web' || !(await Sharing.isAvailableAsync())) {
       toast(t('shareImage.webOnly'));
-      void shareText(hadith ? `${hadith.ar}\n\n${translation ?? ''}\n\n— ${hadith.ref}\n\nShared via Rafiq` : ayahShareText(a.text, translation, s.nameTranslit, surahNo, ayahNo));
+      void shareText(hadith ? `${hadith.ar}\n\n${translation ?? ''}\n\n— ${hadith.ref}\n\nShared via Rafeeq` : ayahShareText(a.text, translation, s.nameTranslit, surahNo, ayahNo));
       return;
     }
     setBusy(true);
     try {
       const px = FORMAT_PIXELS[format];
-      const uri = await captureRef(ref, { format: 'png', quality: 1, width: px.width, height: px.height, result: 'tmpfile', fileName: hadith ? `rafiq-hadith-${hadith.id}` : `rafiq-${surahNo}-${ayahNo}` });
+      const uri = await captureRef(ref, { format: 'png', quality: 1, width: px.width, height: px.height, result: 'tmpfile', fileName: hadith ? `rafeeq-hadith-${hadith.id}` : `rafeeq-${surahNo}-${ayahNo}` });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: t('shareImage.title') });
     } catch {
       toast(t('shareImage.failed'), 'alert-circle-outline');

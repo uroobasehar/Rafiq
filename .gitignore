@@ -18,3 +18,10 @@ npm-debug.*
 .DS_Store
 expo-env.d.ts
 /build/
+
+# Firebase client config: pass it to CI as the GOOGLE_SERVICES_JSON secret instead
+google-services.json
+GoogleService-Info.plist
+# Play upload key and its passwords
+upload-keystore*
+*.pepk

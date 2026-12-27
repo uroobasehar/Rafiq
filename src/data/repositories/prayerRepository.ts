@@ -1,12 +1,13 @@
 import { PRAYERS, type PrayerName } from '@/core/prayer';
-import type { DateKey } from '@/core/time';
+import { addDays, type DateKey } from '@/core/time';
 import { getAppDb } from '../db/database';
 
-export type PrayerStatus = 'jamaah' | 'ontime' | 'late' | 'qada' | 'missed';
+/** 'excused': a sister's period day — neither prayed nor missed. */
+export type PrayerStatus = 'jamaah' | 'ontime' | 'late' | 'qada' | 'missed' | 'excused';
 export const PRAYED_STATUSES: PrayerStatus[] = ['jamaah', 'ontime', 'late', 'qada'];
 export type DayLog = Partial<Record<PrayerName, PrayerStatus>>;
 
-export const isPrayed = (s?: PrayerStatus) => !!s && s !== 'missed';
+export const isPrayed = (s?: PrayerStatus) => !!s && s !== 'missed' && s !== 'excused';
 
 export async function getDayLog(date: DateKey): Promise<DayLog> {
   const db = await getAppDb();
@@ -59,12 +60,12 @@ export async function getPrayerTotals(): Promise<PrayerTotals> {
   const db = await getAppDb();
   const totals = await db.getFirstAsync<{ logged: number; prayed: number; jamaah: number }>(
     `SELECT COUNT(*) AS logged,
-            SUM(CASE WHEN status != 'missed' THEN 1 ELSE 0 END) AS prayed,
+            SUM(CASE WHEN status NOT IN ('missed','excused') THEN 1 ELSE 0 END) AS prayed,
             SUM(CASE WHEN status = 'jamaah' THEN 1 ELSE 0 END) AS jamaah
        FROM prayer_log`,
   );
   const full = await db.getAllAsync<{ date: DateKey }>(
-    `SELECT date FROM prayer_log WHERE status != 'missed' GROUP BY date HAVING COUNT(*) >= ${PRAYERS.length}`,
+    `SELECT date FROM prayer_log WHERE status NOT IN ('missed','excused') GROUP BY date HAVING COUNT(*) >= ${PRAYERS.length}`,
   );
   const fajr = await db.getAllAsync<{ date: DateKey }>(
     `SELECT date FROM prayer_log WHERE prayer = 'fajr' AND status IN ('jamaah','ontime')`,
@@ -81,9 +82,39 @@ export async function getPrayerTotals(): Promise<PrayerTotals> {
 export async function getPrayedCountsByDate(from: DateKey, to: DateKey): Promise<Record<DateKey, number>> {
   const db = await getAppDb();
   const rows = await db.getAllAsync<{ date: DateKey; n: number }>(
-    `SELECT date, COUNT(*) AS n FROM prayer_log WHERE status != 'missed' AND date BETWEEN ? AND ? GROUP BY date`,
+    `SELECT date, COUNT(*) AS n FROM prayer_log WHERE status NOT IN ('missed','excused') AND date BETWEEN ? AND ? GROUP BY date`,
     from,
     to,
   );
   return Object.fromEntries(rows.map((r) => [r.date, r.n]));
+}
+
+/** Dates with at least one excused prayer (a sister's period days). */
+export async function getExcusedDates(from?: DateKey, to?: DateKey): Promise<Set<DateKey>> {
+  const db = await getAppDb();
+  const rows = from && to
+    ? await db.getAllAsync<{ date: DateKey }>("SELECT DISTINCT date FROM prayer_log WHERE status = 'excused' AND date BETWEEN ? AND ?", from, to)
+    : await db.getAllAsync<{ date: DateKey }>("SELECT DISTINCT date FROM prayer_log WHERE status = 'excused'");
+  return new Set(rows.map((r) => r.date));
+}
+
+/**
+ * Keeps the log in step with the period dates: every prayer of a period day that has no status gets 'excused';
+ * 'excused' entries outside every period (looking back `days`) are removed. Prayers she did log are never changed.
+ */
+export async function syncExcusedPrayers(dates: DateKey[], today: DateKey, days = 120) {
+  const db = await getAppDb();
+  const from = addDays(today, -days);
+  const keep = new Set(dates);
+  const existing = await db.getAllAsync<{ date: DateKey; prayer: PrayerName }>("SELECT date, prayer FROM prayer_log WHERE status = 'excused' AND date >= ?", from);
+  const now = Date.now();
+  await db.withTransactionAsync(async () => {
+    for (const e of existing) if (!keep.has(e.date)) await db.runAsync("DELETE FROM prayer_log WHERE date = ? AND prayer = ? AND status = 'excused'", e.date, e.prayer);
+    for (const d of dates) {
+      if (d < from || d > today) continue;
+      for (const p of PRAYERS) {
+        await db.runAsync("INSERT OR IGNORE INTO prayer_log (date, prayer, status, updated_at) VALUES (?, ?, 'excused', ?)", d, p, now);
+      }
+    }
+  });
 }

@@ -7,9 +7,15 @@ export interface ScoreInput {
   prayers: number;
   goalsDone: number;
   goalsScheduled: number;
+  /** A sister's period day: prayers are left out of the score. */
+  excused?: boolean;
 }
 
 export function dayScore(d: ScoreInput): number | null {
+  if (d.excused) {
+    if (d.goalsDone <= 0) return null;
+    return d.goalsScheduled > 0 ? Math.min(d.goalsDone, d.goalsScheduled) / d.goalsScheduled : 1;
+  }
   if (d.prayers <= 0 && d.goalsDone <= 0) return null;
   const parts = [Math.min(5, d.prayers) / 5];
   if (d.goalsScheduled > 0) parts.push(Math.min(d.goalsDone, d.goalsScheduled) / d.goalsScheduled);

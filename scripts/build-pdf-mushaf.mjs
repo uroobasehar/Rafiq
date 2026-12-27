@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds the HTML for Rafiq's own PDF Mushaf: the 548 pages of the 16-line Indo-Pak (Taj Company) page and line
+ * Builds the HTML for Rafeeq's own PDF Mushaf: the 548 pages of the 16-line Indo-Pak (Taj Company) page and line
  * breaks, set in the KFGQPC Uthmanic Hafs font from the app's verified text, in the look of an Indo-Pak print: a
  * patterned border band with the para, page and surah in cartouches, a double-ruled text frame, ruled lines, and the
  * margin signs (ع ruku, الربع / النصف / الثلٰثة, juz, manzil, sajdah) in small boxes on the band.
@@ -109,10 +109,15 @@ for (let page = 1; page <= LAYOUT_PAGES[LAYOUT]; page++) {
     .map((l, i) => {
       if (l.type === 'surah') {
         const s = surahs[l.surah - 1];
-        const next = rows[i + 1];
-        const inline = s.id !== 1 && s.id !== 9 && next?.type !== 'bismillah';
-        return `<div class="row"><div class="sh"><span class="meta">${esc(`آياتها ${ar(s.ayahCount)}`)}</span><span class="nm">${esc(`سورة ${s.nameAr}`)}${inline ? `<em>${BISMILLAH}</em>` : ''}</span><span class="meta">${esc(`ركوعاتها ${ar(s.rukuCount)}`)}</span></div></div>`;
+        // Every surah gets the same heading card with the Bismillah inside; a Bismillah line printed under the
+        // heading joins it, and the card is centred in the space of both lines.
+        const joined = rows[i + 1]?.type === 'bismillah';
+        const centre = s.id !== 1 && s.id !== 9 ? `<span class="bc">${BISMILLAH}</span>` : `<span class="bc nm">${esc(`سورة ${s.nameAr}`)}</span>`;
+        const card = `<div class="sh"><span class="sb"><b>${esc(`سورة ${s.nameAr}`)}</b><small>${esc(`${ar(s.id)} · ${s.revelation === 'meccan' ? 'مكية' : 'مدنية'}`)}</small></span>${centre}<span class="sb"><small>${esc(`آياتها ${ar(s.ayahCount)}`)}</small><small>${esc(`ركوعاتها ${ar(s.rukuCount)}`)}</small></span></div>`;
+        return `<div class="row${joined ? ' dbl' : ''}">${card}</div>`;
       }
+      // Already inside the heading card above it.
+      if (l.type === 'bismillah' && rows[i - 1]?.type === 'surah') return '';
       if (l.type === 'bismillah') return `<div class="row"><div class="ln c bism">${BISMILLAH}</div></div>`;
       const toks = lineTokens(l, versesFor(l.firstWord, l.lastWord));
       for (const tk of toks) {
@@ -139,7 +144,7 @@ for (let w = 1; w <= TOTAL_WORDS; w++) if (!seen[w]) throw new Error(`word ${w} 
 
 const font = (f) => pathToFileURL(path.join(root, f)).href;
 const html = `<!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Rafiq Mushaf — 16 lines</title>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Rafeeq Mushaf — 16 lines</title>
 <style>
 @font-face { font-family: Hafs; src: url('${font('assets/fonts/UthmanicHafs.otf')}'); }
 @font-face { font-family: Naskh; src: url('${font('assets/fonts/NotoNaskhArabic.ttf')}'); }
@@ -181,11 +186,14 @@ html, body { background: var(--paper); }
 .ln span { display: inline-block; }
 .ln .n { color: var(--ink); }
 .bism { color: var(--ink); }
-.sh { flex: 1; height: 84%; display: flex; justify-content: space-between; align-items: center; border: 0.35mm solid var(--rule); outline: 0.15mm solid var(--rule); outline-offset: 0.35mm; border-radius: 0.6mm; padding: 0 2mm;
+.row.dbl { height: calc(158.4mm / 8); }
+.sh { flex: 1; height: calc(158.4mm / 16 * 0.86); display: flex; justify-content: space-between; align-items: center; gap: 1.4mm; border: 0.35mm solid var(--rule); outline: 0.15mm solid var(--rule); outline-offset: 0.35mm; border-radius: 0.6mm; padding: 0.8mm 1.2mm;
   background: var(--band) url("${TILE_PLAIN}") repeat; background-size: 2mm 2mm; }
-.sh .nm { font-family: Naskh; font-weight: 700; font-size: 10.5pt; color: var(--ink); display: flex; align-items: center; gap: 2mm; background: var(--paper); border: 0.25mm solid var(--rule); border-radius: 3mm; padding: 0 3mm; line-height: 5.6mm; }
-.sh .nm em { font-family: Hafs; font-style: normal; font-weight: 400; font-size: 9.5pt; color: #3d3b30; }
-.sh .meta { font-family: Naskh; font-size: 6.2pt; color: var(--ink); background: var(--paper); border: 0.2mm solid var(--rule); border-radius: 2mm; padding: 0 1.4mm; line-height: 3.6mm; }
+.sh .sb { flex: 0 0 18mm; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--paper); border: 0.22mm solid var(--rule); border-radius: 0.8mm; font-family: Naskh; color: var(--ink); line-height: 1.15; }
+.sh .sb b { font-size: 7.4pt; font-weight: 700; }
+.sh .sb small { font-size: 5.6pt; }
+.sh .bc { flex: 1; height: 100%; display: flex; justify-content: center; align-items: center; background: var(--paper); border: 0.25mm solid var(--rule); border-radius: 4mm; font-family: Hafs; font-size: 13pt; color: var(--ink); white-space: nowrap; }
+.sh .bc.nm { font-family: Naskh; font-weight: 700; font-size: 11pt; }
 .mk { font-family: Naskh; color: var(--ink); text-align: center; line-height: 1; display: flex; flex-direction: column; align-items: center; background: var(--paper); border: 0.22mm solid var(--rule); border-radius: 1.2mm; padding: 0.45mm 0.2mm; width: 5mm; }
 .mk.ruku b { font-weight: 500; font-size: 5.4pt; }
 .mk.ruku i { font-style: normal; font-weight: 700; font-size: 8.6pt; line-height: 1.05; }

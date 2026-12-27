@@ -2,11 +2,12 @@ import * as Clipboard from 'expo-clipboard';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, View, type ListViewToken } from 'react-native';
+import { FlatList, Text as RNText, View, type ListViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioBar } from '@/components/AudioBar';
 import { ReaderPrefs } from '@/components/ReaderPrefs';
-import { ayahShareText, BISMILLAH, markerLabel, QuranText, shareText, StarNumber, SurahBanner, TranslationText } from '@/components/islamic';
+import { ayahShareText, BISMILLAH, markerLabel, QuranText, shareText, StarNumber, TranslationText } from '@/components/islamic';
+import { SurahTitleCard } from '@/components/MushafFrame';
 import { Header } from '@/components/Screen';
 import { LangToggle } from '@/components/ScriptureCard';
 import { useTajweed } from '@/components/Tajweed';
@@ -18,9 +19,9 @@ import { getAyahsBySurah, getBookmarkedAyahs, getSurah, pageIn, toggleBookmark, 
 import { useT } from '@/i18n';
 import { isSurahDownloaded, playSurah, queueDownloads, useAudio, useDownloadQueue } from '@/services/quranAudio';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
-import { ayahEndMarker } from '@/theme/fonts';
+import { adaptQuranText, ayahEndMarker } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { fonts, spacing } from '@/theme/tokens';
 import { recordPageRead, recordSurahRead } from '@/viewmodels/actions';
 import { useAsync } from '@/viewmodels/common';
 
@@ -129,12 +130,24 @@ export default function SurahReader() {
     () =>
       surah.data ? (
         <View style={{ gap: spacing.md, paddingBottom: spacing.md }}>
-          <SurahBanner nameAr={surah.data.nameAr} subtitle={`${t(`quran.${surah.data.revelation}`)} · ${t('quran.ayahCount', { count: surah.data.ayahCount })}`} />
-          {surahNo !== 1 && surahNo !== 9 ? (
-            <QuranText center size={settings.arabicSize - 2} color={colors.primary}>
-              {BISMILLAH}
-            </QuranText>
-          ) : null}
+          <SurahTitleCard
+            id={`reader-${surahNo}`}
+            surah={surahNo}
+            nameAr={surah.data.nameAr}
+            ayahCount={surah.data.ayahCount}
+            rukuCount={surah.data.rukuCount}
+            revelation={surah.data.revelation}
+            height={62}
+            centre={
+              surahNo !== 1 && surahNo !== 9
+                ? (size, lh) => (
+                    <RNText numberOfLines={1} style={{ fontFamily: settings.quranFont === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center' }}>
+                      {adaptQuranText(BISMILLAH, settings.quranFont)}
+                    </RNText>
+                  )
+                : null
+            }
+          />
           <Row gap={8} wrap justify="center">
             <Chip icon="play-circle-outline" label={t('audio.playSurah')} onPress={() => void playSurah(surahNo, 1)} />
             <Chip
@@ -159,7 +172,7 @@ export default function SurahReader() {
           </Row>
         </View>
       ) : null,
-    [surah.data, surahNo, settings.arabicSize, settings.reciter, settings.mushafLayout, ayahs.data, colors.primary, t, downloading, audio.downloading],
+    [surah.data, surahNo, settings.reciter, settings.mushafLayout, settings.quranFont, ayahs.data, colors.onSurface, t, downloading, audio.downloading],
   );
 
   const renderItem = ({ item }: { item: Ayah }) => {

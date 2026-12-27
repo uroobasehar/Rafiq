@@ -14,7 +14,7 @@ import { addDays, weekdayOfKey, type DateKey } from '@/core/time';
 import { useSettings } from '@/stores/settingsStore';
 import { getAppDb } from '../db/database';
 import { getAdhkarCategoriesByDate, getCharityByDate, getDhikrByDate, getFasts } from './activityRepository';
-import { getPrayedCountsByDate } from './prayerRepository';
+import { getExcusedDates, getPrayedCountsByDate } from './prayerRepository';
 import { getKhatmsByDate, getPageListsByDate, getPagesByDate, getSurahPages, getSurahReadsByDate } from './quranRepository';
 
 export type GoalKind =
@@ -309,6 +309,8 @@ interface Sources {
   khatms: Record<DateKey, number>;
   surahPages: Map<number, number[]>;
   layout: LayoutId;
+  /** A sister's period days: prayer goals are not due. */
+  excused: Set<DateKey>;
 }
 
 function currentLayout(): LayoutId {
@@ -319,7 +321,8 @@ async function loadSources(from: DateKey, to: DateKey, goals: Goal[]): Promise<S
   const layout = currentLayout();
   const tz = useSettings.getState().location?.timeZone;
   const planSurahs = [...new Set(goals.filter((x) => x.kind === 'surahPlan' && x.meta.surah).map((x) => x.meta.surah as number))];
-  const [salah, quran, pageLists, dhikr, adhkar, charity, fasts, surahs, khatms, ...pageArrays] = await Promise.all([
+  const [excused, salah, quran, pageLists, dhikr, adhkar, charity, fasts, surahs, khatms, ...pageArrays] = await Promise.all([
+    getExcusedDates(from, to),
     getPrayedCountsByDate(from, to),
     getPagesByDate(from, to),
     getPageListsByDate(from, to, layout),
@@ -335,7 +338,7 @@ async function loadSources(from: DateKey, to: DateKey, goals: Goal[]): Promise<S
   for (const [d, f] of Object.entries(fasts)) if (f.status === 'fasted') fasting[d] = 1;
   const surahPages = new Map<number, number[]>();
   planSurahs.forEach((s, i) => surahPages.set(s, pageArrays[i]));
-  return { salah, quran, pageLists, dhikr, adhkar, charity, fasting, surahs, khatms, surahPages, layout };
+  return { salah, quran, pageLists, dhikr, adhkar, charity, fasting, surahs, khatms, surahPages, layout, excused };
 }
 
 async function loadManual(from: DateKey, to: DateKey): Promise<Record<string, Record<DateKey, number>>> {
@@ -389,7 +392,8 @@ function sumRange(rec: Record<DateKey, number> | undefined, from: DateKey, to: D
 function progressFor(goal: Goal, date: DateKey, src: Sources, manual: Record<string, Record<DateKey, number>>): GoalProgress {
   const m = manual[goal.id] ?? {};
   const manualToday = m[date] ?? 0;
-  const base = { goal, manualToday, scheduled: isScheduled(goal, date), slot: goalSlot(goal) };
+  const prayerGoal = goal.kind === 'salah' || goal.kind === 'nafl';
+  const base = { goal, manualToday, scheduled: isScheduled(goal, date) && !(prayerGoal && src.excused.has(date)), slot: goalSlot(goal) };
 
   if (goal.kind === 'khatm' && goal.meta.start && goal.meta.end) {
     const layout = goal.meta.layout === 16 ? 16 : 15;

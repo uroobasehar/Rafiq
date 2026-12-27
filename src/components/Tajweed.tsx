@@ -1,6 +1,6 @@
 import { Fragment, useMemo } from 'react';
 import { Text as RNText, View } from 'react-native';
-import { tajweedColor, tajweedPieces, tajweedScheme, TAJWEED_SCHEMES, type TajweedRun, type TajweedScheme, type TajweedSchemeId } from '@/core/tajweed';
+import { bridgeJoins, tajweedColor, tajweedPieces, tajweedScheme, TAJWEED_SCHEMES, type TajweedRun, type TajweedScheme, type TajweedSchemeId } from '@/core/tajweed';
 import { getTajweedRuns } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
 import { useSettings } from '@/stores/settingsStore';
@@ -46,7 +46,7 @@ export function TajweedPieces({
   const a = adapt ?? ((s: string) => s);
   const runs = tajweed?.runs.get(ayahId);
   if (!tajweed || !runs || offset < 0) return <>{a(text)}</>;
-  const pieces = tajweedPieces(text, offset, runs);
+  const pieces = bridgeJoins(tajweedPieces(text, offset, runs));
   return (
     <>
       {pieces.map((p, i) =>

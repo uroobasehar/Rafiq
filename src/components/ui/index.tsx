@@ -22,7 +22,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing, type Palette } from '@/theme/tokens';
 import { Text } from './Text';
 
-export { Text } from './Text';
+export { SIZES as TEXT_SIZES, Text } from './Text';
 export type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 const DIRECTIONAL = new Set<string>(['chevron-left', 'chevron-right', 'arrow-left', 'arrow-right', 'chevron-double-left', 'chevron-double-right', 'arrow-top-right', 'page-next-outline', 'page-previous-outline']);
@@ -179,7 +179,7 @@ export function Button({
       ]}
     >
       {loading ? <ActivityIndicator color={c.fg} size="small" /> : icon ? <Icon name={icon} size={size === 'sm' ? 18 : 20} color={c.fg} /> : null}
-      <Text variant={size === 'sm' ? 'label' : 'subtitle'} weight="semibold" color={c.fg} numberOfLines={1} align="center">
+      <Text variant={size === 'sm' ? 'label' : 'subtitle'} weight="semibold" color={c.fg} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} align="center" style={{ flexShrink: 1 }}>
         {label}
       </Text>
     </Pressable>
@@ -363,11 +363,11 @@ export function ListItem({
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="subtitle" weight="semibold" numberOfLines={2}>
+        <Text variant="subtitle" weight="semibold" numberOfLines={3}>
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="bodySmall" color="onSurfaceVariant" numberOfLines={3}>
+          <Text variant="bodySmall" color="onSurfaceVariant" numberOfLines={4}>
             {subtitle}
           </Text>
         ) : null}
@@ -438,14 +438,14 @@ export function Stepper({ value, onChange, min, max, step = 1, format, label }: 
 export function SectionHeader({ title, action, onAction, icon }: { title: string; action?: string; onAction?: () => void; icon?: IconName }) {
   return (
     <Row justify="space-between" style={{ paddingHorizontal: 4, marginTop: spacing.lg, marginBottom: spacing.sm }}>
-      <Row gap={8}>
+      <Row gap={8} style={{ flex: 1, flexShrink: 1 }}>
         {icon ? <Icon name={icon} size={18} color="secondary" /> : null}
-        <Text variant="title" weight="bold">
+        <Text variant="title" weight="bold" style={{ flexShrink: 1 }}>
           {title}
         </Text>
       </Row>
       {action ? (
-        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={10}>
+        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={10} style={{ flexShrink: 0, marginStart: 12 }}>
           <Text variant="label" color="primary">
             {action}
           </Text>

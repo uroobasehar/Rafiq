@@ -118,7 +118,7 @@ function updateLockScreen() {
   if (!player || !a) return;
   const reciter = getReciter(useSettings.getState().reciter);
   try {
-    player.setActiveForLockScreen(true, { title: `${s.surahName} · ${a.surah}:${a.ayah}`, artist: reciter.name, albumTitle: 'Rafiq — Quran' });
+    player.setActiveForLockScreen(true, { title: `${s.surahName} · ${a.surah}:${a.ayah}`, artist: reciter.name, albumTitle: 'Rafeeq — Quran' });
   } catch {
     // lock-screen controls are optional
   }

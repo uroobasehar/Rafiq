@@ -48,7 +48,8 @@ describe('colour schemes', () => {
     for (const h of [p.heroStart, p.heroMid, p.heroEnd]) expect(contrast('#FFFFFF', h)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('falls back to emerald for an unknown scheme', () => {
-    expect(getPalette('nope' as never, false).primary).toBe(light.primary);
+  it('falls back to the default (royal) scheme for an unknown one', () => {
+    expect(getPalette('nope' as never, false).primary).toBe(getPalette('royal', false).primary);
+    expect(getPalette('emerald', false).primary).toBe(light.primary);
   });
 });

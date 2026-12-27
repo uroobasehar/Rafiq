@@ -114,3 +114,107 @@ export function MushafFrame({
     </View>
   );
 }
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const ar = (n: number) => String(n).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+
+/**
+ * A surah heading as printed in Indo-Pak copies, the same for every surah: a patterned band holding the surah's name
+ * and number with Makki/Madani on the right, the Bismillah in a central cartouche (the name, for al-Fatihah and
+ * at-Tawbah) and the counts of verses and rukus on the left.
+ */
+export function SurahTitleCard({
+  id,
+  surah,
+  nameAr,
+  ayahCount,
+  rukuCount,
+  revelation,
+  height,
+  centre,
+}: {
+  id: string;
+  surah: number;
+  nameAr: string;
+  ayahCount: number;
+  rukuCount: number;
+  revelation: 'meccan' | 'medinan';
+  height: number;
+  /** The Bismillah, drawn by the caller in the Mushaf's own font; null for al-Fatihah and at-Tawbah. */
+  centre: ((size: number, lineHeight: number) => React.ReactNode) | null;
+}) {
+  const { colors, dark } = useTheme();
+  const c = frameColors(dark, colors.gold);
+  const [w, setW] = useState(0);
+  const h = Math.round(height);
+  const inner = h - 8;
+  const t1 = Math.max(9, Math.min(15, Math.round(inner * 0.34)));
+  const t2 = Math.max(8, Math.min(12, Math.round(inner * 0.27)));
+  const pid = `title-${id}`;
+  const box = {
+    height: inner,
+    minWidth: Math.max(54, w * 0.19),
+    paddingHorizontal: 5,
+    borderRadius: 5,
+    borderWidth: 0.8,
+    borderColor: c.line,
+    backgroundColor: c.paper,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  };
+  const tier = (size: number, bold: boolean) => ({
+    fontFamily: bold ? fonts.arabic.bold : fonts.arabic.medium,
+    fontSize: size,
+    lineHeight: Math.round(size * 1.35),
+    color: colors.onSurface,
+    textAlign: 'center' as const,
+  });
+  return (
+    <View style={{ height: h, justifyContent: 'center' }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} accessibilityRole="header" accessibilityLabel={`سورة ${nameAr}`}>
+      {w > 0 ? (
+        <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+          <Defs>
+            <Pattern id={pid} x={0} y={0} width={10} height={10} patternUnits="userSpaceOnUse">
+              <Rect x={0} y={0} width={10} height={10} fill={c.band} />
+              <Path d="M5 0.5 L9.5 5 L5 9.5 L0.5 5 Z" fill="none" stroke={c.motif} strokeOpacity={0.55} strokeWidth={0.6} />
+              <Circle cx={5} cy={5} r={1} fill={c.motif} fillOpacity={0.6} />
+            </Pattern>
+          </Defs>
+          <Rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={3} fill={`url(#${pid})`} stroke={c.line} strokeWidth={1.3} />
+          <Rect x={2.8} y={2.8} width={w - 5.6} height={h - 5.6} rx={2} fill="none" stroke={c.line} strokeOpacity={0.6} strokeWidth={0.5} />
+        </Svg>
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', height: h, paddingHorizontal: 4, gap: 5 }}>
+        <View style={box}>
+          <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t1, true)}>{`سورة ${nameAr}`}</RNText>
+          <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`${ar(surah)} · ${revelation === 'meccan' ? 'مكية' : 'مدنية'}`}</RNText>
+        </View>
+        <View
+          style={{
+            flex: 1,
+            height: inner,
+            borderRadius: inner / 2,
+            borderWidth: 1,
+            borderColor: c.line,
+            backgroundColor: c.paper,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 8,
+            overflow: 'hidden',
+          }}
+        >
+          {centre ? (
+            // The Bismillah is about 7 em wide: keep it on one line inside the cartouche.
+            centre(Math.max(10, Math.min(Math.round(inner * 0.5), Math.floor(Math.max(60, w - 2 * Math.max(54, w * 0.19) - 40) / 7.2))), inner)
+          ) : (
+            <RNText numberOfLines={1} adjustsFontSizeToFit style={tier(Math.round(inner * 0.46), true)}>{`سورة ${nameAr}`}</RNText>
+          )}
+        </View>
+        <View style={box}>
+          <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`آياتها ${ar(ayahCount)}`}</RNText>
+          <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`ركوعاتها ${ar(rukuCount)}`}</RNText>
+        </View>
+      </View>
+    </View>
+  );
+}

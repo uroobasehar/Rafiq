@@ -14,6 +14,7 @@ import { intlLocale, useT } from '@/i18n';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
+import { activePeriod, normalise } from '@/core/cycle';
 import { addGoalProgress } from '@/viewmodels/actions';
 import { useDashboard } from '@/viewmodels/useDashboard';
 
@@ -82,7 +83,7 @@ function QuickGoal({ p, today }: { p: GoalProgress; today: string }) {
 export default function HomeScreen() {
   const vm = useDashboard();
   const { t, lang } = useT();
-  const { colors } = useTheme();
+  const { colors, isRTL } = useTheme();
   const homeTr = useSettings((s) => s.homeTranslation);
   const setSettings = useSettings((s) => s.set);
   const setHomeTr = (v: 'en' | 'ur') => setSettings({ homeTranslation: v });
@@ -91,6 +92,10 @@ export default function HomeScreen() {
   const hadithTr: 'en' | 'ur' = homeTr === 'auto' ? (lang === 'ur' ? 'ur' : 'en') : homeTr;
   const [showAllGoals, setShowAllGoals] = useState(false);
   const lastRead = useSettings((s) => s.lastRead);
+  const profileName = useSettings((s) => s.profile.name);
+  const periods = useSettings((s) => s.cycle.periods);
+  const sister = useSettings((s) => s.profile.gender === 'female');
+  const restDay = sister && !!activePeriod(normalise(periods), vm.todayKey);
   const nextLabel = vm.next.name === 'dhuhr' && vm.today.isFriday ? t('prayers.jumuah') : t(`prayers.${vm.next.name}`);
   const c = clockParts(vm.remainingMs);
   const greeting = vm.now < vm.today.dhuhr ? t('home.greetingMorning') : vm.now < vm.today.maghrib ? t('home.greetingDay') : t('home.greetingEvening');
@@ -99,7 +104,7 @@ export default function HomeScreen() {
     <Screen
       tab
       title={t('home.salam')}
-      subtitle={greeting}
+      subtitle={profileName ? `${profileName} · ${greeting}` : greeting}
       actions={
         <>
           <IconButton icon="map-marker-outline" label={t('settings.location')} onPress={() => router.push('/settings/location')} />
@@ -191,24 +196,47 @@ export default function HomeScreen() {
         </Row>
       </Card>
 
-      {/* ── Ramadan */}
-      {vm.ramadan.inRamadan || vm.ramadan.daysUntil <= 60 ? (
-        <Card variant="tonal" onPress={() => router.push('/ramadan')}>
-          <Row gap={14}>
-            <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="moon-waxing-crescent" size={26} color={colors.onPrimary} />
+      {/* ── Continue reading */}
+      {lastRead ? (
+        <Pressable
+          onPress={() => router.push({ pathname: '/mushaf', params: { page: String(lastRead.page) } })}
+          accessibilityRole="button"
+          accessibilityLabel={t('quran.continue')}
+          style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: spacing.md, borderRadius: radius.xl, backgroundColor: colors.primaryContainer }}>
+            <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="book-open-page-variant" size={24} color={colors.onPrimary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="subtitle" color="onPrimaryContainer">
-                {vm.ramadan.inRamadan ? t('ramadan.dayOf', { day: vm.ramadan.day, total: vm.ramadan.length }) : t('ramadan.countdown', { count: vm.ramadan.daysUntil })}
+                {t('quran.continue')}
               </Text>
-              <Text variant="bodySmall" color="onPrimaryContainer">
-                {vm.ramadan.inRamadan
-                  ? t('ramadan.todayTimes', { sehri: vm.formatTime(vm.today.fajr), iftar: vm.formatTime(vm.today.maghrib) })
-                  : t('ramadan.expected', { date: formatGregorian(keyToUtcNoon(vm.ramadan.startKey), { locale: intlLocale(lang), style: 'medium', timeZone: 'UTC' }) })}
+              <Text variant="bodySmall" color="onPrimaryContainer" style={{ opacity: 0.8 }}>
+                {t('quran.lastReadAt', { surah: lastRead.surah, ayah: lastRead.ayah, page: lastRead.page })}
               </Text>
             </View>
-            <Icon name="chevron-right" color="onPrimaryContainer" />
+            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={isRTL ? 'chevron-left' : 'chevron-right'} size={20} color={colors.primary} />
+            </View>
+          </View>
+        </Pressable>
+      ) : null}
+
+      {/* ── Sisters: rest days */}
+      {restDay ? (
+        <Card variant="filled" onPress={() => router.push('/cycle')} style={{ backgroundColor: colors.tertiaryContainer }}>
+          <Row gap={12}>
+            <Icon name="flower-tulip-outline" size={24} color="onTertiaryContainer" />
+            <View style={{ flex: 1 }}>
+              <Text variant="subtitle" color="onTertiaryContainer">
+                {t('cycle.homeTitle')}
+              </Text>
+              <Text variant="caption" color="onTertiaryContainer">
+                {t('cycle.homeHint')}
+              </Text>
+            </View>
+            <Icon name={isRTL ? 'chevron-left' : 'chevron-right'} color="onTertiaryContainer" />
           </Row>
         </Card>
       ) : null}
@@ -251,13 +279,29 @@ export default function HomeScreen() {
         onLang={setHomeTr}
         actions={[
           { icon: 'image-outline', label: t('shareImage.title'), onPress: () => router.push({ pathname: '/share-ayah', params: { hadith: vm.dailyHadith.id } }) },
-          { icon: 'share-variant-outline', label: t('common.share'), onPress: () => void shareText(`${vm.dailyHadith.ar}\n\n${hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}\n\n— ${vm.dailyHadith.ref}\n\nShared via Rafiq`) },
+          { icon: 'share-variant-outline', label: t('common.share'), onPress: () => void shareText(`${vm.dailyHadith.ar}\n\n${hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}\n\n— ${vm.dailyHadith.ref}\n\nShared via Rafeeq`) },
         ]}
         arabic={vm.dailyHadith.ar}
         arabicSize={20}
         translation={hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}
         footer={t('hadith.narratedBy', { name: hadithTr === 'ur' ? vm.dailyHadith.narrator.ur : vm.dailyHadith.narrator.en })}
       />
+
+      {/* ── Daily reminder */}
+      <View style={{ flexDirection: 'row', borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.secondaryContainer }}>
+        <View style={{ width: 5, backgroundColor: colors.gold }} />
+        <View style={{ flex: 1, padding: spacing.lg, gap: 6 }}>
+          <Row gap={8}>
+            <Icon name="format-quote-open" size={20} color={colors.gold} />
+            <Text variant="label" color="onSecondaryContainer" style={{ opacity: 0.85 }}>
+              {t('home.reminder')}
+            </Text>
+          </Row>
+          <Text variant="body" color="onSecondaryContainer">
+            {vm.reminder[lang]}
+          </Text>
+        </View>
+      </View>
 
       {/* ── Daily progress */}
       <SectionHeader title={t('home.todayProgress')} action={t('home.openProgress')} onAction={() => router.push('/progress')} />
@@ -297,31 +341,27 @@ export default function HomeScreen() {
         ) : null}
       </Card>
 
-      {/* ── Continue reading */}
-      {lastRead ? (
-        <Card variant="filled" onPress={() => router.push({ pathname: '/mushaf', params: { page: String(lastRead.page) } })}>
-          <Row gap={12}>
-            <Icon name="book-open-page-variant" size={26} color="secondary" />
+      {/* ── Ramadan */}
+      {vm.ramadan.inRamadan || vm.ramadan.daysUntil <= 60 ? (
+        <Card variant="tonal" onPress={() => router.push('/ramadan')}>
+          <Row gap={14}>
+            <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="moon-waxing-crescent" size={26} color={colors.onPrimary} />
+            </View>
             <View style={{ flex: 1 }}>
-              <Text variant="subtitle">{t('quran.continue')}</Text>
-              <Text variant="bodySmall" color="onSurfaceVariant">
-                {t('quran.lastReadAt', { surah: lastRead.surah, ayah: lastRead.ayah, page: lastRead.page })}
+              <Text variant="subtitle" color="onPrimaryContainer">
+                {vm.ramadan.inRamadan ? t('ramadan.dayOf', { day: vm.ramadan.day, total: vm.ramadan.length }) : t('ramadan.countdown', { count: vm.ramadan.daysUntil })}
+              </Text>
+              <Text variant="bodySmall" color="onPrimaryContainer">
+                {vm.ramadan.inRamadan
+                  ? t('ramadan.todayTimes', { sehri: vm.formatTime(vm.today.fajr), iftar: vm.formatTime(vm.today.maghrib) })
+                  : t('ramadan.expected', { date: formatGregorian(keyToUtcNoon(vm.ramadan.startKey), { locale: intlLocale(lang), style: 'medium', timeZone: 'UTC' }) })}
               </Text>
             </View>
-            <Icon name="chevron-right" />
+            <Icon name="chevron-right" color="onPrimaryContainer" />
           </Row>
         </Card>
       ) : null}
-
-      {/* ── Reminder & events */}
-      <Card variant="gold">
-        <Row gap={12} align="flex-start">
-          <Icon name="lightbulb-on-outline" color="onSecondaryContainer" />
-          <Text variant="body" color="onSecondaryContainer" style={{ flex: 1 }}>
-            {vm.reminder[lang]}
-          </Text>
-        </Row>
-      </Card>
 
       <SectionHeader title={t('home.upcoming')} action={t('features.calendar')} onAction={() => router.push('/calendar')} />
       <Card padding={0}>

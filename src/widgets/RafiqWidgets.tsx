@@ -5,8 +5,8 @@ import type { WidgetModel } from './widgetData';
 type Hex = `#${string}`;
 
 const PALETTE = {
-  light: { bgFrom: '#0E7A62' as Hex, bgTo: '#063A2F' as Hex, text: '#FFFFFF' as Hex, muted: '#CFE9DF' as Hex, gold: '#F3D27A' as Hex, chip: '#FFFFFF22' as Hex, chipActive: '#F3D27A' as Hex, chipActiveText: '#2C1D00' as Hex },
-  dark: { bgFrom: '#0C5A48' as Hex, bgTo: '#03201A' as Hex, text: '#FFFFFF' as Hex, muted: '#A9CFC2' as Hex, gold: '#F0C46A' as Hex, chip: '#FFFFFF1A' as Hex, chipActive: '#F0C46A' as Hex, chipActiveText: '#2C1D00' as Hex },
+  light: { bgFrom: '#6B45A6' as Hex, bgTo: '#24123F' as Hex, text: '#FFFFFF' as Hex, muted: '#E2D6F3' as Hex, gold: '#F3D27A' as Hex, chip: '#FFFFFF22' as Hex, chipActive: '#F3D27A' as Hex, chipActiveText: '#2C1D00' as Hex },
+  dark: { bgFrom: '#4C2E82' as Hex, bgTo: '#1A0F33' as Hex, text: '#FFFFFF' as Hex, muted: '#CBBDE0' as Hex, gold: '#F0C46A' as Hex, chip: '#FFFFFF1A' as Hex, chipActive: '#F0C46A' as Hex, chipActiveText: '#2C1D00' as Hex },
 };
 
 /** Palette for a widget, using the hero gradient of the user's colour scheme when the app has shared it. */
@@ -18,7 +18,7 @@ function pal(m: WidgetModel) {
 
 const fontFor = (lang: string, bold = false) => (lang === 'en' ? (bold ? 'PlusJakartaSansBold' : 'PlusJakartaSans') : 'NotoNaskhArabic');
 
-function Shell({ m, children, uri = 'rafiq://' }: { m: WidgetModel; children: React.ReactNode; uri?: string }) {
+function Shell({ m, children, uri = 'rafeeq://' }: { m: WidgetModel; children: React.ReactNode; uri?: string }) {
   const c = pal(m);
   return (
     <FlexWidget
@@ -55,7 +55,7 @@ export function PrayerTimesWidget({ m }: { m: WidgetModel }) {
   const c = pal(m);
   const items = m.rtl ? [...m.prayers].reverse() : m.prayers;
   return (
-    <Shell m={m} uri="rafiq://prayer">
+    <Shell m={m} uri="rafeeq://prayer">
       <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', width: 'match_parent' }}>
         <FlexWidget style={{ flexDirection: 'column' }}>
           <TextWidget text={m.city} maxLines={1} style={{ fontSize: 14, color: c.text, fontFamily: fontFor(m.lang, true) }} />
@@ -94,7 +94,7 @@ export function NextPrayerWidget({ m }: { m: WidgetModel }) {
   if (!m.ready || !m.next) return <NotReady m={m} />;
   const c = pal(m);
   return (
-    <Shell m={m} uri="rafiq://prayer">
+    <Shell m={m} uri="rafeeq://prayer">
       <FlexWidget style={{ flex: 1, flexDirection: 'column', justifyContent: 'space-between', width: 'match_parent' }}>
         <TextWidget text={m.labels.next} style={{ fontSize: 12, color: c.muted, fontFamily: fontFor(m.lang) }} />
         <FlexWidget style={{ flexDirection: 'column' }}>
@@ -113,7 +113,7 @@ export function DailyAyahWidget({ m }: { m: WidgetModel }) {
   const a = m.snapshot?.ayah;
   if (!a) return <NotReady m={m} />;
   return (
-    <Shell m={m} uri={`rafiq://quran/${a.surah}?ayah=${a.ayah}`}>
+    <Shell m={m} uri={`rafeeq://quran/${a.surah}?ayah=${a.ayah}`}>
       <TextWidget text={`${a.surahName} · ${a.surah}:${a.ayah}`} maxLines={1} style={{ fontSize: 12, color: c.gold, fontFamily: fontFor(m.lang, true) }} />
       <TextWidget text={a.ar} maxLines={3} truncate="END" style={{ fontSize: 19, color: c.text, fontFamily: 'NotoNaskhArabic', textAlign: 'right', marginTop: 6 }} />
       {a.tr ? (
@@ -128,7 +128,7 @@ export function HourlyAyahWidget({ m }: { m: WidgetModel }) {
   const a = m.hourAyah ?? m.snapshot?.ayah;
   if (!a) return <NotReady m={m} />;
   return (
-    <Shell m={m} uri={`rafiq://quran/${a.surah}?ayah=${a.ayah}`}>
+    <Shell m={m} uri={`rafeeq://quran/${a.surah}?ayah=${a.ayah}`}>
       <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', width: 'match_parent' }}>
         <TextWidget text={m.labels.hourly} maxLines={1} style={{ fontSize: 11, color: c.muted, fontFamily: fontFor(m.lang) }} />
         <TextWidget text={`${a.surahName} ${a.surah}:${a.ayah}`} maxLines={1} style={{ fontSize: 12, color: c.gold, fontFamily: fontFor(m.lang, true) }} />
@@ -145,7 +145,7 @@ export function DailyGoalsWidget({ m }: { m: WidgetModel }) {
   const c = pal(m);
   const goals = (m.snapshot?.goals ?? []).slice(0, 4);
   return (
-    <Shell m={m} uri="rafiq://progress">
+    <Shell m={m} uri="rafeeq://progress">
       <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', width: 'match_parent' }}>
         <TextWidget text={m.labels.goals} style={{ fontSize: 15, color: c.text, fontFamily: fontFor(m.lang, true) }} />
         <TextWidget text={`${m.labels.prayers} ${m.snapshot?.prayersDone ?? 0}/5`} style={{ fontSize: 12, color: c.gold, fontFamily: fontFor(m.lang) }} />

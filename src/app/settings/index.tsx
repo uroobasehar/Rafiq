@@ -127,6 +127,8 @@ export default function SettingsScreen() {
 
       <SectionHeader title={t('settings.data')} />
       <Card padding={0}>
+        <ListItem icon="account-circle-outline" title={t('account.title')} subtitle={t('account.subtitle')} chevron onPress={() => router.push('/account')} />
+        <ListItem icon="shield-lock-outline" title={t('about.privacyTitle')} chevron onPress={() => router.push('/privacy')} />
         <ListItem icon="information-outline" title={t('about.title')} subtitle={t('about.privacyShort')} chevron onPress={() => router.push('/about')} />
         <ListItem
           icon="delete-sweep-outline"
@@ -151,7 +153,7 @@ export default function SettingsScreen() {
         />
       </Card>
       <Text variant="caption" color="onSurfaceVariant" align="center" style={{ marginTop: spacing.md }}>
-        {`Rafiq ${Application.nativeApplicationVersion ?? '1.0.0'} (${Application.nativeBuildVersion ?? '1'})`}
+        {`Rafeeq ${Application.nativeApplicationVersion ?? '1.0.0'} (${Application.nativeBuildVersion ?? '1'})`}
       </Text>
 
       <Sheet visible={langSheet} onClose={() => setLangSheet(false)} title={t('settings.language')}>

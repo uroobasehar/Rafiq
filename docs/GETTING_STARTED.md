@@ -1,6 +1,6 @@
-# Rafiq — step-by-step guide: run, build and install
+# Rafeeq — step-by-step guide: run, build and install
 
-This guide takes you from a fresh Windows PC to Rafiq running on your Android phone. macOS differences are noted where they matter. You don't need prior React Native experience. Copy the commands exactly.
+This guide takes you from a fresh Windows PC to Rafeeq running on your Android phone. macOS differences are noted where they matter. You don't need prior React Native experience. Copy the commands exactly.
 
 **There are three ways to get the app. Pick the one you need:**
 
@@ -37,7 +37,7 @@ git config --global user.email "you@example.com"
 winget install --id OpenJS.NodeJS.LTS -e
 ```
 
-Or download the **LTS** installer from <https://nodejs.org>. Rafiq needs **Node 22** (22.18 or newer is best). Check it:
+Or download the **LTS** installer from <https://nodejs.org>. Rafeeq needs **Node 22** (22.18 or newer is best). Check it:
 
 ```powershell
 node -v     # should print v22.x.x
@@ -127,12 +127,12 @@ Use a **short folder path** such as `C:\dev`. Long paths can make the Android bu
 ```powershell
 mkdir C:\dev
 cd C:\dev
-git clone https://github.com/uroobasehar/Rafiq.git
-cd Rafiq
+git clone https://github.com/uroobasehar/Rafeeq.git
+cd Rafeeq
 code .
 ```
 
-`code .` opens the folder in VS Code. If Windows says `code` is not recognised, open VS Code and use **File → Open Folder…** → `C:\dev\Rafiq`.
+`code .` opens the folder in VS Code. If Windows says `code` is not recognised, open VS Code and use **File → Open Folder…** → `C:\dev\Rafeeq`.
 
 In VS Code, open a terminal with **Terminal → New Terminal** (`` Ctrl+` ``). All the next commands are typed there, inside the project folder.
 
@@ -147,7 +147,7 @@ This reads `package-lock.json` and installs the exact versions the project was t
 <details>
 <summary><b>What gets installed? (the main packages)</b></summary>
 
-| Package | What it does in Rafiq |
+| Package | What it does in Rafeeq |
 |---|---|
 | `expo` (SDK 58), `react-native` 0.88, `react` 19 | The app framework (New Architecture) |
 | `expo-router` | Screens and navigation (files in `src/app/`) |
@@ -183,7 +183,7 @@ If all three pass, your setup is correct.
 
 ## Part 4 — Run the app on your phone or an emulator
 
-Rafiq uses native features (widgets, exact alarms, SQLite), so it does **not** run in the *Expo Go* app. Instead you build a *development build* once, and after that your code changes appear on the phone instantly.
+Rafeeq uses native features (widgets, exact alarms, SQLite), so it does **not** run in the *Expo Go* app. Instead you build a *development build* once, and after that your code changes appear on the phone instantly.
 
 ### Option A — a real Android phone (recommended)
 
@@ -208,13 +208,13 @@ Android Studio → **More Actions → Virtual Device Manager** → **+** → pic
 npx expo run:android
 ```
 
-The first time this takes 10–30 minutes: it generates the `android/` folder, downloads Gradle and the Android build tools, compiles the app and installs **Rafiq** on the phone or emulator. Later runs take a minute or two.
+The first time this takes 10–30 minutes: it generates the `android/` folder, downloads Gradle and the Android build tools, compiles the app and installs **Rafeeq** on the phone or emulator. Later runs take a minute or two.
 
 When it's done, the app opens and the terminal keeps running the **Metro** bundler. Now:
 
 - Edit any file in `src/` and save — the app reloads by itself.
 - In the terminal, press **r** to reload, **j** to open the debugger, **Ctrl+C** to stop.
-- Next time, if the app is already installed and you only changed JavaScript/TypeScript, `npx expo start` is enough (then open the installed Rafiq app). Run `npx expo run:android` again after changing `app.config.ts`, adding a package or changing anything native.
+- Next time, if the app is already installed and you only changed JavaScript/TypeScript, `npx expo start` is enough (then open the installed Rafeeq app). Run `npx expo run:android` again after changing `app.config.ts`, adding a package or changing anything native.
 
 > The development build installs as a separate app. Uninstall it before installing a release APK of the same app, or Android will refuse because the signatures differ.
 
@@ -231,7 +231,7 @@ npm run apk:release
 When it finishes you'll see `✔ Done:` and the file is at:
 
 ```
-C:\dev\Rafiq\android\app\build\outputs\apk\release\app-release.apk
+C:\dev\Rafeeq\android\app\build\outputs\apk\release\app-release.apk
 ```
 
 (For Google Play you need an AAB instead: `npm run aab:release` → `android\app\build\outputs\bundle\release\app-release.aab`.)
@@ -254,21 +254,21 @@ The repository has a GitHub Actions workflow (`.github/workflows/android.yml`) t
 
 **It runs by itself on every push to `main`.** The quickest way to get the APK — no sign-in, works on the phone:
 
-- **<https://github.com/uroobasehar/Rafiq/raw/apk-builds/Rafiq-arm64.apk>** — the latest build for almost every phone (about 40 MB).
-- <https://github.com/uroobasehar/Rafiq/raw/apk-builds/Rafiq-armv7.apk> — only for old 32-bit phones that say the arm64 file isn't compatible.
+- **<https://github.com/uroobasehar/Rafeeq/raw/apk-builds/Rafeeq-arm64.apk>** — the latest build for almost every phone (about 40 MB).
+- <https://github.com/uroobasehar/Rafeeq/raw/apk-builds/Rafeeq-armv7.apk> — only for old 32-bit phones that say the arm64 file isn't compatible.
 
 Each build replaces these files (the **apk-builds** branch holds only the latest APKs, no history).
 
 All files of a build, including the universal APK and the Google Play bundle:
 
-1. Open <https://github.com/uroobasehar/Rafiq/actions>.
+1. Open <https://github.com/uroobasehar/Rafeeq/actions>.
 2. Click the newest **Android build** run with a green tick ✅ (a yellow dot means it's still running — it takes about 25–40 minutes).
 3. Scroll down to **Artifacts** and click **rafiq-android-N**. A zip downloads.
-4. Unzip it. Inside are `Rafiq-…-arm64.apk` (most phones), `Rafiq-…-armv7.apk` (older phones), `Rafiq-…-universal.apk` (any phone, largest), `Rafiq-…-x86_64-emulator.apk` (the emulator) and `Rafiq-…aab` (for Google Play).
+4. Unzip it. Inside are `Rafeeq-…-arm64.apk` (most phones), `Rafeeq-…-armv7.apk` (older phones), `Rafeeq-…-universal.apk` (any phone, largest), `Rafeeq-…-x86_64-emulator.apk` (the emulator) and `Rafeeq-…aab` (for Google Play).
 
 To start a build without pushing anything: **Actions → Android build → Run workflow → Run workflow**.
 
-**Releases (a permanent download link):** pushing a version tag builds the app and attaches the APK and AAB to a release on <https://github.com/uroobasehar/Rafiq/releases>:
+**Releases (a permanent download link):** pushing a version tag builds the app and attaches the APK and AAB to a release on <https://github.com/uroobasehar/Rafeeq/releases>:
 
 ```powershell
 git tag v1.1.1
@@ -290,12 +290,12 @@ If a build fails (red ✖), click it, then the failed step, to read the log. The
 3. Android asks to allow installs from this source → **Settings** → turn on **Allow from this source** → go back → **Install**.
 4. If **Play Protect** warns that the app is unknown, tap **More details → Install anyway**. (This happens to every app that isn't from the Play Store.)
 
-On first launch Rafiq asks for a few permissions. For Azan to work reliably:
+On first launch Rafeeq asks for a few permissions. For Azan to work reliably:
 
 - **Notifications** → Allow.
 - **Alarms & reminders** (exact alarms) → Allow when the app asks, so the Azan fires on the minute.
 - **Location** → *While using the app*, or skip it and choose your city by hand.
-- Battery: on Samsung, Xiaomi, Oppo, Vivo and Huawei phones, set Rafiq's battery usage to **Unrestricted** (Settings → Apps → Rafiq → Battery), otherwise the phone may delay alerts.
+- Battery: on Samsung, Xiaomi, Oppo, Vivo and Huawei phones, set Rafeeq's battery usage to **Unrestricted** (Settings → Apps → Rafeeq → Battery), otherwise the phone may delay alerts.
 
 Requires Android 8.0 or newer.
 
@@ -375,13 +375,13 @@ Upload the AAB in Play Console (start with *Internal testing*). The full checkli
 | **Surah plans (e.g. al-Mulk in Ramadan)** | Hifz → *Surah plans* → **Add** → tap *Al-Mulk in Ramadan* (or choose any surah, verses a day or a finish date, start day and reminder) → **Save plan**. Each day the plan card shows today's verses; tap **Recite** |
 | **Check my reading** | In the verse-by-verse reader tap the microphone icon at the top, choose this verse / 5 verses / to the end of the ruku or surah, and recite. In the Mushaf, tap a verse → *Check reading*. Words turn green, red (different word) or orange (skipped); it doesn't judge tajweed |
 | **Ruku, rubʿ / nisf / thuluth, juz, manzil and sajdah signs** | Shown in the Mushaf margin by default (الربع، النصف، الثلٰثة on both layouts); switch them off in Settings → Quran & recitation, or in the Mushaf's text-size menu |
-| **15 / 16 lines / PDF tabs** | At the top of the Mushaf, or *Mushaf:* on the Quran tab. **PDF** opens Rafiq's own 16-line PDF Mushaf (built in, no download), or the last PDF you added |
+| **15 / 16 lines / PDF tabs** | At the top of the Mushaf, or *Mushaf:* on the Quran tab. **PDF** opens Rafeeq's own 16-line PDF Mushaf (built in, no download), or the last PDF you added |
 | **Nafl prayer reminders** | *Prayer* tab → scroll to **Nafl prayers** → tap the bell next to Tahajjud, Ishraq, Chasht or Awwabin (also in Settings → Notifications) |
 | **Progress in colour, yearly view and period goals** | *Progress* tab → **Today / Week / Month / Year**. Each day is coloured red → green by how much was done; *Add goal* under each view sets a weekly, monthly or yearly goal |
 | **Offline recitations** | *More* tab → **Offline audio** (or Settings → Quran & recitation → *Offline recitations*): pick a reciter, then download a surah, *Juz ʿAmma*, the popular surahs or the whole Quran. Downloaded audio plays without internet |
 | **Your own PDF Mushaf (e.g. Taj Company)** | Settings → Quran & recitation → **PDF Mushaf** → *Choose a PDF on this phone* (or paste a link and *Download*). Then set which PDF page shows Al-Fatihah and tap **Save and read this Mushaf**. The Mushaf's **PDF** tab then opens it; use the 15 / 16 tabs to go back |
 | **Ayah as a status image** | Home → Ayah of the day → the picture icon (or the picture icon on any verse). Pick *Status / story*, a style and the translation, then **Share image** → WhatsApp → *My status* |
-| **Hourly Ayah on the lock screen** | Settings → Notifications → *Lock screen* → **Hourly Ayah on the lock screen**. Widgets: long-press the home screen → Widgets → Rafiq |
+| **Hourly Ayah on the lock screen** | Settings → Notifications → *Lock screen* → **Hourly Ayah on the lock screen**. Widgets: long-press the home screen → Widgets → Rafeeq |
 
 ### New in 1.4
 
@@ -391,10 +391,10 @@ Upload the AAB in Play Console (start with *Internal testing*). The full checkli
 | **Tajweed colours** | In the Mushaf or the verse reader tap the **Tт** (Display) icon → *Tajweed colours* → **Indo-Pak · 7 colours**, **16-line · 4 colours** or **Arabic · madd lengths**. Also in Settings → Quran & recitation. A legend appears under each Mushaf page |
 | **Printed-style Mushaf page** | Open the Mushaf: para name, page number and surah sit in cartouches on the border; the ع ruku and quarter signs are in boxes on the border band, outside the text; 16-line pages have ruled lines |
 | **EN / UR translation switch** | Verse-by-verse reader → **EN UR** at the top. In the Mushaf, tap a verse: the same switch is above the translation |
-| **Your own PDF** | Mushaf → **PDF** tab → the **page-with-plus** icon at the top → pick the PDF on your phone (or Settings → Quran & recitation → PDF Mushaf). Rafiq's built-in PDF now has the Indo-Pak border too |
+| **Your own PDF** | Mushaf → **PDF** tab → the **page-with-plus** icon at the top → pick the PDF on your phone (or Settings → Quran & recitation → PDF Mushaf). Rafeeq's built-in PDF now has the Indo-Pak border too |
 | **Prayer times on the lock screen** | Settings → Notifications → *Lock screen* → **Prayer times on the lock screen**. Shows the next prayer and today's times, and updates itself at each prayer |
 | **Everything offline** | *More* tab → **Offline**: *Download all of Tafheem* (Urdu or English) and recitations. The Quran, translations, prayer times, adhkar, duas, tajweed colours, Mushaf and hifz tap-to-mark are always offline |
-| **Hifz without internet** | Hifz tab → *Hifz without internet* → **Download Arabic model** (once, on Wi-Fi). Voice tests then work offline; if the internet drops mid-test Rafiq switches to the phone's recogniser by itself, or tap **Use tap-to-mark** |
+| **Hifz without internet** | Hifz tab → *Hifz without internet* → **Download Arabic model** (once, on Wi-Fi). Voice tests then work offline; if the internet drops mid-test Rafeeq switches to the phone's recogniser by itself, or tap **Use tap-to-mark** |
 | **Share a hadith as an image** | Home → Hadith of the day → picture icon, or any hadith on the Hadith page |
 
 ---
@@ -407,18 +407,18 @@ Upload the AAB in Play Console (start with *Internal testing*). The full checkli
 | `npm ci` fails with `EBADENGINE` or odd syntax errors | You're on an old Node. `node -v` must show v22. |
 | `JAVA_HOME is set to an invalid directory` / `Unsupported class file major version` | Point `JAVA_HOME` to JDK **17** (Part 1 step 4) and reopen the terminal. In Android Studio, *Settings → Build Tools → Gradle → Gradle JDK* can also be set to 17. |
 | `SDK location not found` | Set `ANDROID_HOME` (Part 1 step 6) and reopen the terminal. |
-| `Filename longer than 260 characters`, or CMake/ninja errors on Windows | Move the project to a short path like `C:\dev\Rafiq`. Also enable long paths: in PowerShell **as administrator** run `New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force` and `git config --system core.longpaths true`, then restart. |
+| `Filename longer than 260 characters`, or CMake/ninja errors on Windows | Move the project to a short path like `C:\dev\Rafeeq`. Also enable long paths: in PowerShell **as administrator** run `New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force` and `git config --system core.longpaths true`, then restart. |
 | `adb devices` shows nothing | Use a data cable (not charge-only), allow USB debugging on the phone, try another USB port. Some phones need the manufacturer's USB driver. |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | A copy with a different signature is installed. Uninstall Rafiq from the phone, then install again. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | A copy with a different signature is installed. Uninstall Rafeeq from the phone, then install again. |
 | Build runs out of memory (`Java heap space`, `Gradle daemon disappeared`) | Close other programs. The project already gives Gradle 4 GB (`plugins/withGradleMemory.js`); on a PC with 16 GB+ RAM you can raise it there, then run the build again. |
 | Metro shows "Unable to resolve module" after pulling changes | Run `npm ci` again, then `npx expo start --clear`. |
 | Weird native errors after changing `app.config.ts` or packages | Regenerate the native folder: `npx expo prebuild --platform android --clean`, then `npx expo run:android`. |
-| Azan comes late or not at all | Allow exact alarms and notifications, set battery to Unrestricted, and keep Rafiq out of "sleeping apps". |
+| Azan comes late or not at all | Allow exact alarms and notifications, set battery to Unrestricted, and keep Rafeeq out of "sleeping apps". |
 | Tafsir says "You're offline" | Connect once and use *More → Offline → Download all of Tafheem*, or open each surah once while online; it's saved for offline use afterwards. |
-| A downloaded recitation stopped half-way | Downloads run while Rafiq is open. Open *Offline recitations* and tap the surah again — files already downloaded are kept. |
+| A downloaded recitation stopped half-way | Downloads run while Rafeeq is open. Open *Offline recitations* and tap the surah again — files already downloaded are kept. |
 | The PDF tab says it can't open the PDF | Make sure there is about 20 MB free (the built-in PDF is copied once into the app's storage), then try again. In a web browser the PDF reader isn't available — use the phone app. |
-| Rafiq isn't in the lock-screen widget list | Most phones (Samsung, Xiaomi, Oppo, Vivo, Pixel before the newest Android) only allow their own widgets on the lock screen — no app can add itself there. Turn on Settings → Notifications → **Prayer times on the lock screen** and **Hourly Ayah**: both show on every phone's lock screen. |
-| "App not installed" / "isn't compatible" with Rafiq-arm64.apk | Your phone is 32-bit: install **Rafiq-armv7.apk** instead (or the universal APK from the build's artifacts). If an older Rafiq built elsewhere is installed, uninstall it first. |
+| Rafeeq isn't in the lock-screen widget list | Most phones (Samsung, Xiaomi, Oppo, Vivo, Pixel before the newest Android) only allow their own widgets on the lock screen — no app can add itself there. Turn on Settings → Notifications → **Prayer times on the lock screen** and **Hourly Ayah**: both show on every phone's lock screen. |
+| "App not installed" / "isn't compatible" with Rafeeq-arm64.apk | Your phone is 32-bit: install **Rafeeq-armv7.apk** instead (or the universal APK from the build's artifacts). If an older Rafeeq built elsewhere is installed, uninstall it first. |
 | Voice test says the network is needed | Hifz tab → **Download Arabic model** once on Wi-Fi, or use **tap-to-mark**, which never needs internet. |
 
 Still stuck? Copy the **first** red error line from the terminal and search for it, or open an issue on the repository with the full log.

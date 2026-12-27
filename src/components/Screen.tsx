@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { RefreshControl, ScrollView, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
-import { IconButton, Row, Text } from './ui';
+import { IconButton, Row, Text, TEXT_SIZES } from './ui';
 
 export const TAB_BAR_SPACE = 96;
 
@@ -25,8 +25,18 @@ export interface ScreenProps {
   footer?: React.ReactNode;
 }
 
+/** Average advance of one character, in em, used to shrink a long title so it fits on one line instead of "…". */
+const CHAR_EM = { latin: 0.6, arabic: 0.5, urdu: 0.48 } as const;
+
 export function Header({ title, subtitle, back, actions }: { title?: string; subtitle?: string; back?: boolean; actions?: React.ReactNode }) {
   const { t } = useT();
+  const { scale, lang } = useTheme();
+  const [width, setWidth] = useState(0);
+  const variant = back ? 'title' : 'headline';
+  const base = TEXT_SIZES[variant];
+  const script = lang === 'ur' ? 'urdu' : lang === 'ar' ? 'arabic' : 'latin';
+  const estimate = (title?.length ?? 0) * base * scale * (script === 'urdu' ? 0.92 : 1) * CHAR_EM[script];
+  const fit = width > 0 && estimate > width ? Math.max(0.7, width / estimate) : 1;
   return (
     <Row justify="space-between" style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm, minHeight: 56 }} gap={spacing.sm}>
       {back ? (
@@ -37,14 +47,14 @@ export function Header({ title, subtitle, back, actions }: { title?: string; sub
           variant="standard"
         />
       ) : null}
-      <View style={{ flex: 1, paddingHorizontal: back ? 0 : 4 }}>
+      <View style={{ flex: 1, paddingHorizontal: back ? 0 : 4 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width - (back ? 0 : 8))}>
         {title ? (
-          <Text variant={back ? 'title' : 'headline'} weight="bold" numberOfLines={1} accessibilityRole="header">
+          <Text variant={variant} size={base * fit} weight="bold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
             {title}
           </Text>
         ) : null}
         {subtitle ? (
-          <Text variant="bodySmall" color="onSurfaceVariant" numberOfLines={1}>
+          <Text variant="bodySmall" color="onSurfaceVariant" numberOfLines={2}>
             {subtitle}
           </Text>
         ) : null}

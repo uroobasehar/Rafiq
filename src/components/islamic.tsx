@@ -27,6 +27,7 @@ export const STATUS_META: Record<string, { icon: IconName; tone: 'success' | 'em
   late: { icon: 'clock-alert-outline', tone: 'warning' },
   qada: { icon: 'restore', tone: 'gold' },
   missed: { icon: 'close-circle-outline', tone: 'error' },
+  excused: { icon: 'flower-tulip-outline', tone: 'gold' },
 };
 
 export type { PrayerName };
@@ -218,5 +219,5 @@ export function markerLabel(m: Marker, t: TFn): string {
 }
 
 export function ayahShareText(arabic: string, translation: string | null, surahName: string, surah: number, ayah: number) {
-  return `${arabic}\n\n${translation ? translation + '\n\n' : ''}— ${surahName} ${surah}:${ayah}\n\nShared via Rafiq — Muslim Daily Companion`;
+  return `${arabic}\n\n${translation ? translation + '\n\n' : ''}— ${surahName} ${surah}:${ayah}\n\nShared via Rafeeq — Muslim Daily Companion`;
 }

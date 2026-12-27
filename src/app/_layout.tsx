@@ -16,6 +16,8 @@ import { deviceLanguage, setLanguage } from '@/i18n';
 import { registerBackgroundRefresh } from '@/services/backgroundTasks';
 import { clearHourlyAyah, refreshHourlyAyah } from '@/services/hourlyAyah';
 import { clearLockPrayers, refreshLockPrayers } from '@/services/lockPrayers';
+import { initAccount } from '@/services/account';
+import { syncCycle } from '@/services/cycle';
 import {
   configureForegroundPresentation,
   handleNotificationResponse,
@@ -95,6 +97,13 @@ function AppShell() {
     return () => clearTimeout(id);
   }, [hydrated, onboarded, notifications, location, prayer, language]);
 
+  // Signed-in session (when the build has Google sign-in) and a sister's excused days, once per launch.
+  useEffect(() => {
+    if (!hydrated || !onboarded || !dbReady) return;
+    void initAccount();
+    void syncCycle().catch(() => undefined);
+  }, [hydrated, onboarded, dbReady]);
+
   useEffect(() => {
     if (!hydrated || !onboarded) return;
     void registerBackgroundRefresh(notifications.hourlyAyah || notifications.lockPrayers);
@@ -104,6 +113,7 @@ function AppShell() {
     if (!hydrated || !onboarded) return;
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') {
+        void syncCycle().catch(() => undefined);
         void rescheduleAll('resume').catch(() => undefined);
         void refreshWidgetSnapshot().catch(() => undefined);
         void refreshHourlyAyah().catch(() => undefined);

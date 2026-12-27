@@ -5,7 +5,7 @@ import { dark as emeraldDark, light as emeraldLight, type Palette } from './toke
  * Every scheme keeps the gold accent family (except Desert, whose primary already is gold) so the
  * Islamic visual identity stays consistent. Text/surface pairs were chosen for WCAG AA contrast.
  */
-export const SCHEME_IDS = ['emerald', 'turquoise', 'sapphire', 'amethyst', 'rose', 'desert', 'midnight'] as const;
+export const SCHEME_IDS = ['royal', 'emerald', 'turquoise', 'sapphire', 'amethyst', 'rose', 'desert', 'midnight'] as const;
 export type SchemeId = (typeof SCHEME_IDS)[number];
 
 type Overrides = Partial<Palette>;
@@ -18,6 +18,30 @@ interface SchemeDef {
 }
 
 const DEFS: Record<SchemeId, SchemeDef> = {
+  // The default since 1.5: deep royal purple with the gold accents, on warm ivory paper.
+  royal: {
+    swatch: ['#5E3A91', '#24123F'],
+    light: {
+      primary: '#5E3A91', onPrimary: '#FFFFFF', primaryContainer: '#EEE3FA', onPrimaryContainer: '#22074A',
+      secondary: '#8A6100', secondaryContainer: '#FBE8B8', onSecondaryContainer: '#2B1C00',
+      tertiary: '#2B6C78', tertiaryContainer: '#CDEBF0', onTertiaryContainer: '#001F25',
+      background: '#F8F5F0', surfaceDim: '#E5DFE4', surfaceContainerLow: '#FCFAF8', surfaceContainer: '#F3EEF1',
+      surfaceContainerHigh: '#EDE7EC', surfaceContainerHighest: '#E7E0E7', outline: '#857D8C', outlineVariant: '#DCD3DE', onSurfaceVariant: '#544B5E',
+      gold: '#C9963B', goldSoft: '#F3D27A',
+      heroStart: '#6B45A6', heroMid: '#46287A', heroEnd: '#24123F', shadow: '#1A0D2E',
+      scrim: 'rgba(20, 10, 34, 0.45)',
+      ayahHighlight: 'rgba(201, 150, 59, 0.2)',
+    },
+    dark: {
+      primary: '#D7BEFF', onPrimary: '#3A1B6B', primaryContainer: '#4F3082', onPrimaryContainer: '#EFE0FF',
+      tertiary: '#8FD3DF', tertiaryContainer: '#0E4F5A', onTertiaryContainer: '#CDEBF0',
+      background: '#120E18', surface: '#18131F', surfaceDim: '#120E18', surfaceContainerLow: '#1C1724', surfaceContainer: '#211B2A',
+      surfaceContainerHigh: '#282133', surfaceContainerHighest: '#30293C', outline: '#8C8298', outlineVariant: '#3A3147', onSurfaceVariant: '#BFB4CC',
+      heroStart: '#4C2E82', heroMid: '#35205F', heroEnd: '#1A0F33',
+      ayahHighlight: 'rgba(240, 196, 106, 0.16)',
+    },
+  },
+
   emerald: { light: {}, dark: {}, swatch: ['#0B6E58', '#063A2F'] },
 
   turquoise: {
@@ -142,7 +166,7 @@ const DEFS: Record<SchemeId, SchemeDef> = {
 const cache = new Map<string, Palette>();
 
 export function getPalette(scheme: SchemeId, isDark: boolean): Palette {
-  const id = (SCHEME_IDS as readonly string[]).includes(scheme) ? scheme : 'emerald';
+  const id = (SCHEME_IDS as readonly string[]).includes(scheme) ? scheme : 'royal';
   const key = `${id}-${isDark ? 'd' : 'l'}`;
   let p = cache.get(key);
   if (!p) {
@@ -154,5 +178,5 @@ export function getPalette(scheme: SchemeId, isDark: boolean): Palette {
 }
 
 export function schemeSwatch(scheme: SchemeId): [string, string] {
-  return DEFS[scheme]?.swatch ?? DEFS.emerald.swatch;
+  return DEFS[scheme]?.swatch ?? DEFS.royal.swatch;
 }

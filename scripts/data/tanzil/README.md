@@ -5,6 +5,6 @@ Creative Commons Attribution 3.0, as packaged in the npm package `ar.tanzil.qura
 (an array of the 6,236 verses; retrieved 22 December 2026). It is kept verbatim; the copyright notice is in
 `LICENSE.txt`.
 
-Rafiq does **not** display this text. `scripts/build-simple-text.mjs` stores it unchanged in `assets/db/quran.db`
+Rafeeq does **not** display this text. `scripts/build-simple-text.mjs` stores it unchanged in `assets/db/quran.db`
 (`ayahs.simple`), and the hifz checker (`src/core/recitation.ts`) uses its standard (imla'i) spelling to compare a
 recitation, as recognised by the phone's speech service, with the Uthmani text shown on screen.

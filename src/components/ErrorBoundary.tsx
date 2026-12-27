@@ -16,7 +16,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error) {
-    if (__DEV__) console.warn('Rafiq error boundary', error);
+    if (__DEV__) console.warn('Rafeeq error boundary', error);
   }
 
   render() {

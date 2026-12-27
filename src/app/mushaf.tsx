@@ -5,11 +5,12 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { ActivityIndicator, FlatList, Pressable, Text as RNText, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioBar } from '@/components/AudioBar';
-import { Cartouche, FRAME, MushafFrame, PAPER } from '@/components/MushafFrame';
+import { Cartouche, FRAME, MushafFrame, PAPER, SurahTitleCard } from '@/components/MushafFrame';
+import { inkRoomStyle } from '@/components/ui/Text';
 import { MushafTabs, type MushafTab } from '@/components/MushafTabs';
 import { TajweedLegend, TajweedPieces, useTajweed } from '@/components/Tajweed';
 import { PdfMushafReader } from '@/components/PdfMushafReader';
-import { ayahShareText, BISMILLAH, markerLabel, shareText, SurahBanner, TranslationText } from '@/components/islamic';
+import { ayahShareText, BISMILLAH, markerLabel, shareText, TranslationText } from '@/components/islamic';
 import { ReaderPrefs } from '@/components/ReaderPrefs';
 import { LangToggle } from '@/components/ScriptureCard';
 import { toast } from '@/components/Toaster';
@@ -201,26 +202,40 @@ const MushafPage = memo(function MushafPage({
             const isLast = i === rows.length - 1;
             if (line.type === 'surah') {
               const s = line.surah ?? 0;
-              const next = rows[i + 1]?.line;
-              const inlineBismillah = s !== 1 && s !== 9 && next?.type !== 'bismillah';
+              const info = surahs[s - 1];
+              // A Bismillah line printed under the heading joins the heading: every surah gets the same card,
+              // centred in the space its lines take.
+              const joined = rows[i + 1]?.line.type === 'bismillah';
+              const lastRow = joined ? i + 1 === rows.length - 1 : isLast;
               return row(
                 `s${line.line}`,
-                <SurahBanner
-                  nameAr={surahs[s - 1]?.nameAr ?? ''}
-                  height={Math.max(lineH, 40)}
-                  bismillah={
-                    inlineBismillah ? (
-                      <RNText style={{ fontFamily, fontSize: Math.round(fs * 0.62), lineHeight: Math.round(fs * 1.1), color: colors.onSecondaryContainer, textAlign: 'center' }}>
-                        {adaptQuranText(BISMILLAH, font)}
-                      </RNText>
-                    ) : undefined
-                  }
-                />,
+                <View style={{ height: joined ? lineH * 2 : lineH, justifyContent: 'center' }}>
+                  <SurahTitleCard
+                    id={`${layout}-${page}-${s}`}
+                    surah={s}
+                    nameAr={info?.nameAr ?? ''}
+                    ayahCount={info?.ayahCount ?? 0}
+                    rukuCount={info?.rukuCount ?? 0}
+                    revelation={info?.revelation ?? 'meccan'}
+                    height={Math.min(lineH * 0.96, 58)}
+                    centre={
+                      s !== 1 && s !== 9
+                        ? (size, lh) => (
+                            <RNText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily, fontSize: Math.min(size, Math.round(fs * 0.72)), lineHeight: lh, color: colors.onSurface, textAlign: 'center' }}>
+                              {adaptQuranText(BISMILLAH, font)}
+                            </RNText>
+                          )
+                        : null
+                    }
+                  />
+                </View>,
                 null,
-                { ruled: ruled && !isLast },
+                { ruled: ruled && !lastRow },
               );
             }
             if (line.type === 'bismillah') {
+              // Already inside the heading card above it.
+              if (rows[i - 1]?.line.type === 'surah') return null;
               return row(
                 `b${line.line}`,
                 <RNText style={{ fontFamily, fontSize: fs, lineHeight: lineH, textAlign: 'center', color: colors.primary }}>{adaptQuranText(BISMILLAH, font)}</RNText>,
@@ -249,6 +264,7 @@ const MushafPage = memo(function MushafPage({
                         lineHeight: lineH,
                         color: tk.text == null ? colors.gold : playing === tk.ayahId ? colors.primary : colors.onSurface,
                         backgroundColor: hl ? colors.ayahHighlight : 'transparent',
+                        ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', lfs, lineH),
                       }}
                     >
                       {tk.text == null ? ayahEndMarker(tk.ayah, font) : <TajweedPieces text={tk.text} offset={tk.start} ayahId={tk.ayahId} tajweed={tajweed} adapt={adapt} />}
@@ -288,7 +304,7 @@ function BuiltinPdfUpdate() {
 }
 
 /**
- * The Mushaf, with tabs for the 15-line pages, the 16-line pages and a PDF (Rafiq's own 16-line PDF built into the
+ * The Mushaf, with tabs for the 15-line pages, the 16-line pages and a PDF (Rafeeq's own 16-line PDF built into the
  * app, or a scan the reader added). Switching keeps the reader on the same verse.
  */
 export default function MushafScreen() {
@@ -406,11 +422,17 @@ function TextMushaf({ layout, startAt, tabs }: { layout: LayoutId; startAt: numb
   return (
     <View style={{ flex: 1, backgroundColor: dark ? PAPER.dark : PAPER.light, paddingTop: insets.top }}>
       {keepOn ? <KeepAwake /> : null}
-      <Row justify="space-between" style={{ paddingHorizontal: spacing.sm, height: 52 }}>
+      <Row justify="space-between" style={{ paddingHorizontal: spacing.sm, minHeight: 52 }}>
         <IconButton icon="arrow-left" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/quran'))} />
         <Pressable style={{ flex: 1 }} onPress={() => setGoto(true)} accessibilityRole="button" accessibilityLabel={t('quran.goToPage')}>
-          <Text variant="subtitle" align="center" numberOfLines={1}>
-            {current ? `${current.nameTranslit} · ${t('quran.pageN', { n: page })}` : t('quran.pageN', { n: page })}
+          {/* Surah on top, page below: both stay whole on narrow phones. */}
+          {current ? (
+            <Text variant="subtitle" weight="semibold" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {lang === 'en' ? current.nameTranslit : current.nameAr}
+            </Text>
+          ) : null}
+          <Text variant="caption" color="onSurfaceVariant" align="center" numberOfLines={1}>
+            {t('quran.pageN', { n: page })}
           </Text>
         </Pressable>
         <IconButton icon="format-list-text" label={t('quran.listView')} onPress={() => current && router.replace(`/quran/${current.id}`)} />

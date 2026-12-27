@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { dailyIndex, ayahOfTheDay } from '@/core/dailyContent';
+import { activePeriod, normalise, predictions } from '@/core/cycle';
 import { gregorianKeyToHijri, isWhiteDay } from '@/core/hijri';
 import { computePrayerDay, PRAYERS, type PrayerDay, type PrayerName } from '@/core/prayer';
 import { naflTimes, parseReminder, resolveReminder } from '@/core/planner';
@@ -13,6 +14,7 @@ import { isHifzDay } from '@/core/hifz';
 import { addDays, formatTime, parseHHMM, toDateKey, weekdayOfKey, zonedDateTime, type DateKey } from '@/core/time';
 import { getVoice, getVoices } from '@/config/sounds';
 import { HADITH } from '@/data/content';
+import { friendMessage } from '@/data/friendMessages';
 import i18n, { intlLocale, setLanguage } from '@/i18n';
 import { readSettingsSync, useSettings, type SettingsState } from '@/stores/settingsStore';
 
@@ -362,6 +364,56 @@ function addContentForDay(out: Planned[], s: PlanSettings, key: DateKey, day: Pr
 }
 
 /** A daily hifz reminder at the plan's time on hifz days (unless today's hifz is done), and one per surah plan. */
+/** On the day her period is expected to end: a gentle note about ghusl and marking it as ended. */
+export function cycleReminders(s: PlanSettings, now: Date): Planned[] {
+  const st = useSettings.getState();
+  if (!s.location || st.profile.gender !== 'female' || !st.cycle.remindEnd) return [];
+  const tz = s.location.timeZone;
+  const today = toDateKey(now, tz);
+  const periods = normalise(st.cycle.periods);
+  const active = activePeriod(periods, today);
+  if (!active || active.end) return [];
+  const end = predictions(periods, today).expectedEnd;
+  if (!end || end < today) return [];
+  const day = computePrayerDay(end, s.location, s.prayer);
+  const date = new Date(day.dhuhr.getTime() - 60 * 60_000);
+  if (date <= now) return [];
+  const t = i18n.t.bind(i18n);
+  return [{ id: `cycle-end-${end}`, date, priority: 6, title: t('cycle.notifTitle'), body: t('cycle.notifBody'), channel: CH.reminder, data: { type: 'cycle' } }];
+}
+
+/** Weekly nudges to remind a friend: the notification opens the message ready to send. */
+export function friendReminders(s: PlanSettings, now: Date, days: number): Planned[] {
+  const friends = useSettings.getState().friends ?? [];
+  if (!s.location || !friends.length) return [];
+  const tz = s.location.timeZone;
+  const today = toDateKey(now, tz);
+  const t = i18n.t.bind(i18n);
+  const lang = s.language === 'ur' ? 'ur' : s.language === 'ar' ? 'ar' : 'en';
+  const out: Planned[] = [];
+  for (const f of friends) {
+    for (const r of f.reminders) {
+      const [hh, mm] = r.time.split(':').map(Number);
+      for (let i = 0; i < days; i++) {
+        const key = addDays(today, i);
+        if (!r.days.includes(weekdayOfKey(key))) continue;
+        const date = zonedDateTime(key, hh, mm, tz);
+        if (date <= now) continue;
+        out.push({
+          id: `friend-${f.id}-${r.id}-${key}`,
+          date,
+          priority: 7,
+          title: t('friends.notifTitle', { name: f.name }),
+          body: friendMessage(r.template).text[lang],
+          channel: CH.reminder,
+          data: { type: 'friend', friend: f.id, tpl: r.template },
+        });
+      }
+    }
+  }
+  return out;
+}
+
 export async function hifzReminders(s: PlanSettings, now: Date, days: number): Promise<Planned[]> {
   const { hifz: plan, hifzGoals: goals = [], mushafLayout: layout } = useSettings.getState();
   if (!s.location) return [];
@@ -454,6 +506,7 @@ let scheduling: Promise<number> | null = null;
 
 /** Re-plans every local notification. Safe to call often; concurrent calls share one run. */
 export function rescheduleAll(reason = 'manual'): Promise<number> {
+  if (Platform.OS === 'web') return Promise.resolve(0);
   if (!scheduling) {
     scheduling = doReschedule(reason).finally(() => {
       scheduling = null;
@@ -474,7 +527,19 @@ async function doReschedule(_reason: string): Promise<number> {
 
   const now = new Date();
   const horizon = Platform.OS === 'ios' ? 4 : 7;
-  let planned = [...plannedPrayerNotifications(s, now, horizon), ...(await goalReminders(s, now, Math.min(horizon, 3))), ...(await hifzReminders(s, now, Math.min(horizon, 3)))];
+  let planned = [
+    ...plannedPrayerNotifications(s, now, horizon),
+    ...(await goalReminders(s, now, Math.min(horizon, 3))),
+    ...(await hifzReminders(s, now, Math.min(horizon, 3))),
+    ...cycleReminders(s, now),
+    ...friendReminders(s, now, horizon),
+  ];
+  // A sister's period: no Azan or prayer reminders until it is expected to end (her choice in My cycle).
+  const { azanPausedUntil } = await import('./cycle');
+  const pausedUntil = azanPausedUntil(toDateKey(now, s.location.timeZone));
+  if (pausedUntil) {
+    planned = planned.filter((p) => !(['prayer', 'prayer-pre'].includes(String(p.data.type)) && toDateKey(p.date, s.location!.timeZone) <= pausedUntil));
+  }
   planned.sort((a, b) => a.priority - b.priority || a.date.getTime() - b.date.getTime());
   if (Platform.OS === 'ios') planned = planned.slice(0, 60);
   planned.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -556,6 +621,10 @@ export function routeForNotification(data: Record<string, unknown> | undefined) 
       return '/ramadan';
     case 'hifz':
       return '/hifz';
+    case 'cycle':
+      return '/cycle';
+    case 'friend':
+      return `/friends?send=${String(data.friend)}&tpl=${String(data.tpl)}`;
     default:
       return null;
   }

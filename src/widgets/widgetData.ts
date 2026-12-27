@@ -51,7 +51,7 @@ export function readWidgetSnapshot(): WidgetSnapshot | null {
 }
 
 const L = {
-  en: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', jumuah: "Jumu'ah", asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', next: 'Next', in: 'in', setup: 'Open Rafiq to set your location', h: 'h', m: 'm', s: 's', goals: 'Today', prayers: 'Prayers', hourly: 'Ayah of the hour' },
+  en: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', jumuah: "Jumu'ah", asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', next: 'Next', in: 'in', setup: 'Open Rafeeq to set your location', h: 'h', m: 'm', s: 's', goals: 'Today', prayers: 'Prayers', hourly: 'Ayah of the hour' },
   ar: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', jumuah: 'الجمعة', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', next: 'التالية', in: 'بعد', setup: 'افتح رفيق لتحديد موقعك', h: 'س', m: 'د', s: 'ث', goals: 'اليوم', prayers: 'الصلوات', hourly: 'آية الساعة' },
   ur: { fajr: 'فجر', sunrise: 'طلوعِ آفتاب', dhuhr: 'ظہر', jumuah: 'جمعہ', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء', next: 'اگلی', in: 'میں', setup: 'مقام منتخب کرنے کے لیے رفیق کھولیں', h: 'گھ', m: 'م', s: 'س', goals: 'آج', prayers: 'نمازیں', hourly: 'اس گھڑی کی آیت' },
 };

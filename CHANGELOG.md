@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.5.0 — 27 December 2026
+
+**Renamed and redesigned**
+- **Rafiq is now Rafeeq** everywhere, with a new app ID (`app.rafeeq.companion`) ready for Google Play. It installs as a new app: uninstall the old Rafiq test build.
+- New **Royal** colour scheme — deep purple with gold — is the default (the other seven schemes are still in Settings), with a new logo: a gold eight-pointed star, a purple medallion with a beaded gold ring and رفیق in cream Nastaliq.
+
+**New**
+- **Tajweed rules** page (More → Worship): every colour of each legend with its rule explained in English, Urdu and Arabic and a real coloured example from Juz ʿAmma; one tap to use that legend.
+- **Sisters**: setup now asks once whether you are a brother or sister (change it in More → Profile & backup). Sisters get **period tracking** — start/end with one tap, history and averages, an estimate of the next period — and on those days prayers are kept as **excused** (not missed), streaks pause instead of breaking, the day's score counts only other goals, the Azan can stay quiet, Ramadan fasts are marked for qada, and a reminder comes when the period is expected to end. A **rest-day card** on Home and seven acts to stay close to Allah (dhikr, dua, listening to the Quran, durood, istighfar, learning, charity).
+- **Remind a friend**: eight ready messages (Fajr, Jumuʿah and al-Kahf, Quran today, adhkar, Sunnah fast, Tahajjud, khatm together, dua request) in English, Urdu or Arabic, sent through WhatsApp or any app; save friends and set **weekly nudges** that remind you to send them.
+- **Profile & backup**: your name (shown in the Home greeting), a backup file to save anywhere and restore on any phone, and **Google sign-in with an online backup** — switched on by adding a Firebase configuration to the build (see docs/GOOGLE_SIGN_IN.md); hidden until then.
+- **Home-screen widgets** and **Privacy** pages (they used to open About by mistake).
+- **On-time checkbox** on every prayer row; the current prayer's row is highlighted.
+- **Play Store kit** in `play-store/`: listing texts in three languages, icon, feature graphic, screenshots, release notes and ready answers for data safety, content rating, permissions and the health declaration.
+
+**Fixed and improved**
+- **Cut-off Urdu text** (the greeting, page titles such as ترتیبات, captions): Nastaliq now gets room for its tall letters and the start and end of each line; checked on every screen at 360, 393 and 412 dp in all three languages and at 125% text size.
+- **Surah title cards** in the 15 and 16-line Mushaf, the verse reader and the built-in PDF follow printed Indo-Pak copies: surah name and Makki/Madani on the right, the Bismillah in the centre cartouche, the ayah and ruku counts on the left — the same on every surah, with the Bismillah always inside the card.
+- **Tajweed colours keep letters joined**: a coloured letter part now stays connected to the rest of the word instead of breaking it apart.
+- **Home**: Continue reading comes right after the quick actions and the Ramadan countdown moves down; the daily reminder now comes before Today's progress, in a calmer card.
+- **Adhkar and dua cards**: the tap counter, EN | UR switch, copy and share are in one row at the top; the source stays at the bottom.
+- More tab grouped into Worship · Plan & track · Together & offline · App.
+
 ## 1.4.0 — 26 December 2026
 
 **New**
@@ -11,7 +34,7 @@
 - **EN | UR switch** in the verse reader header and the Mushaf verse sheet.
 - **Prayer times on the lock screen**: a quiet notification with the next prayer and today's five times that updates by itself — it shows on every phone's lock screen, including phones that don't allow other apps' lock-screen widgets.
 - **Offline downloads** page (More → Offline): download all of Tafheem-ul-Quran (Urdu or English) in one go, plus recitations; it lists what already works offline.
-- **Hifz offline**: if the internet drops during a voice test, Rafiq switches to the phone's own recogniser; the Hifz tab offers to download the phone's Arabic speech model, and tap-to-mark is always one tap away.
+- **Hifz offline**: if the internet drops during a voice test, Rafeeq switches to the phone's own recogniser; the Hifz tab offers to download the phone's Arabic speech model, and tap-to-mark is always one tap away.
 - Hadith page: share any hadith as an image (also from the Hadith of the day).
 
 **Improved**
@@ -28,13 +51,13 @@
 - Surah plans in Hifz: memorise one surah at a set number of verses a day, or finish by a date with a daily amount that adapts (e.g. one verse of al-Mulk a day through Ramadan), with revision of the verses already learnt, rest days and a reminder. Works with or without the main sabaq/sabqi/manzil plan.
 - Check my reading: recite in the verse reader or the Mushaf and each word is marked (green / red / orange) with the text visible; listen to any verse you misread.
 - Mushaf tabs: 15 lines · 16 lines · PDF, switching in place on the same verse; the Quran tab can open any of the three.
-- Rafiq's own 16-line PDF Mushaf, built into the app (548 pages following the Taj Company page breaks, typeset from the verified text).
+- Rafeeq's own 16-line PDF Mushaf, built into the app (548 pages following the Taj Company page breaks, typeset from the verified text).
 - Juz quarters in the margin and page header: الربع، النصف، الثلٰثة.
 - Nafl prayers on the Prayer tab — Tahajjud, Ishraq, Chasht and Awwabin — with their times and one-tap reminders (also in Settings → Notifications).
 - Progress in colour: a day, week, month and year view where each day is coloured by how much was done; "today at a glance" tiles; a yearly view; weekly, monthly and yearly goals added straight from each view.
 - Offline recitations: download surahs, Juz ʿAmma or the whole Quran for any reciter and listen without internet.
 - New logo: رفیق in Nastaliq inside a gold eight-pointed star (app icon, adaptive and themed icons, splash, notification icon).
-- About: Rafiq's goal, and its dedication for the Isal-e-Thawab of Abdul Hameed Khan.
+- About: Rafeeq's goal, and its dedication for the Isal-e-Thawab of Abdul Hameed Khan.
 
 **Improved**
 - Hidden words in hifz tests are now fully covered by solid blocks (white or black) and fade in as they are recited.

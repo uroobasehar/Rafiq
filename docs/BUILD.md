@@ -1,4 +1,4 @@
-# Building Rafiq: APK, Google Play AAB and iOS
+# Building Rafeeq: APK, Google Play AAB and iOS
 
 > New to this? Start with **[GETTING_STARTED.md](GETTING_STARTED.md)** — it walks through installing the tools on Windows and running everything step by step. This page is the reference for release builds.
 
@@ -18,12 +18,12 @@ The native `android/` and `ios/` folders are generated (`expo prebuild`) and are
 
 The workflow runs by itself on every push to `main`. You can also start it by hand: **Actions → Android build → Run workflow**.
 
-When the run finishes (≈ 25–40 min), the latest phone APKs are also pushed as plain files to the **`apk-builds`** branch (replaced on every build, no history), so they can be downloaded without signing in:
-`https://github.com/<owner>/<repo>/raw/apk-builds/Rafiq-arm64.apk` (and `Rafiq-armv7.apk` for 32-bit phones).
+When the run finishes (≈ 15–40 min), the latest phone APKs and the Play bundle are also pushed as plain files to the **`apk-builds`** branch (replaced on every build, no history), so they can be downloaded without signing in:
+`https://github.com/<owner>/<repo>/raw/apk-builds/Rafeeq-arm64.apk` (and `Rafeeq-armv7.apk` for 32-bit phones), and `Rafeeq.aab` — or, when the bundle is over GitHub's 100 MB file limit, `Rafeeq.aab.part-00`, `-01`… to join with `cat Rafeeq.aab.part-* > Rafeeq.aab` (Windows: `copy /b Rafeeq.aab.part-00 + Rafeeq.aab.part-01 Rafeeq.aab`).
 
-The **rafiq-android-N** artifact (a zip) of the run contains every file:
-   - `Rafiq-…-arm64.apk` — most phones; `Rafiq-…-armv7.apk` — older 32-bit phones; `Rafiq-…-universal.apk` — any phone (largest); `Rafiq-…-x86_64-emulator.apk` — the emulator. Install on Android 8.0+ (allow "install unknown apps"). The split APKs come from `plugins/withAbiSplits.js`.
-   - `Rafiq-…aab` — the bundle for Google Play (not split: Play delivers per-device code itself).
+The **rafeeq-android-N** artifact (a zip) of the run contains every file:
+   - `Rafeeq-…-arm64.apk` — most phones; `Rafeeq-…-armv7.apk` — older 32-bit phones; `Rafeeq-…-universal.apk` — any phone (largest); `Rafeeq-…-x86_64-emulator.apk` — the emulator. Install on Android 8.0+ (allow "install unknown apps"). The split APKs come from `plugins/withAbiSplits.js`.
+   - `Rafeeq-…aab` — the bundle for Google Play (not split: Play delivers per-device code itself).
 
 Without signing secrets the build is signed with the debug key: perfect for testing, but Google Play needs your own upload key. Add these repository secrets (**Settings → Secrets and variables → Actions**) and re-run:
 
@@ -33,6 +33,7 @@ Without signing secrets the build is signed with the debug key: perfect for test
 | `RAFIQ_UPLOAD_STORE_PASSWORD` | keystore password |
 | `RAFIQ_UPLOAD_KEY_ALIAS` | key alias (e.g. `upload`) |
 | `RAFIQ_UPLOAD_KEY_PASSWORD` | key password |
+| `GOOGLE_SERVICES_JSON` *(optional)* | contents of your Firebase `google-services.json` — turns on Google sign-in and cloud backup ([GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md)) |
 
 Pushing a tag such as `v1.1.0` also builds and attaches the APK/AAB to a GitHub Release (`git tag v1.1.0 && git push origin v1.1.0`). The workflow's run number becomes the `versionCode`, so every upload to Play is automatically higher than the last.
 
@@ -85,16 +86,10 @@ Back it up somewhere safe. With Play App Signing (the default), Google holds the
 
 ## Google Play checklist
 
-1. **Create the app** in Play Console (default language, app name "Rafiq – Muslim Daily Companion", free).
-2. **App content**
-   - Privacy policy: host `docs/PRIVACY.md` (e.g. GitHub Pages) and paste the URL.
-   - Ads: "No" for the default build (answer "Yes" only if you build with ads enabled).
-   - Data safety: see the ready answers in `docs/PRIVACY.md`.
-   - Target audience: 13+ is simplest (the app is family-friendly; choosing children's age groups brings the Families policy requirements).
-   - **Exact alarm permission**: the app declares `SCHEDULE_EXACT_ALARM` so the Azan fires on time. Users grant it in-app ("Allow exact alarms"); if they don't, alerts still arrive, just possibly a little late. Declare its use as "alarms for prayer times chosen by the user" if Play asks.
-   - Foreground service (media playback) is used for Quran recitation with the screen off; describe it as "Playing Quran audio that the user started".
-3. **Store listing**: screenshots (see `docs/screenshots/`, or take your own from a device), the 512×512 icon (`assets/images/icon.png` resized), a 1024×500 feature graphic.
-4. **Release**: upload the AAB to *Internal testing* first, install from the Play link, then promote to Production.
+Everything for the first upload — listing texts in English, Urdu and Arabic, the icon, feature graphic and
+screenshots, release notes, and ready answers for data safety, content rating, permissions (exact alarm, foreground
+service) and the health apps declaration — is in **[play-store/](../play-store/README.md)**, with a step-by-step
+checklist including the closed test that new personal developer accounts must run first.
 
 ## iOS
 
@@ -112,7 +107,7 @@ or `npx expo run:ios --configuration Release` on a Mac with Xcode. Home-screen a
 | `ADMOB_ANDROID_APP_ID`, `ADMOB_IOS_APP_ID` | Your AdMob app ids (Google's test ids otherwise). |
 | `EXPO_PUBLIC_ADMOB_BANNER_ANDROID`, `EXPO_PUBLIC_ADMOB_BANNER_IOS` | Banner unit ids. |
 | `ANDROID_VERSION_CODE` | Android `versionCode`. |
-| `APP_VARIANT=development` | Installs side by side as "Rafiq (Dev)". |
+| `APP_VARIANT=development` | Installs side by side as "Rafeeq (Dev)". |
 
 **Muezzin recordings**: put licensed files in `assets/sounds/adhan/` before building — see the README in that folder.
 

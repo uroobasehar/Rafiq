@@ -20,7 +20,7 @@ export interface Theme {
 
 const ThemeContext = createContext<Theme | null>(null);
 
-export function buildTheme(isDark: boolean, lang: Language, scale: number, scheme: SchemeId = 'emerald'): Theme {
+export function buildTheme(isDark: boolean, lang: Language, scale: number, scheme: SchemeId = 'royal'): Theme {
   const script = lang === 'ar' ? 'arabic' : lang === 'ur' ? 'urdu' : 'latin';
   return {
     colors: getPalette(scheme, isDark),

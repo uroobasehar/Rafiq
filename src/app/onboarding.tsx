@@ -15,7 +15,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, spacing } from '@/theme/tokens';
 import { useApplyLocation } from '@/viewmodels/useApplyLocation';
 
-const STEPS = 4;
+const STEPS = 5;
 
 export default function Onboarding() {
   const { t, lang } = useT();
@@ -40,7 +40,7 @@ export default function Onboarding() {
     setError(null);
     try {
       apply(await detectLocation(), true);
-      setStep(2);
+      setStep(3);
     } catch (e) {
       setError(t(`location.error.${e instanceof LocationError ? e.code : 'unavailable'}`));
     } finally {
@@ -51,7 +51,7 @@ export default function Onboarding() {
   const pick = (c: City) => {
     apply(cityToLocation(c), true);
     setQ('');
-    setStep(2);
+    setStep(3);
   };
 
   const enableNotifications = async () => {
@@ -78,7 +78,7 @@ export default function Onboarding() {
 
         {step === 0 ? (
           <Animated.View entering={FadeInDown.duration(500)} style={{ flex: 1, justifyContent: 'center', gap: spacing.lg }}>
-            <Image source={require('../../assets/images/logo-mark.png')} style={{ width: 132, height: 132, alignSelf: 'center' }} contentFit="contain" accessibilityLabel="Rafiq — رفیق" />
+            <Image source={require('../../assets/images/logo-mark.png')} style={{ width: 132, height: 132, alignSelf: 'center' }} contentFit="contain" accessibilityLabel="Rafeeq — رفیق" />
             <Text variant="headline" color="onHero" align="center">
               {t('onboarding.welcome')}
             </Text>
@@ -106,6 +106,67 @@ export default function Onboarding() {
         ) : null}
 
         {step === 1 ? (
+          <Animated.View entering={FadeIn.duration(400)} style={{ flex: 1, justifyContent: 'center', gap: spacing.lg }}>
+            <Icon name="account-heart-outline" size={54} color={colors.goldSoft} style={{ alignSelf: 'center' }} />
+            <Text variant="headline" color="onHero" align="center">
+              {t('onboarding.aboutTitle')}
+            </Text>
+            <Text variant="body" color="onHeroMuted" align="center">
+              {t('onboarding.aboutText')}
+            </Text>
+            <TextInput
+              value={s.profile.name}
+              onChangeText={(name) => s.update('profile', (p) => ({ ...p, name }))}
+              placeholder={t('account.namePlaceholder')}
+              placeholderTextColor="rgba(255,255,255,0.6)"
+              style={[field, { textAlign: lang === 'en' ? 'left' : 'right', fontFamily: lang === 'en' ? fonts.latin.medium : fonts.arabic.medium }]}
+              accessibilityLabel={t('account.name')}
+            />
+            <Row gap={spacing.sm}>
+              {(['male', 'female'] as const).map((g) => {
+                const on = s.profile.gender === g;
+                return (
+                  <Pressable
+                    key={g}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => s.update('profile', (p) => ({ ...p, gender: g, asked: true }))}
+                    style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: spacing.lg, borderRadius: radius.lg, backgroundColor: on ? colors.goldSoft : 'rgba(255,255,255,0.12)' }}
+                  >
+                    <Icon name={g === 'male' ? 'account-tie-outline' : 'account-tie-woman'} size={30} color={on ? '#2C1D00' : '#FFFFFF'} />
+                    <Text variant="subtitle" color={on ? '#2C1D00' : '#FFFFFF'}>
+                      {g === 'male' ? t('account.brother') : t('account.sister')}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </Row>
+            <Text variant="caption" color="onHeroMuted" align="center">
+              {t('onboarding.aboutPrivacy')}
+            </Text>
+            <Button
+              label={t('common.continue')}
+              variant="gold"
+              size="lg"
+              icon="arrow-right"
+              onPress={() => {
+                s.update('profile', (p) => ({ ...p, name: p.name.trim(), asked: true }));
+                setStep(2);
+              }}
+            />
+            <Button
+              label={t('onboarding.skip')}
+              variant="onHero"
+              onPress={() => {
+                s.update('profile', (p) => ({ ...p, asked: true }));
+                setStep(2);
+              }}
+              style={{ alignSelf: 'center' }}
+            />
+          </Animated.View>
+        ) : null}
+
+        {step === 2 ? (
           <Animated.View entering={FadeIn.duration(400)} style={{ flex: 1, gap: spacing.lg }}>
             <Icon name="map-marker-radius" size={54} color={colors.goldSoft} style={{ alignSelf: 'center' }} />
             <Text variant="headline" color="onHero" align="center">
@@ -140,7 +201,7 @@ export default function Onboarding() {
           </Animated.View>
         ) : null}
 
-        {step === 2 ? (
+        {step === 3 ? (
           <Animated.View entering={FadeIn.duration(400)} style={{ flex: 1, gap: spacing.lg }}>
             <Icon name="calculator-variant-outline" size={50} color={colors.goldSoft} style={{ alignSelf: 'center' }} />
             <Text variant="headline" color="onHero" align="center">
@@ -167,11 +228,11 @@ export default function Onboarding() {
                 { value: 'hanafi', label: t('madhab.hanafi') },
               ]}
             />
-            <Button label={t('common.continue')} variant="gold" size="lg" icon="arrow-right" onPress={() => setStep(3)} />
+            <Button label={t('common.continue')} variant="gold" size="lg" icon="arrow-right" onPress={() => setStep(4)} />
           </Animated.View>
         ) : null}
 
-        {step === 3 ? (
+        {step === 4 ? (
           <Animated.View entering={FadeIn.duration(400)} style={{ flex: 1, justifyContent: 'center', gap: spacing.lg }}>
             <Icon name="bell-ring-outline" size={56} color={colors.goldSoft} style={{ alignSelf: 'center' }} />
             <Text variant="headline" color="onHero" align="center">

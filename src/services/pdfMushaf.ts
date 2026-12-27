@@ -66,16 +66,16 @@ async function register(id: string, file: File, name: string, source: PdfMushaf[
   return m;
 }
 
-/** Id of Rafiq's own 16-line PDF Mushaf (assets/mushaf/rafiq-16-line.pdf, built by scripts/build-pdf-mushaf.mjs). */
+/** Id of Rafeeq's own 16-line PDF Mushaf (assets/mushaf/rafiq-16-line.pdf, built by scripts/build-pdf-mushaf.mjs). */
 export const BUILTIN_PDF_ID = 'builtin-16';
-export const BUILTIN_PDF_NAME = 'Rafiq Mushaf · 16';
-/** Bumped whenever assets/mushaf/rafiq-16-line.pdf is rebuilt with a new design (2 = Indo-Pak border, v1.4). */
-export const BUILTIN_PDF_VERSION = 2;
+export const BUILTIN_PDF_NAME = 'Rafeeq Mushaf · 16';
+/** Bumped whenever assets/mushaf/rafiq-16-line.pdf is rebuilt with a new design (2 = Indo-Pak border, v1.4; 3 = surah cards with the Bismillah inside, v1.5). */
+export const BUILTIN_PDF_VERSION = 3;
 
 let builtinPending: Promise<PdfMushaf> | null = null;
 
 /**
- * Rafiq's own PDF Mushaf, shipped inside the app: the 16-line Taj Company page and line breaks set from the verified
+ * Rafeeq's own PDF Mushaf, shipped inside the app: the 16-line Taj Company page and line breaks set from the verified
  * text. Copied out of the app bundle into the app's files on first use, then registered like any other PDF.
  */
 export function ensureBuiltinPdf(): Promise<PdfMushaf> {
