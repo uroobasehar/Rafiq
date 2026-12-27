@@ -69,8 +69,19 @@ export default function CycleScreen() {
     void syncCycle().then(() => rescheduleAll('cycle'));
   }, [cycle.periods, cycle.muteAzan, cycle.remindEnd]);
 
+  // The choice is when it happened: "before Fajr", "after Fajr" … "after Isha". Stored as the first prayer not
+  // prayed (start) or the first prayer prayed again (end); 'tomorrow' = after Isha.
+  const order = (p: PrayerName | 'tomorrow') => (p === 'tomorrow' ? PRAYERS.length : PRAYERS.indexOf(p));
+  const afterLabel = (p: PrayerName | 'tomorrow') => (p === 'fajr' ? t('cycle.beforeFajr') : t('cycle.afterPrayer', { prayer: t(`prayers.${PRAYERS[order(p) - 1]}`) }));
+  // A period that ends on the day it began must end after it began.
+  const invalid =
+    picking === 'end' && !!active && pick === active.start && order(prayerPick) <= order((active.from ?? 'fajr') as PrayerName);
   const commit = () => {
-    if (picking === 'start') startPeriod(pick, prayerPick === 'tomorrow' ? 'fajr' : prayerPick);
+    if (invalid) return;
+    if (picking === 'start') {
+      if (prayerPick === 'tomorrow') startPeriod(addDays(pick, 1), 'fajr');
+      else startPeriod(pick, prayerPick);
+    }
     if (picking === 'end') endPeriod(pick, prayerPick === 'tomorrow' ? null : prayerPick);
     setPicking(null);
   };
@@ -112,20 +123,19 @@ export default function CycleScreen() {
             </Text>
             <DayStepper value={pick} onChange={setPick} max={today} min={picking === 'end' && active ? active.start : addDays(today, -40)} />
             <Text variant="label" color="onTertiaryContainer" align="center">
-              {picking === 'start' ? t('cycle.fromPrayer') : t('cycle.resumePrayer')}
+              {picking === 'start' ? t('cycle.whenStart') : t('cycle.whenEnd')}
             </Text>
             <Row gap={6} wrap justify="center">
-              {PRAYERS.map((p) => (
-                <Chip key={p} compact label={t(`prayers.${p}`)} selected={prayerPick === p} onPress={() => setPrayerPick(p)} />
+              {([...PRAYERS, 'tomorrow'] as (PrayerName | 'tomorrow')[]).map((p) => (
+                <Chip key={p} compact label={afterLabel(p)} selected={prayerPick === p} onPress={() => setPrayerPick(p)} />
               ))}
-              {picking === 'end' ? <Chip compact label={t('cycle.tomorrow')} selected={prayerPick === 'tomorrow'} onPress={() => setPrayerPick('tomorrow')} /> : null}
             </Row>
-            <Text variant="caption" color="onTertiaryContainer" align="center" style={{ opacity: 0.8 }}>
-              {picking === 'start' ? t('cycle.fromPrayerHint') : t('cycle.resumePrayerHint')}
+            <Text variant="caption" color={invalid ? 'error' : 'onTertiaryContainer'} align="center" style={{ opacity: invalid ? 1 : 0.8 }}>
+              {invalid ? t('cycle.endBeforeStart') : picking === 'start' ? t('cycle.fromPrayerHint') : t('cycle.resumePrayerHint')}
             </Text>
             <Row gap={8} justify="center">
               <Button label={t('common.cancel')} variant="text" onPress={() => setPicking(null)} />
-              <Button label={t('common.save')} icon="check" onPress={commit} />
+              <Button label={t('common.save')} icon="check" onPress={commit} disabled={invalid} />
             </Row>
           </View>
         ) : (

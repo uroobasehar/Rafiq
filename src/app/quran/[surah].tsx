@@ -138,9 +138,11 @@ export default function SurahReader() {
             ayahCount={surah.data.ayahCount}
             rukuCount={surah.data.rukuCount}
             revelation={surah.data.revelation}
-            height={56}
+            height={58}
+            // As printed: the Bismillah in the band's centre, except al-Fatihah (it is verse 1), at-Tawbah (none)
+            // and al-Baqarah, whose Bismillah follows on its own line.
             bismillah={
-              surahNo !== 1 && surahNo !== 9
+              surahNo !== 1 && surahNo !== 9 && surahNo !== 2
                 ? (size: number, lh: number) => (
                     <RNText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: settings.quranFont === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center', ...inkRoomStyle(settings.quranFont === 'hafs' ? 'hafs' : 'amiri', size, lh) }}>
                       {adaptQuranText(BISMILLAH, settings.quranFont)}
@@ -148,9 +150,11 @@ export default function SurahReader() {
                   )
                 : null
             }
-            bismillahHeight={60}
-            bismillahSize={26}
+            bismillahSize={21}
           />
+          {surahNo === 2 ? (
+            <QuranText center>{BISMILLAH}</QuranText>
+          ) : null}
           <Row gap={8} wrap justify="center">
             <Chip icon="play-circle-outline" label={t('audio.playSurah')} onPress={() => void playSurah(surahNo, 1)} />
             <Chip

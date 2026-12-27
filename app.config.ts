@@ -73,7 +73,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: 'rafeeq-muslim-companion',
     description: 'Rafeeq — Muslim Daily Companion: prayer times, Azan, Quran, Qibla, adhkar, planner and more.',
     scheme: 'rafeeq',
-    version: '1.6.0',
+    version: '1.6.1',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     userInterfaceStyle: 'automatic',

@@ -43,6 +43,8 @@ const verses = db
 const lines = db
   .prepare('SELECT page, line, type, centered, first_word AS firstWord, last_word AS lastWord, surah FROM layout_lines WHERE layout = ? ORDER BY page, line')
   .all(LAYOUT);
+// The first word of each para (2–30) is set in bold, as in printed copies.
+const paraFirstWords = new Set(db.prepare('SELECT a.wid FROM juzs j JOIN ayahs a ON a.id = j.first_ayah_id WHERE j.id > 1').all().map((r) => r.wid));
 db.close();
 
 const byPage = new Map();
@@ -109,19 +111,17 @@ for (let page = 1; page <= LAYOUT_PAGES[LAYOUT]; page++) {
     .map((l, i) => {
       if (l.type === 'surah') {
         const s = surahs[l.surah - 1];
-        // Every surah gets the same title band (name, revelation, ayah and ruku counts; a plain centre). A Bismillah
-        // line printed under the heading joins it as a second row, in its own cartouche at nearly the text's size.
-        const joined = rows[i + 1]?.type === 'bismillah';
-        const band = `<div class="sh"><span class="sb"><b>${esc(`سورة ${s.nameAr}`)}</b><small>${esc(`${ar(s.id)} · ${s.revelation === 'meccan' ? 'مكية' : 'مدنية'}`)}</small></span><span class="gap"></span><span class="sb"><small>${esc(`آياتها ${ar(s.ayahCount)}`)}</small><small>${esc(`ركوعاتها ${ar(s.rukuCount)}`)}</small></span></div>`;
-        if (!joined) {
-          // Heading and Bismillah printed on one line: the Bismillah sits in the band's centre, as large as it fits.
-          const inline = s.id !== 1 && s.id !== 9 ? band.replace('<span class="gap"></span>', `<span class="bc">${BISMILLAH}</span>`) : band;
-          return `<div class="row">${inline}</div>`;
+        // As printed: a heading with the Bismillah on one line has the name box on the right, the Bismillah in the
+        // centre and the counts on the left. Al-Fatihah (its Bismillah is verse 1), at-Tawbah (none) and surahs whose
+        // Bismillah follows on its own line (al-Baqarah…) carry the name in the centre between the two counts.
+        const ownLine = rows[i + 1]?.type === 'bismillah';
+        const kind = s.revelation === 'meccan' ? 'مكية' : 'مدنية';
+        if (!ownLine && s.id !== 1 && s.id !== 9) {
+          return `<div class="row"><div class="sh"><span class="sb"><b>${esc(`سورة ${s.nameAr}`)}</b><small>${esc(`${ar(s.id)} · ${kind}`)}</small></span><span class="bc">${BISMILLAH}</span><span class="sb"><small>${esc(`آياتها ${ar(s.ayahCount)}`)}</small><small>${esc(`ركوعاتها ${ar(s.rukuCount)}`)}</small></span></div></div>`;
         }
-        return `<div class="row dbl"><div class="hb">${band}<div class="bm"><span>${BISMILLAH}</span></div></div></div>`;
+        return `<div class="row"><div class="sh"><span class="sb"><small class="one">${esc(`آياتها ${ar(s.ayahCount)}`)}</small></span><span class="nm"><b>${esc(`سورة ${s.nameAr}`)}</b> ${esc(kind)}</span><span class="sb"><small class="one">${esc(`ركوعاتها ${ar(s.rukuCount)}`)}</small></span></div></div>`;
       }
-      // Already inside the heading card above it.
-      if (l.type === 'bismillah' && rows[i - 1]?.type === 'surah') return '';
+      // A Bismillah with its own line: a text line at the page's size, as al-Baqarah's is printed.
       if (l.type === 'bismillah') return `<div class="row"><div class="ln c bism">${BISMILLAH}</div></div>`;
       const toks = lineTokens(l, versesFor(l.firstWord, l.lastWord));
       for (const tk of toks) {
@@ -134,7 +134,7 @@ for (let page = 1; page <= LAYOUT_PAGES[LAYOUT]; page++) {
       // Ids that render nothing (a word standing for two ids) are still covered.
       for (let w = l.firstWord; w <= l.lastWord; w++) seen[w] = 1;
       const marks = lineMarkers(l, versesFor(l.firstWord, l.lastWord), 'indopak');
-      const words = toks.map((tk) => (tk.text == null ? `<span class="n">${ar(tk.ayah)}</span>` : `<span>${esc(tk.text)}</span>`)).join('');
+      const words = toks.map((tk) => (tk.text == null ? `<span class="n">${ar(tk.ayah)}</span>` : `<span${paraFirstWords.has(Number(tk.key)) ? ' class="pw"' : ''}>${esc(tk.text)}</span>`)).join('');
       const gutter = marks.length ? `<div class="gut ${outer}">${marginHtml(marks)}</div>` : '';
       return `<div class="row">${gutter}<div class="ln${l.centered || short ? ' c' : ''}">${words}</div></div>`;
     })
@@ -189,6 +189,7 @@ html, body { background: var(--paper); }
 .ln.c { justify-content: center; gap: 0.35em; }
 .ln span { display: inline-block; }
 .ln .n { color: var(--ink); }
+.ln .pw { font-weight: 700; }
 .bism { color: var(--ink); }
 .row.dbl { height: calc(158.4mm / 8); }
 .sh { flex: 1; height: calc(158.4mm / 16 * 0.86); display: flex; justify-content: space-between; align-items: center; gap: 1.4mm; border: 0.35mm solid var(--rule); outline: 0.15mm solid var(--rule); outline-offset: 0.35mm; border-radius: 0.6mm; padding: 0.8mm 1.2mm;
@@ -197,6 +198,9 @@ html, body { background: var(--paper); }
 .sh .sb b { font-size: 7.4pt; font-weight: 700; }
 .sh .sb small { font-size: 5.6pt; }
 .sh .gap { flex: 1; }
+.sh .nm { flex: 1; height: 100%; display: flex; justify-content: center; align-items: center; gap: 1.2mm; background: var(--paper); border: 0.25mm solid var(--rule); border-radius: 4mm; font-family: Naskh; font-size: 9pt; color: var(--ink); white-space: nowrap; }
+.sh .nm b { font-size: 11pt; font-weight: 700; }
+.sh .sb small.one { font-size: 6.6pt; }
 .sh .bc { flex: 1; height: 100%; display: flex; justify-content: center; align-items: center; background: var(--paper); border: 0.25mm solid var(--rule); border-radius: 4mm; font-family: Hafs; font-size: 15.5pt; color: var(--ink); white-space: nowrap; }
 .hb { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 0.5mm; }
 .hb .sh { flex: 0 0 auto; }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.1 — 27 December 2026
+
+- **Surah headings as in printed Indo-Pak copies**: al-Fatihah and at-Tawbah show the name in the centre of the title bar (ayah count right, ruku count left); al-Baqarah does too, with its Bismillah as a text line below; every other surah printed with its Bismillah on the heading line has the name on the right, the Bismillah in the centre and the counts on the left. Surahs whose Bismillah has a line of its own in the layout (most of the 15-line Madani pages) follow al-Baqarah's form. The same in the verse reader and the built-in PDF; the boxes read right to left in every app language.
+- **The first word of each para** (2–30) is set in bold in the Mushaf and the built-in PDF.
+- **My cycle**: the start and end are chosen as "before Fajr", "after Fajr" … "after Isha"; prayers after the end that day can be ticked as usual. An end earlier than the start on the same day can't be saved. Home and the Prayer tab update at once.
+
 ## 1.6.0 — 27 December 2026
 
 **New**

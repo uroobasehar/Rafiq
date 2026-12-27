@@ -18,7 +18,7 @@ import { Button, Chip, IconButton, Row, Sheet, Text } from '@/components/ui';
 import { toArabicIndic, toDateKey } from '@/core/time';
 import { LAYOUT_LINES, LAYOUT_PAGES, lineFontSize, lineTokens, MIN_GAP_EM, pageWidthFontSize, type LayoutId } from '@/core/mushafLayout';
 import { JUZ_QUARTER_NAME, juzQuarterAt, lineMarkers, markerStyleFor, PARA_NAMES, QUARTER_GLYPH, type Marker } from '@/core/mushafMarkers';
-import { getJuzStartPage, getLayoutPage, getSurahs, pageIn, toggleBookmark, type Ayah, type LayoutPage, type Surah } from '@/data/repositories/quranRepository';
+import { getJuzList, getJuzStartPage, getLayoutPage, getSurahs, pageIn, toggleBookmark, type Ayah, type LayoutPage, type Surah } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
 import { activePdf, BUILTIN_PDF_ID, BUILTIN_PDF_VERSION, ensureBuiltinPdf, pdfSupported } from '@/services/pdfMushaf';
 import { playSurah, useAudio } from '@/services/quranAudio';
@@ -146,6 +146,8 @@ const MushafPage = memo(function MushafPage({
     [data, showMarks, layout],
   );
   const versesById = useMemo(() => new Map((data?.verses ?? []).map((v) => [v.id, v])), [data]);
+  // The verse each para (2–30) opens with: its first word is set in bold, as in printed copies.
+  const paraStarts = useAsync(async () => new Set((await getJuzList()).filter((j) => j.id > 1).map((j) => j.firstAyahId)), []);
   const first = data?.verses[0];
   const tajweed = useTajweed(first?.id, data?.verses[data.verses.length - 1]?.id);
   const fontFamily = font === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri;
@@ -203,15 +205,16 @@ const MushafPage = memo(function MushafPage({
             if (line.type === 'surah') {
               const s = line.surah ?? 0;
               const info = surahs[s - 1];
-              // A Bismillah line printed under the heading joins the heading: every surah gets the same card,
-              // centred in the space its lines take.
-              const joined = rows[i + 1]?.line.type === 'bismillah';
-              const lastRow = joined ? i + 1 === rows.length - 1 : isLast;
-              // A heading printed with its Bismillah on one line takes the whole line; one with its own Bismillah row, a little less.
-              const bandH = Math.round(Math.min(lineH * (joined ? 0.92 : 0.98), 58));
+              // As printed: where the Bismillah has a line of its own after the heading (al-Baqarah; most 15-line
+              // surahs, whose Bismillah may open the next page), the band carries the name in its centre and the
+              // Bismillah follows as a text line. Where the print puts both on one line, the Bismillah sits in the
+              // band's centre. Al-Fatihah (Bismillah = verse 1) and at-Tawbah (none) carry the name.
+              const ownLine = rows[i + 1]?.line.type === 'bismillah' || (layout === 15 && isLast && s !== 1 && s !== 9);
+              const inBand = !ownLine && s !== 1 && s !== 9;
+              const bandH = Math.round(Math.min(lineH * 0.96, 58));
               return row(
                 `s${line.line}`,
-                <View style={{ height: joined ? lineH * 2 : lineH, justifyContent: 'center' }}>
+                <View style={{ height: lineH, justifyContent: 'center' }}>
                   <SurahTitleCard
                     id={`${layout}-${page}-${s}`}
                     surah={s}
@@ -220,9 +223,8 @@ const MushafPage = memo(function MushafPage({
                     rukuCount={info?.rukuCount ?? 0}
                     revelation={info?.revelation ?? 'meccan'}
                     height={bandH}
-                    // The Bismillah under the band at nearly the page's own size, as in printed copies.
                     bismillah={
-                      s !== 1 && s !== 9
+                      inBand
                         ? (size: number, lh: number) => (
                             <RNText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center', ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', size, lh) }}>
                               {adaptQuranText(BISMILLAH, font)}
@@ -230,22 +232,19 @@ const MushafPage = memo(function MushafPage({
                           )
                         : null
                     }
-                    inline={!joined}
-                    bismillahHeight={lineH * 2 - bandH - 2}
-                    // In its own row: nearly the page's text size. Inside a one-line band: as large as the cartouche allows.
-                    bismillahSize={joined ? Math.min(Math.round(fs * 1.08), Math.round((lineH * 2 - bandH - 2) * 0.5), Math.floor(innerW / 8.4)) : Math.min(Math.round(fs * 0.95), Math.round((bandH - 6) * 0.8), Math.floor((innerW * 0.68) / 7.4))}
+                    // As large as the cartouche allows, close to the page's text size.
+                    bismillahSize={Math.min(Math.round(fs * 0.95), Math.round((bandH - 6) * 0.8), Math.floor((innerW * 0.68) / 7.4))}
                   />
                 </View>,
                 null,
-                { ruled: ruled && !lastRow },
+                { ruled: ruled && !isLast },
               );
             }
             if (line.type === 'bismillah') {
-              // Already inside the heading card above it.
-              if (rows[i - 1]?.line.type === 'surah') return null;
+              // Its own line, at the page's text size, as al-Baqarah's is printed.
               return row(
                 `b${line.line}`,
-                <RNText style={{ fontFamily, fontSize: fs, lineHeight: lineH, textAlign: 'center', color: colors.primary }}>{adaptQuranText(BISMILLAH, font)}</RNText>,
+                <RNText style={{ fontFamily, fontSize: fs, lineHeight: lineH, textAlign: 'center', color: colors.onSurface, ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', fs, lineH) }}>{adaptQuranText(BISMILLAH, font)}</RNText>,
                 null,
                 { ruled: ruled && !isLast, height: lineH },
               );
@@ -265,6 +264,7 @@ const MushafPage = memo(function MushafPage({
                     lineHeight: lineH,
                     color: tk.text == null ? colors.gold : playing === tk.ayahId ? colors.primary : colors.onSurface,
                     backgroundColor: hl ? colors.ayahHighlight : 'transparent',
+                    ...(tk.text != null && v && paraStarts.data?.has(v.id) && Number(tk.key) === v.wid ? { fontWeight: 'bold' as const } : null),
                     ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', lfs, lineH),
                   };
                   if (tajweed && tk.text != null) {

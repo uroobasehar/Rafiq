@@ -21,6 +21,9 @@ export async function syncCycle(): Promise<void> {
   const today = todayKey();
   const dates = periods.flatMap((p) => periodDates(p, today));
   await syncExcusedPrayers(periods.flatMap((p) => excusedPrayers(p, today)), today);
+  // Home and the Prayer tab show the change straight away.
+  const { bumpData } = await import('@/viewmodels/common');
+  bumpData();
   if (!dates.length) return;
   const from = dates.reduce((a, b) => (a < b ? a : b));
   const fasts = await getFasts(from, today);

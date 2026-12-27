@@ -1,9 +1,9 @@
 <en-US>
-New: My fasts — track Ramadan make-up days, vows and other fasts, with reminders before Ashura, Arafah and Shawwal. Optional verse on the lock-screen wallpaper. Sunset time. Separate EN/UR switch on every card. Fixed: tajweed colours no longer widen lines, larger Bismillah in surah headings, prayer ticks respond at once, rest days can't be ticked by mistake.
+New: My fasts — track Ramadan make-up days, vows and other fasts, with reminders before Ashura, Arafah and Shawwal. Optional verse on the lock-screen wallpaper. Sunset time. Separate EN/UR switch on every card. Surah headings and Bismillah as in printed Indo-Pak copies, first word of each para in bold. Fixed: tajweed colours no longer widen lines, prayer ticks respond at once.
 </en-US>
 <ur>
-نیا: میرے روزے — رمضان کی قضا، منتوں اور دوسرے روزوں کا حساب، عاشورا، عرفہ اور شوال سے پہلے یاد دہانی۔ لاک اسکرین وال پیپر پر آیت۔ غروب کا وقت۔ ہر کارڈ کا اپنا اردو/انگریزی بٹن۔ درستیاں: تجوید کے رنگوں سے سطر نہیں پھیلتی، سورت کے عنوان میں بڑی بسم اللہ، نماز کا نشان فوراً لگتا ہے، ایام کے دن غلطی سے نشان نہیں لگتا۔
+نیا: میرے روزے — رمضان کی قضا، منتوں اور دوسرے روزوں کا حساب، عاشورا، عرفہ اور شوال سے پہلے یاد دہانی۔ لاک اسکرین وال پیپر پر آیت۔ غروب کا وقت۔ ہر کارڈ کا اپنا اردو/انگریزی بٹن۔ سورتوں کے عنوان اور بسم اللہ چھپے مصحف کی طرح، ہر پارے کا پہلا لفظ نمایاں۔ درستیاں: تجوید کے رنگوں سے سطر نہیں پھیلتی، نماز کا نشان فوراً لگتا ہے۔
 </ur>
 <ar>
-جديد: صيامي — تابع قضاء رمضان والنذور وغيرها مع تذكير قبل عاشوراء وعرفة وست شوال. آية على خلفية شاشة القفل اختياريًا. وقت الغروب. زر EN/UR مستقل لكل بطاقة. إصلاحات: ألوان التجويد لا توسّع السطر، بسملة أكبر في عناوين السور، علامة الصلاة فورية، ولا تُعلَّم أيام العذر خطأً.
+جديد: صيامي — تابع قضاء رمضان والنذور مع تذكير قبل عاشوراء وعرفة وست شوال. آية على خلفية شاشة القفل. وقت الغروب. زر EN/UR مستقل لكل بطاقة. عناوين السور والبسملة كالمصحف المطبوع، والكلمة الأولى من كل جزء بخط عريض. إصلاحات: ألوان التجويد لا توسّع السطر، وعلامة الصلاة فورية.
 </ar>

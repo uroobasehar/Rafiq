@@ -1,6 +1,6 @@
 {
   "name": "rafeeq-muslim-companion",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/amiri-quran": "^0.4.1",
