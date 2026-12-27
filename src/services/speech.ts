@@ -4,7 +4,8 @@
  * a session restarts it quietly until the reciter presses stop, joining all the recognised text together.
  */
 import { ExpoSpeechRecognitionModule, type ExpoSpeechRecognitionOptions } from 'expo-speech-recognition';
-import { Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
+import i18n from '@/i18n';
 
 export type SpeechState = 'starting' | 'listening' | 'stopped';
 export type SpeechProblem = 'permission' | 'unavailable' | 'language' | 'network' | 'offlineModel' | 'other';
@@ -58,6 +59,28 @@ export async function downloadOfflineArabic(): Promise<'done' | 'started' | 'fai
   } catch {
     return 'failed';
   }
+}
+
+/** Opens the phone's voice-input settings (where Google's offline speech languages are), or the app's settings. */
+export async function openVoiceSettings(): Promise<void> {
+  if (Platform.OS !== 'android') return void Linking.openSettings();
+  try {
+    await Linking.sendIntent('android.settings.VOICE_INPUT_SETTINGS');
+  } catch {
+    await Linking.openSettings().catch(() => undefined);
+  }
+}
+
+/**
+ * Many phones (Samsung among them) have no Arabic in Android's own on-device recogniser, so the one-tap download
+ * fails there. Arabic for offline use then comes from Google's speech settings: this explains the steps and opens
+ * the voice-input settings.
+ */
+export function explainOfflineArabic(): void {
+  Alert.alert(i18n.t('hifzOffline.manualTitle'), i18n.t('hifzOffline.manualSteps'), [
+    { text: i18n.t('common.close'), style: 'cancel' },
+    { text: i18n.t('hifzOffline.openSettings'), onPress: () => void openVoiceSettings() },
+  ]);
 }
 
 export interface ListenOptions {

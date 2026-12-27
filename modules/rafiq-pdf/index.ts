@@ -24,3 +24,13 @@ interface RafiqPdfNative {
 
 /** The native PDF renderer, or null where it isn't compiled in (web, tests, Expo Go). */
 export default requireOptionalNativeModule<RafiqPdfNative>('RafiqPdf');
+
+interface LockScreenNative {
+  /** Draws the verse and sets it as the lock-screen wallpaper only (the home screen keeps its own). */
+  setAyahWallpaper(arabic: string, translation: string, reference: string, urdu: boolean, dark: boolean): Promise<boolean>;
+  /** Puts the lock screen back on the home-screen wallpaper. */
+  clearAyahWallpaper(): Promise<boolean>;
+}
+
+/** The lock-screen verse picture (Android only), or null where it isn't compiled in. */
+export const LockScreen = requireOptionalNativeModule<LockScreenNative>('RafeeqLockScreen');

@@ -1,2 +1,4 @@
-<manifest>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- The optional verse on the lock-screen wallpaper (granted at install, no prompt). -->
+  <uses-permission android:name="android.permission.SET_WALLPAPER" />
 </manifest>

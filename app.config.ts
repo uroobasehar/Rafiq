@@ -73,7 +73,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: 'rafeeq-muslim-companion',
     description: 'Rafeeq — Muslim Daily Companion: prayer times, Azan, Quran, Qibla, adhkar, planner and more.',
     scheme: 'rafeeq',
-    version: '1.5.0',
+    version: '1.6.0',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     userInterfaceStyle: 'automatic',
@@ -112,6 +112,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'android.permission.FOREGROUND_SERVICE',
         'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
         'android.permission.RECORD_AUDIO',
+        'android.permission.SET_WALLPAPER',
       ],
       blockedPermissions: [
         'android.permission.ACCESS_BACKGROUND_LOCATION',
@@ -160,7 +161,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ],
       ['expo-sqlite', { enableFTS: true }],
       'expo-localization',
-      'expo-font',
+      // Embedded for the native lock-screen verse picture (the app itself loads its fonts at runtime).
+      ['expo-font', { fonts: ['./assets/fonts/UthmanicHafs.otf', './node_modules/@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf'] }],
       'expo-background-task',
       'expo-sharing',
       'expo-image',

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ArabicText, TranslationText } from '@/components/islamic';
@@ -6,6 +7,7 @@ import { Badge, Button, Card, Chip, HeroCard, Icon, Row, SectionHeader, Segmente
 import { ramadanInfo } from '@/core/hijri';
 import { addDays, clockParts, formatGregorian, keyToUtcNoon, localizeDigits, zonedDateTime } from '@/core/time';
 import { DUAS } from '@/data/content';
+import { ramadanLeft } from '@/core/fasting';
 import { getFastingTotals, getFasts, type FastKind, type FastStatus } from '@/data/repositories/activityRepository';
 import { intlLocale, useT } from '@/i18n';
 import { useSettings } from '@/stores/settingsStore';
@@ -33,7 +35,9 @@ export default function RamadanScreen() {
   const untilDays = Math.floor(untilMs / 86400000);
   const countdownClock = clockParts(untilMs % 86400000);
   const days = Array.from({ length: info.length }, (_, i) => addDays(info.startKey, i));
-  const qadaOwed = Math.max(0, (totals.data?.missedRamadan ?? 0) - (totals.data?.qadaDone ?? 0));
+  // Days owed from the log, plus earlier ones added in My fasts.
+  const extraQada = useSettings((s) => s.fasts.extraQada);
+  const qadaOwed = ramadanLeft(totals.data?.missedRamadan ?? 0, extraQada, totals.data?.qadaDone ?? 0);
   const cycle: (FastStatus | null)[] = ['fasted', 'missed', 'excused', null];
 
   return (
@@ -94,7 +98,10 @@ export default function RamadanScreen() {
         <StatTile icon="calendar-remove" value={String(qadaOwed)} label={t('fasting.qadaOwed')} tint={colors.warning} compact />
         <StatTile icon="heart-outline" value={String(totals.data?.voluntary ?? 0)} label={t('fasting.voluntary')} tint={colors.secondary} compact />
       </Row>
-      <Button label={t('fasting.logToday')} icon="plus" variant="tonal" onPress={() => setLogSheet(true)} />
+      <Row gap={8}>
+        <Button label={t('fasting.logToday')} icon="plus" variant="tonal" onPress={() => setLogSheet(true)} style={{ flexGrow: 1, flexBasis: 140 }} />
+        <Button label={t('features.fasts')} icon="hand-heart-outline" variant="outlined" onPress={() => router.push('/fasts')} style={{ flexGrow: 1, flexBasis: 140 }} />
+      </Row>
 
       <Segmented
         value={tab}

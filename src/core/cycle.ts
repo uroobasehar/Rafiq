@@ -3,12 +3,17 @@
  * Everything here is arithmetic on her dates; the app gives no fiqh rulings (schools differ on minimum and maximum
  * lengths and on istihada), and says so where it shows predictions.
  */
+import { PRAYERS, type PrayerName } from './prayer';
 import { addDays, type DateKey } from './time';
 
 export interface Period {
   start: DateKey;
   /** Last day (inclusive); null while it is still going on. */
   end: DateKey | null;
+  /** First prayer she did not pray on the start day (earlier ones that day are prayed as usual). Absent = Fajr. */
+  from?: PrayerName;
+  /** First prayer she prays again on the end day (earlier ones that day are excused). Absent or null = none that day. */
+  resume?: PrayerName | null;
 }
 
 export const DEFAULT_CYCLE = 28;
@@ -29,7 +34,7 @@ export function normalise(periods: Period[]): Period[] {
       prev.start = p.start < prev.start ? p.start : prev.start;
       continue;
     }
-    out.push({ start: p.start, end: p.end && p.end < p.start ? p.start : p.end });
+    out.push({ ...p, end: p.end && p.end < p.start ? p.start : p.end });
   }
   return out;
 }
@@ -44,6 +49,23 @@ export function periodDates(p: Period, today: DateKey): DateKey[] {
   const last = p.end ?? today;
   const out: DateKey[] = [];
   for (let d = p.start, i = 0; d <= last && d <= today && i < 40; d = addDays(d, 1), i++) out.push(d);
+  return out;
+}
+
+/**
+ * The excused prayers of each day of a period (up to today): every prayer, except before `from` on the first day
+ * and from `resume` on the last day.
+ */
+export function excusedPrayers(p: Period, today: DateKey): { date: DateKey; prayers: PrayerName[] }[] {
+  const out: { date: DateKey; prayers: PrayerName[] }[] = [];
+  for (const d of periodDates(p, today)) {
+    let first = 0;
+    let last: number = PRAYERS.length;
+    if (d === p.start && p.from) first = Math.max(0, PRAYERS.indexOf(p.from));
+    if (p.end && d === p.end && p.resume) last = Math.max(0, PRAYERS.indexOf(p.resume));
+    const prayers = PRAYERS.slice(first, last);
+    if (prayers.length) out.push({ date: d, prayers });
+  }
   return out;
 }
 

@@ -100,3 +100,46 @@ export async function clearHourlyAyah(): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(HOURLY_ID).catch(() => undefined);
   await Notifications.dismissNotificationAsync(HOURLY_ID).catch(() => undefined);
 }
+
+const WALLPAPER_KEY = 'lock-wallpaper-ayah';
+
+/**
+ * The verse of the hour as the lock-screen picture (Android). Android lets no app draw on the lock screen, but an
+ * app may set the lock-screen wallpaper; it is renewed with each new verse (on launch and by the background task).
+ */
+export async function refreshLockWallpaper(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const s = settings();
+  if (!s.notifications?.lockWallpaper) return;
+  try {
+    const { LockScreen } = await import('../../modules/rafiq-pdf');
+    if (!LockScreen) return;
+    const Storage = (await import('expo-sqlite/kv-store')).default;
+    const [surah, ayah] = ayahOfTheHour(new Date(), s.location?.timeZone);
+    const pref = s.homeTranslation ?? 'auto';
+    const trLang = pref === 'auto' ? (s.language === 'ur' ? 'ur' : 'en') : pref;
+    const key = `${surah}:${ayah}:${trLang}`;
+    if (Storage.getItemSync(WALLPAPER_KEY) === key) return;
+    const [a, meta] = await Promise.all([getAyah(surah, ayah), getSurah(surah)]);
+    if (!a) return;
+    const name = trLang === 'ur' ? meta?.nameAr : meta?.nameTranslit;
+    await LockScreen.setAyahWallpaper(a.text, trLang === 'ur' ? a.ur : a.en, `${name ?? ''} · ${surah}:${ayah}`, trLang === 'ur', false);
+    Storage.setItemSync(WALLPAPER_KEY, key);
+  } catch {
+    // the phone refused (some launchers lock the wallpaper): nothing else to do
+  }
+}
+
+/** Puts the lock screen back on the home wallpaper, if the verse picture had been set. */
+export async function clearLockWallpaper(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    const Storage = (await import('expo-sqlite/kv-store')).default;
+    if (!Storage.getItemSync(WALLPAPER_KEY)) return;
+    const { LockScreen } = await import('../../modules/rafiq-pdf');
+    await LockScreen?.clearAyahWallpaper();
+    Storage.removeItemSync(WALLPAPER_KEY);
+  } catch {
+    // non-critical
+  }
+}

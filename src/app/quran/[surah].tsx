@@ -13,6 +13,7 @@ import { LangToggle } from '@/components/ScriptureCard';
 import { useTajweed } from '@/components/Tajweed';
 import { toast } from '@/components/Toaster';
 import { Badge, Card, Chip, IconButton, Row, Sheet, Text } from '@/components/ui';
+import { inkRoomStyle } from '@/components/ui/Text';
 import { markerStyleFor, startMarkers } from '@/core/mushafMarkers';
 import { toDateKey } from '@/core/time';
 import { getAyahsBySurah, getBookmarkedAyahs, getSurah, pageIn, toggleBookmark, type Ayah } from '@/data/repositories/quranRepository';
@@ -137,16 +138,18 @@ export default function SurahReader() {
             ayahCount={surah.data.ayahCount}
             rukuCount={surah.data.rukuCount}
             revelation={surah.data.revelation}
-            height={62}
-            centre={
+            height={56}
+            bismillah={
               surahNo !== 1 && surahNo !== 9
-                ? (size, lh) => (
-                    <RNText numberOfLines={1} style={{ fontFamily: settings.quranFont === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center' }}>
+                ? (size: number, lh: number) => (
+                    <RNText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: settings.quranFont === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center', ...inkRoomStyle(settings.quranFont === 'hafs' ? 'hafs' : 'amiri', size, lh) }}>
                       {adaptQuranText(BISMILLAH, settings.quranFont)}
                     </RNText>
                   )
                 : null
             }
+            bismillahHeight={60}
+            bismillahSize={26}
           />
           <Row gap={8} wrap justify="center">
             <Chip icon="play-circle-outline" label={t('audio.playSurah')} onPress={() => void playSurah(surahNo, 1)} />

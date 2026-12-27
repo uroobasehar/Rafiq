@@ -1,5 +1,5 @@
 import React from 'react';
-import { TajweedPieces, type TajweedLookup } from './Tajweed';
+import { TajweedVerse, type TajweedLookup } from './Tajweed';
 import { Share, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { Marker } from '@/core/mushafMarkers';
@@ -11,6 +11,7 @@ import { adaptQuranText } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts } from '@/theme/tokens';
 import { Text, type IconName } from './ui';
+import { inkRoomStyle } from './ui/Text';
 
 export const PRAYER_ICONS: Record<TimingName, IconName> = {
   fajr: 'weather-sunset-up',
@@ -57,24 +58,26 @@ export function QuranText({
   const font = useSettings((s) => s.quranFont);
   const base = useSettings((s) => s.arabicSize);
   const fs = (size ?? base) * scale;
+  const look: TextStyle = {
+    fontFamily: font === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri,
+    fontSize: fs,
+    lineHeight: Math.round(fs * (font === 'hafs' ? 1.95 : 2.1)),
+    color: color ?? colors.onSurface,
+    textAlign: center ? 'center' : 'right',
+    writingDirection: 'rtl',
+  };
+  if (tajweed && ayahId) {
+    // Word by word, so each coloured word keeps its exact shape and width (see TajweedWord).
+    const lh = Number(look.lineHeight);
+    return (
+      <View style={style as StyleProp<ViewStyle>}>
+        <TajweedVerse text={children} ayahId={ayahId} tajweed={tajweed} adapt={(x) => adaptQuranText(x, font)} center={center} onPress={onPress} style={{ ...look, textAlign: undefined, ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', fs, lh) }} />
+      </View>
+    );
+  }
   return (
-    <Text
-      script="arabic"
-      onPress={onPress}
-      selectable
-      style={[
-        {
-          fontFamily: font === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri,
-          fontSize: fs,
-          lineHeight: Math.round(fs * (font === 'hafs' ? 1.95 : 2.1)),
-          color: color ?? colors.onSurface,
-          textAlign: center ? 'center' : 'right',
-          writingDirection: 'rtl',
-        },
-        style,
-      ]}
-    >
-      {tajweed && ayahId ? <TajweedPieces text={children} offset={0} ayahId={ayahId} tajweed={tajweed} adapt={(x) => adaptQuranText(x, font)} /> : adaptQuranText(children, font)}
+    <Text script="arabic" onPress={onPress} selectable style={[look, style]}>
+      {adaptQuranText(children, font)}
     </Text>
   );
 }

@@ -113,6 +113,19 @@ export default function SettingsScreen() {
             ]}
           />
         </View>
+        {/* The language every ayah, hadith and dua card starts with; each card's own switch then changes only that card. */}
+        <ListItem icon="translate-variant" title={t('settings.cardTranslation')} subtitle={t('settings.cardTranslationHint')} />
+        <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.md }}>
+          <Segmented
+            value={s.homeTranslation}
+            onChange={(v) => s.set({ homeTranslation: v, duaTranslation: v })}
+            options={[
+              { value: 'auto', label: t('settings.cardTranslationAuto') },
+              { value: 'en', label: 'English' },
+              { value: 'ur', label: 'اردو' },
+            ]}
+          />
+        </View>
       </Card>
 
       {ADS_BUILD_ENABLED ? (

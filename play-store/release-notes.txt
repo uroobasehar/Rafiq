@@ -1,9 +1,9 @@
 <en-US>
-First release of Rafeeq: prayer times and Azan, Quran in 15-line, 16-line and PDF Mushaf with tajweed colours, hifz with voice checking, adhkar, duas, hadith, habit planner, Qibla, Hijri calendar, widgets — in English, Urdu and Arabic, fully offline. New: tajweed rules page, on-time prayer checkbox, period tracking with excused prayers for sisters, and friend reminders.
+New: My fasts — track Ramadan make-up days, vows and other fasts, with reminders before Ashura, Arafah and Shawwal. Optional verse on the lock-screen wallpaper. Sunset time. Separate EN/UR switch on every card. Fixed: tajweed colours no longer widen lines, larger Bismillah in surah headings, prayer ticks respond at once, rest days can't be ticked by mistake.
 </en-US>
 <ur>
-رفیق کا پہلا ورژن: نماز کے اوقات اور اذان، 15 اور 16 سطری اور PDF مصحف تجوید کے رنگوں کے ساتھ، آواز سے حفظ کی جانچ، اذکار، دعائیں، احادیث، عادات کا منصوبہ، قبلہ، ہجری کیلنڈر اور ویجٹ — اردو، انگریزی اور عربی میں، بغیر انٹرنیٹ۔ نیا: تجوید کے قواعد، وقت پر نماز کا نشان، بہنوں کے لیے ایام کا حساب اور دوستوں کو یاد دہانی۔
+نیا: میرے روزے — رمضان کی قضا، منتوں اور دوسرے روزوں کا حساب، عاشورا، عرفہ اور شوال سے پہلے یاد دہانی۔ لاک اسکرین وال پیپر پر آیت۔ غروب کا وقت۔ ہر کارڈ کا اپنا اردو/انگریزی بٹن۔ درستیاں: تجوید کے رنگوں سے سطر نہیں پھیلتی، سورت کے عنوان میں بڑی بسم اللہ، نماز کا نشان فوراً لگتا ہے، ایام کے دن غلطی سے نشان نہیں لگتا۔
 </ur>
 <ar>
-الإصدار الأول من رفيق: مواقيت الصلاة والأذان، مصحف 15 و16 سطرًا وPDF بألوان التجويد، مراجعة الحفظ بالصوت، الأذكار والأدعية والأحاديث، مخطط العادات، القبلة، التقويم الهجري والأدوات — بالعربية والأردية والإنجليزية دون إنترنت. جديد: صفحة أحكام التجويد، علامة الصلاة في وقتها، متابعة أيام العذر للأخوات، وتذكير الأصدقاء.
+جديد: صيامي — تابع قضاء رمضان والنذور وغيرها مع تذكير قبل عاشوراء وعرفة وست شوال. آية على خلفية شاشة القفل اختياريًا. وقت الغروب. زر EN/UR مستقل لكل بطاقة. إصلاحات: ألوان التجويد لا توسّع السطر، بسملة أكبر في عناوين السور، علامة الصلاة فورية، ولا تُعلَّم أيام العذر خطأً.
 </ar>

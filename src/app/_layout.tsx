@@ -14,7 +14,7 @@ import { ensureDefaultGoals } from '@/data/repositories/plannerRepository';
 import { getQuranDb } from '@/data/db/database';
 import { deviceLanguage, setLanguage } from '@/i18n';
 import { registerBackgroundRefresh } from '@/services/backgroundTasks';
-import { clearHourlyAyah, refreshHourlyAyah } from '@/services/hourlyAyah';
+import { clearHourlyAyah, clearLockWallpaper, refreshHourlyAyah, refreshLockWallpaper } from '@/services/hourlyAyah';
 import { clearLockPrayers, refreshLockPrayers } from '@/services/lockPrayers';
 import { initAccount } from '@/services/account';
 import { syncCycle } from '@/services/cycle';
@@ -92,6 +92,8 @@ function AppShell() {
         else await clearHourlyAyah();
         if (notifications.lockPrayers) await refreshLockPrayers();
         else await clearLockPrayers();
+        if (notifications.lockWallpaper) await refreshLockWallpaper();
+        else await clearLockWallpaper();
       })().catch(() => undefined);
     }, 600);
     return () => clearTimeout(id);
@@ -106,8 +108,8 @@ function AppShell() {
 
   useEffect(() => {
     if (!hydrated || !onboarded) return;
-    void registerBackgroundRefresh(notifications.hourlyAyah || notifications.lockPrayers);
-  }, [hydrated, onboarded, notifications.hourlyAyah, notifications.lockPrayers]);
+    void registerBackgroundRefresh(notifications.hourlyAyah || notifications.lockPrayers || notifications.lockWallpaper);
+  }, [hydrated, onboarded, notifications.hourlyAyah, notifications.lockPrayers, notifications.lockWallpaper]);
 
   useEffect(() => {
     if (!hydrated || !onboarded) return;

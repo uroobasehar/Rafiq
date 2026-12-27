@@ -10,7 +10,7 @@ import type { VerseSpan } from '@/core/hifzGoals';
 import { getHifzStats, getHifzToday, getSurahGoalsToday, saveSession, wordsIn, type PagePortion, type Portion } from '@/data/repositories/hifzRepository';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
-import { downloadOfflineArabic, offlineArabicInstalled, speechSupport } from '@/services/speech';
+import { downloadOfflineArabic, explainOfflineArabic, offlineArabicInstalled, speechSupport } from '@/services/speech';
 import { useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -65,7 +65,8 @@ export default function HifzHome() {
               variant="tonal"
               onPress={() =>
                 void downloadOfflineArabic().then((r) => {
-                  toast(r === 'failed' ? t('hifzOffline.downloadFailed') : r === 'done' ? t('hifzOffline.ready') : t('hifzOffline.downloadStarted'), r === 'failed' ? 'alert-circle-outline' : 'download');
+                  if (r === 'failed') explainOfflineArabic();
+                  else toast(r === 'done' ? t('hifzOffline.ready') : t('hifzOffline.downloadStarted'), 'download');
                   offline.reload();
                 })
               }

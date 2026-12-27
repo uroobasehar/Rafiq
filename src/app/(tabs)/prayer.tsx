@@ -5,12 +5,12 @@ import { PRAYER_ICONS, STATUS_META } from '@/components/islamic';
 import { PrayerStatusSheet } from '@/components/prayer';
 import { Screen } from '@/components/Screen';
 import { Badge, Card, Chip, Divider, haptic, HeroCard, Icon, IconButton, Row, SectionHeader, Segmented, Text } from '@/components/ui';
-import { METHODS, PRAYERS, TIMINGS, type PrayerName, type TimingName } from '@/core/prayer';
+import { METHODS, PRAYERS, type PrayerName, type TimingName } from '@/core/prayer';
 import { qiblaBearing } from '@/core/qibla';
 import { addDays, clockParts, formatGregorian, keyToUtcNoon, localizeDigits } from '@/core/time';
 import { formatHijri, gregorianKeyToHijri } from '@/core/hijri';
 import { getDayLog, type PrayerStatus } from '@/data/repositories/prayerRepository';
-import { markPrayer } from '@/viewmodels/actions';
+import { setPrayerMark, useMarkedLog } from '@/stores/prayerMarks';
 import { naflTimes } from '@/core/planner';
 import { toast } from '@/components/Toaster';
 import { intlLocale, useT } from '@/i18n';
@@ -66,6 +66,9 @@ function PrayedCheck({ status, disabled, label, onToggle }: { status?: PrayerSta
   );
 }
 
+/** The day's rows: the five prayers, sunrise, and sunset just before Maghrib (both shown for reference). */
+const ROWS: (TimingName | 'sunset')[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha'];
+
 export default function PrayerScreen() {
   const vm = usePrayerTimes(1000);
   // Narrow phones (under ~380 dp) get a tighter row so the prayer name keeps its own line next to the time and buttons.
@@ -83,7 +86,10 @@ export default function PrayerScreen() {
   const dateKey = addDays(vm.todayKey, offset);
   const day = useMemo(() => vm.dayFor(dateKey), [vm, dateKey]);
   const nafl = useMemo(() => naflTimes(day, vm.dayFor(addDays(dateKey, 1)).fajr), [vm, day, dateKey]);
-  const log = useAsync(() => getDayLog(dateKey), [dateKey]);
+  // The log belongs to one day: while another day's log loads, nothing is shown as ticked.
+  const logged = useAsync(async () => ({ date: dateKey, log: await getDayLog(dateKey) }), [dateKey]);
+  const ready = logged.data?.date === dateKey;
+  const dayLog = useMarkedLog(dateKey, ready ? logged.data?.log : undefined);
   const isToday = offset === 0;
   const c = clockParts(vm.remainingMs);
   const method = METHODS.find((m) => m.id === methodId);
@@ -95,7 +101,7 @@ export default function PrayerScreen() {
     setSettings({ notifications: { ...notif, perPrayer: { ...notif.perPrayer, [p]: { ...notif.perPrayer[p], mode: next } } } });
   };
 
-  const label = (n: TimingName) => (n === 'dhuhr' && day.isFriday ? t('prayers.jumuah') : t(`prayers.${n}`));
+  const label = (n: TimingName | 'sunset') => (n === 'dhuhr' && day.isFriday ? t('prayers.jumuah') : t(`prayers.${n}`));
 
   return (
     <Screen
@@ -150,18 +156,22 @@ export default function PrayerScreen() {
           </Row>
 
           <Card padding={0} style={{ overflow: 'hidden' }}>
-            {TIMINGS.map((n, i) => {
-              const isPrayer = n !== 'sunrise';
+            {ROWS.map((n, i) => {
+              const isPrayer = n !== 'sunrise' && n !== 'sunset';
               const active = isToday && vm.next.name === n && vm.next.dayOfNext === vm.todayKey;
               const current = isToday && vm.next.current === n;
-              const status = isPrayer ? log.data?.[n as PrayerName] : undefined;
+              const status = isPrayer ? dayLog[n as PrayerName] : undefined;
               const mode = isPrayer ? notif.perPrayer[n as PrayerName].mode : null;
               return (
                 <View key={n}>
                   {i > 0 ? <Divider inset={spacing.lg} /> : null}
                   <Pressable
                     disabled={!isPrayer || day[n].getTime() > vm.now.getTime()}
-                    onPress={() => isPrayer && setSheet(n as PrayerName)}
+                    onPress={() => {
+                      if (!isPrayer) return;
+                      if (status === 'excused') toast(t('cycle.excusedTap'), 'flower-tulip-outline');
+                      else setSheet(n as PrayerName);
+                    }}
                     accessibilityRole={isPrayer ? 'button' : 'text'}
                     accessibilityLabel={`${label(n)} ${vm.formatTime(day[n])}${status ? ', ' + t(`tracker.status.${status}`) : ''}`}
                     style={{
@@ -174,7 +184,7 @@ export default function PrayerScreen() {
                     }}
                   >
                     <View style={{ width: compact ? 34 : 40, height: compact ? 34 : 40, borderRadius: compact ? 12 : 14, backgroundColor: active ? colors.gold : colors.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name={PRAYER_ICONS[n]} size={compact ? 19 : 21} color={active ? '#FFFFFF' : 'primary'} />
+                      <Icon name={n === 'sunset' ? 'weather-sunset-down' : PRAYER_ICONS[n]} size={compact ? 19 : 21} color={active ? '#FFFFFF' : 'primary'} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text variant="subtitle" weight={active ? 'bold' : 'semibold'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
@@ -211,11 +221,11 @@ export default function PrayerScreen() {
                     {isPrayer ? (
                       <PrayedCheck
                         status={status}
-                        disabled={day[n].getTime() > vm.now.getTime()}
+                        disabled={!ready || status === 'excused' || day[n].getTime() > vm.now.getTime()}
                         label={t('prayer.markOnTime', { prayer: label(n) })}
                         onToggle={() => {
                           haptic(status ? 'light' : 'success');
-                          void markPrayer(dateKey, n as PrayerName, status ? null : 'ontime', vm.todayKey);
+                          setPrayerMark(dateKey, n as PrayerName, status ? null : 'ontime', vm.todayKey);
                         }}
                       />
                     ) : (
@@ -339,7 +349,7 @@ export default function PrayerScreen() {
         </Row>
       </Card>
 
-      <PrayerStatusSheet visible={!!sheet} onClose={() => setSheet(null)} prayer={sheet} date={dateKey} today={vm.todayKey} current={sheet ? log.data?.[sheet] : undefined} />
+      <PrayerStatusSheet visible={!!sheet} onClose={() => setSheet(null)} prayer={sheet} date={dateKey} today={vm.todayKey} current={sheet ? dayLog[sheet] : undefined} />
     </Screen>
   );
 }

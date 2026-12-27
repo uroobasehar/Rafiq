@@ -28,6 +28,10 @@ Rafeeq (رفیق, "companion") helps you keep your prayers, your Quran and your 
 • 75 duas and 53 authentic hadith with references; EN | UR switch on every card
 • Tasbeeh counter, Ayah and Hadith of the day, share an ayah as a status image
 
+🌙 MY FASTS
+• Keep track of the fasts you owe: Ramadan make-up days, vows (e.g. "if my exam goes well I will fast two days"), expiations and more — tick each one off as you keep it
+• A reminder the evening before Ashura, Arafah, the six of Shawwal and other Sunnah fasts — never on Eid
+
 📅 HABITS & PROGRESS
 • A daily routine of prayers, surahs (Yasin, al-Mulk, al-Kahf…), adhkar, fasts and your own goals
 • Finish-the-Quran plan that tells you today's pages and adjusts if you fall behind
@@ -44,7 +48,7 @@ Rafeeq (رفیق, "companion") helps you keep your prayers, your Quran and your 
 
 ✨ AND MORE
 • Home-screen widgets: prayer times, next-prayer countdown, daily ayah, today's goals
-• Prayer times on the lock screen and an optional hourly ayah
+• Prayer times on the lock screen, an hourly ayah, and an optional ayah on the lock-screen wallpaper
 • Eight colour themes, each in light and dark
 • Full right-to-left layout for Urdu and Arabic, adjustable text sizes, screen-reader labels
 • Back up everything to one file and restore it on a new phone

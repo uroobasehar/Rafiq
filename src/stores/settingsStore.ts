@@ -1,6 +1,7 @@
 import { DEFAULT_HIFZ_PLAN, type HifzPlan } from '@/core/hifz';
 import type { SurahGoal } from '@/core/hifzGoals';
 import type { Period } from '@/core/cycle';
+import type { FastDebt } from '@/core/fasting';
 import type { TajweedPref } from '@/core/tajweed';
 import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
@@ -106,6 +107,10 @@ export interface NotificationSettings {
   eveningAdhkar: { enabled: boolean; minutesAfterAsr: number };
   kahfFriday: boolean;
   sunnahFasts: boolean; // reminder the evening before Monday/Thursday & white days
+  /** Reminder the evening before Tasu'a and Ashura, Arafah, the six of Shawwal and the start of Dhul Hijjah. */
+  specialFasts: boolean;
+  /** With those reminders, a word about the fasts still owed (My fasts). */
+  owedFastNudge: boolean;
   ramadan: { sehri: boolean; sehriMinutesBefore: number; iftar: boolean; iftarMinutesBefore: number };
   goalReminders: boolean;
   lastThird: boolean;
@@ -115,6 +120,8 @@ export interface NotificationSettings {
   awwabin: boolean;
   /** A quiet notification on the lock screen with a verse and its translation, refreshed about every hour. */
   hourlyAyah: boolean;
+  /** The verse of the hour as the lock-screen wallpaper (Android; the home screen keeps its own). */
+  lockWallpaper: boolean;
   /** Next prayer and today's times as a quiet lock-screen notification (works on every phone, unlike widgets). */
   lockPrayers: boolean;
 }
@@ -162,6 +169,8 @@ export interface SettingsState {
   duaTranslation: 'auto' | 'en' | 'ur';
   /** Asked once during setup; changeable in Settings. Used for greetings and the sisters' features. */
   profile: Profile;
+  /** My fasts: Ramadan days owed from before the app's log, and vows, expiations and other fasts to keep. */
+  fasts: { extraQada: number; debts: FastDebt[] };
   /** Sisters' period tracking: excused prayer days and gentle predictions. Stored only on this phone. */
   cycle: CycleSettings;
   /** Friends to remind (saved on this phone only) and the weekly nudges to remind them. */
@@ -197,6 +206,8 @@ export const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   eveningAdhkar: { enabled: true, minutesAfterAsr: 30 },
   kahfFriday: true,
   sunnahFasts: false,
+  specialFasts: true,
+  owedFastNudge: true,
   ramadan: { sehri: true, sehriMinutesBefore: 30, iftar: true, iftarMinutesBefore: 10 },
   goalReminders: true,
   lastThird: false,
@@ -204,6 +215,7 @@ export const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   chasht: false,
   awwabin: false,
   hourlyAyah: false,
+  lockWallpaper: false,
   lockPrayers: false,
 };
 
@@ -241,6 +253,7 @@ const DEFAULTS = {
   homeTranslation: 'auto' as 'auto' | 'en' | 'ur',
   duaTranslation: 'auto' as 'auto' | 'en' | 'ur',
   profile: { name: '', gender: null, asked: false } as Profile,
+  fasts: { extraQada: 0, debts: [] as FastDebt[] },
   cycle: { periods: [], muteAzan: true, remindEnd: true, dayChecks: {} } as CycleSettings,
   friends: [] as Friend[],
   lastPdfSource: null as string | null,

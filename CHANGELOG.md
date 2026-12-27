@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.6.0 — 27 December 2026
+
+**New**
+- **My fasts** (More → Plan & track, and from the Ramadan page): what you still owe at a glance — Ramadan make-up days (counted from the Ramadan log, plus earlier years you add), vows ("if my PhD completes I will fast two days", with a *waiting for the condition* state), expiations and any other fast. Tick each one off with **Kept one today**; it also goes on the fasting calendar.
+- **Reminders the evening before special fasts**: Tasu'a and Ashura, the day of Arafah, the six of Shawwal and the first of Dhul Hijjah, with an optional word about the fasts you owe. No fasting reminders on Eid or the days of tashreeq (Monday/Thursday reminders used to ignore them).
+- **Verse on the lock-screen wallpaper** (Android, optional): the verse of the hour drawn as the lock-screen picture, renewed each hour; the home screen keeps its own wallpaper. The hourly verse notification also explains how to show notification text on a Samsung lock screen.
+- **Sunset time** on Home and in the Prayer tab.
+- **Separate EN | UR on every card**: the ayah and hadith cards on Home, each hadith and each dua switch on their own; the share-as-image page opens in the card's language. A default for all cards is in Settings → Quran → Translation on cards, and at the top of the Hadith page.
+- **Period start and end prayers**: when a period starts or ends you choose the prayer ("not praying from Asr", "praying again from Dhuhr"); only the prayers in between are excused.
+
+**Fixed and improved**
+- **Tajweed colours keep the text exactly as without colours**: each coloured word is drawn whole and the colour laid over its letters, so lines no longer grow past the margin and letters stay joined (positions measured at build time with the same shaper Android uses).
+- **Bismillah readable in every surah heading**: in its own cartouche under the title band at almost the text's size where the Mushaf prints it on its own line (15-line pages, reader, built-in PDF), and much larger inside the band where the 16-line print puts it on the heading line. Al-Fatihah's band no longer repeats its name in the centre.
+- **Prayer checkboxes** respond on the first tap and never tick a neighbour: the tick shows at once while it is saved, and a day's ticks are never shown on another day.
+- **Rest days**: excused prayers show the flower on Home and in the Prayer tab and can't be ticked by mistake.
+- **Hifz offline**: where the phone can't download Arabic from inside the app (many Samsung phones), Rafeeq explains how to add it in Google's speech settings and opens them.
+- "Home-screen widgets" is now just **Widgets**.
+
 ## 1.5.0 — 27 December 2026
 
 **Renamed and redesigned**

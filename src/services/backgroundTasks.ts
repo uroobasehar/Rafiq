@@ -20,10 +20,11 @@ if (Platform.OS !== 'web') {
         await rescheduleAll('background');
         Storage.setItemSync(LAST_FULL_KEY, String(Date.now()));
       }
-      const { refreshHourlyAyah } = await import('./hourlyAyah');
+      const { refreshHourlyAyah, refreshLockWallpaper } = await import('./hourlyAyah');
       const { refreshLockPrayers } = await import('./lockPrayers');
       const { updateAllWidgets } = await import('@/widgets/updateWidgets');
       await refreshHourlyAyah();
+      await refreshLockWallpaper();
       await refreshLockPrayers();
       await updateAllWidgets();
       return BackgroundTask.BackgroundTaskResult.Success;

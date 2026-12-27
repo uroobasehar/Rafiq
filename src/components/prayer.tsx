@@ -7,8 +7,9 @@ import { useT } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 import { useSettings } from '@/stores/settingsStore';
-import { markPrayer } from '@/viewmodels/actions';
+import { setPrayerMark, useMarkedLog } from '@/stores/prayerMarks';
 import { PRAYER_ICONS, STATUS_META } from './islamic';
+import { toast } from './Toaster';
 import { haptic, Icon, ListItem, Sheet, Text } from './ui';
 
 const STATUSES: PrayerStatus[] = ['jamaah', 'ontime', 'late', 'qada', 'missed'];
@@ -33,7 +34,7 @@ export function PrayerStatusSheet({ visible, onClose, prayer, date, today, curre
           trailing={current === s ? <Icon name="check" color="primary" /> : null}
           onPress={() => {
             haptic('success');
-            void markPrayer(date, prayer, s, today);
+            setPrayerMark(date, prayer, s, today);
             onClose();
           }}
         />
@@ -45,7 +46,7 @@ export function PrayerStatusSheet({ visible, onClose, prayer, date, today, curre
           iconBg={colors.surfaceContainer}
           iconColor="onSurfaceVariant"
           onPress={() => {
-            void markPrayer(date, prayer, null, today);
+            setPrayerMark(date, prayer, null, today);
             onClose();
           }}
         />
@@ -54,42 +55,55 @@ export function PrayerStatusSheet({ visible, onClose, prayer, date, today, curre
   );
 }
 
-/** Five tappable prayer chips. Tap = prayed on time (or clear), long-press = choose status. */
+/**
+ * Five tappable prayer chips. Tap = prayed on time (or clear), long-press = choose status. A prayer excused by a
+ * period day shows a flower and can't be ticked (the start and end prayers are set in My cycle).
+ */
 export function PrayerTracker({ day, log, date, today, now, onHero }: { day: PrayerDay; log: DayLog; date: DateKey; today: DateKey; now: Date; onHero?: boolean }) {
   const { t } = useT();
   const { colors } = useTheme();
   const [sheet, setSheet] = useState<PrayerName | null>(null);
+  const marked = useMarkedLog(date, log);
   return (
     <>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {PRAYERS.map((p) => {
-          const status = log[p];
+          const status = marked[p];
+          const excused = status === 'excused';
           const started = day[p].getTime() <= now.getTime() || date < today;
-          const prayed = !!status && status !== 'missed';
+          const prayed = !!status && status !== 'missed' && !excused;
           const bg = onHero
             ? prayed
               ? colors.goldSoft
-              : 'rgba(255,255,255,0.12)'
+              : excused
+                ? 'rgba(255,255,255,0.22)'
+                : 'rgba(255,255,255,0.12)'
             : prayed
               ? colors.primaryContainer
-              : status === 'missed'
-                ? colors.errorContainer
-                : colors.surfaceContainer;
-          const fg = onHero ? (prayed ? '#2C1D00' : '#FFFFFF') : prayed ? colors.onPrimaryContainer : status === 'missed' ? colors.error : colors.onSurfaceVariant;
+              : excused
+                ? colors.tertiaryContainer
+                : status === 'missed'
+                  ? colors.errorContainer
+                  : colors.surfaceContainer;
+          const fg = onHero ? (prayed ? '#2C1D00' : '#FFFFFF') : prayed ? colors.onPrimaryContainer : excused ? colors.onTertiaryContainer : status === 'missed' ? colors.error : colors.onSurfaceVariant;
           const label = p === 'dhuhr' && day.isFriday ? t('prayers.jumuah') : t(`prayers.${p}`);
           return (
             <Pressable
               key={p}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: prayed, disabled: !started }}
+              accessibilityState={{ checked: prayed, disabled: !started || excused }}
               accessibilityLabel={`${label}: ${status ? t(`tracker.status.${status}`) : t('tracker.notMarked')}`}
-              accessibilityHint={t('tracker.hint')}
+              accessibilityHint={excused ? undefined : t('tracker.hint')}
               disabled={!started}
               onPress={() => {
+                if (excused) {
+                  toast(t('cycle.excusedTap'), 'flower-tulip-outline');
+                  return;
+                }
                 haptic(prayed ? 'light' : 'success');
-                void markPrayer(date, p, prayed ? null : 'ontime', today);
+                setPrayerMark(date, p, prayed ? null : 'ontime', today);
               }}
-              onLongPress={() => setSheet(p)}
+              onLongPress={excused ? undefined : () => setSheet(p)}
               delayLongPress={350}
               style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.md, backgroundColor: bg, opacity: started ? 1 : 0.55, gap: 2 }}
             >
@@ -101,7 +115,7 @@ export function PrayerTracker({ day, log, date, today, now, onHero }: { day: Pra
           );
         })}
       </View>
-      <PrayerStatusSheet visible={!!sheet} onClose={() => setSheet(null)} prayer={sheet} date={date} today={today} current={sheet ? log[sheet] : undefined} />
+      <PrayerStatusSheet visible={!!sheet} onClose={() => setSheet(null)} prayer={sheet} date={date} today={today} current={sheet ? marked[sheet] : undefined} />
     </>
   );
 }

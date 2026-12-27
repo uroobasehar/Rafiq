@@ -14,7 +14,7 @@ import { toDateKey } from '@/core/time';
 import { getRecitationVerses, saveSession, type MistakeType } from '@/data/repositories/hifzRepository';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
-import { downloadOfflineArabic, listen, offlineArabicInstalled, requestSpeechPermission, speechSupport, type ListenSession, type SpeechProblem } from '@/services/speech';
+import { downloadOfflineArabic, explainOfflineArabic, listen, offlineArabicInstalled, requestSpeechPermission, speechSupport, type ListenSession, type SpeechProblem } from '@/services/speech';
 import { useSettings } from '@/stores/settingsStore';
 import { playSurah } from '@/services/quranAudio';
 import { adaptQuranText } from '@/theme/fonts';
@@ -349,7 +349,7 @@ function HifzTest() {
                   icon="download"
                   label={t('hifzOffline.download')}
                   onPress={() =>
-                    void downloadOfflineArabic().then((r) => toast(r === 'failed' ? t('hifzOffline.downloadFailed') : t('hifzOffline.downloadStarted'), r === 'failed' ? 'alert-circle-outline' : 'download'))
+                    void downloadOfflineArabic().then((r) => (r === 'failed' ? explainOfflineArabic() : toast(t('hifzOffline.downloadStarted'), 'download')))
                   }
                 />
                 <Chip compact icon="gesture-tap" label={t('hifzOffline.useTap')} onPress={() => { setProblem(null); setMode('manual'); }} />

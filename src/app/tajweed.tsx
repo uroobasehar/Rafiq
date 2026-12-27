@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Text as RNText, View } from 'react-native';
+import { View } from 'react-native';
 import { Screen } from '@/components/Screen';
-import { TajweedPieces } from '@/components/Tajweed';
+import { TajweedWord } from '@/components/Tajweed';
 import { Button, Card, Chip, Row, Text } from '@/components/ui';
 import { tajweedColor, tajweedScheme, TAJWEED_SCHEMES, type TajweedRun, type TajweedSchemeId } from '@/core/tajweed';
-import { getAyahTexts, getSurahs, getTajweedRuns } from '@/data/repositories/quranRepository';
+import { getAyahTexts, getSurahs, getTajweedRuns, getTajweedShapes } from '@/data/repositories/quranRepository';
 import { TAJWEED_RULES } from '@/data/tajweedRules';
 import { useT } from '@/i18n';
 import { useSettings } from '@/stores/settingsStore';
@@ -55,7 +55,8 @@ export default function TajweedRulesScreen() {
   const scheme = tajweedScheme(id)!;
   const examples = useAsync(() => findExamples(scheme.index, scheme.legend.length), [scheme.index]);
   const runs = useAsync(() => getTajweedRuns(scheme.index, FROM, TO), [scheme.index]);
-  const lookup = runs.data ? { scheme, runs: runs.data } : null;
+  const shapes = useAsync(() => getTajweedShapes(quranFont === 'hafs' ? 0 : 1, FROM, TO), [quranFont]);
+  const lookup = runs.data ? { scheme, runs: runs.data, shapes: shapes.data ?? new Map() } : null;
   const names: Record<TajweedSchemeId, string> = { indopak7: t('tajweed.indopak7'), indopak4: t('tajweed.indopak4'), arabic: t('tajweed.arabic') };
   const using = pref === id;
   return (
@@ -98,9 +99,14 @@ export default function TajweedRulesScreen() {
                     <Text variant="caption" color="onSurfaceVariant" style={{ flex: 1 }}>
                       {t('tajweedRules.example', { ref: `${ex.surahName} ${ex.ayah}` })}
                     </Text>
-                    <RNText style={{ fontFamily: quranFont === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri, fontSize: 30, lineHeight: 58, color: colors.onSurface, writingDirection: 'rtl' }}>
-                      <TajweedPieces text={ex.word} offset={ex.offset} ayahId={ex.ayahId} tajweed={lookup} adapt={(s) => adaptQuranText(s, quranFont)} />
-                    </RNText>
+                    <TajweedWord
+                      text={ex.word}
+                      offset={ex.offset}
+                      ayahId={ex.ayahId}
+                      tajweed={lookup}
+                      adapt={(s) => adaptQuranText(s, quranFont)}
+                      style={{ fontFamily: quranFont === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri, fontSize: 30, lineHeight: 58, color: colors.onSurface, writingDirection: 'rtl' }}
+                    />
                   </View>
                 ) : null}
               </View>

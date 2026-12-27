@@ -8,7 +8,7 @@ import { AudioBar } from '@/components/AudioBar';
 import { Cartouche, FRAME, MushafFrame, PAPER, SurahTitleCard } from '@/components/MushafFrame';
 import { inkRoomStyle } from '@/components/ui/Text';
 import { MushafTabs, type MushafTab } from '@/components/MushafTabs';
-import { TajweedLegend, TajweedPieces, useTajweed } from '@/components/Tajweed';
+import { TajweedLegend, TajweedWord, useTajweed } from '@/components/Tajweed';
 import { PdfMushafReader } from '@/components/PdfMushafReader';
 import { ayahShareText, BISMILLAH, markerLabel, shareText, TranslationText } from '@/components/islamic';
 import { ReaderPrefs } from '@/components/ReaderPrefs';
@@ -207,6 +207,8 @@ const MushafPage = memo(function MushafPage({
               // centred in the space its lines take.
               const joined = rows[i + 1]?.line.type === 'bismillah';
               const lastRow = joined ? i + 1 === rows.length - 1 : isLast;
+              // A heading printed with its Bismillah on one line takes the whole line; one with its own Bismillah row, a little less.
+              const bandH = Math.round(Math.min(lineH * (joined ? 0.92 : 0.98), 58));
               return row(
                 `s${line.line}`,
                 <View style={{ height: joined ? lineH * 2 : lineH, justifyContent: 'center' }}>
@@ -217,16 +219,21 @@ const MushafPage = memo(function MushafPage({
                     ayahCount={info?.ayahCount ?? 0}
                     rukuCount={info?.rukuCount ?? 0}
                     revelation={info?.revelation ?? 'meccan'}
-                    height={Math.min(lineH * 0.96, 58)}
-                    centre={
+                    height={bandH}
+                    // The Bismillah under the band at nearly the page's own size, as in printed copies.
+                    bismillah={
                       s !== 1 && s !== 9
-                        ? (size, lh) => (
-                            <RNText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily, fontSize: Math.min(size, Math.round(fs * 0.72)), lineHeight: lh, color: colors.onSurface, textAlign: 'center' }}>
+                        ? (size: number, lh: number) => (
+                            <RNText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center', ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', size, lh) }}>
                               {adaptQuranText(BISMILLAH, font)}
                             </RNText>
                           )
                         : null
                     }
+                    inline={!joined}
+                    bismillahHeight={lineH * 2 - bandH - 2}
+                    // In its own row: nearly the page's text size. Inside a one-line band: as large as the cartouche allows.
+                    bismillahSize={joined ? Math.min(Math.round(fs * 1.08), Math.round((lineH * 2 - bandH - 2) * 0.5), Math.floor(innerW / 8.4)) : Math.min(Math.round(fs * 0.95), Math.round((bandH - 6) * 0.8), Math.floor((innerW * 0.68) / 7.4))}
                   />
                 </View>,
                 null,
@@ -252,22 +259,27 @@ const MushafPage = memo(function MushafPage({
                 {tokens.map((tk) => {
                   const hl = selected === tk.ayahId || playing === tk.ayahId;
                   const v = versesById.get(tk.ayahId);
+                  const style = {
+                    fontFamily,
+                    fontSize: lfs,
+                    lineHeight: lineH,
+                    color: tk.text == null ? colors.gold : playing === tk.ayahId ? colors.primary : colors.onSurface,
+                    backgroundColor: hl ? colors.ayahHighlight : 'transparent',
+                    ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', lfs, lineH),
+                  };
+                  if (tajweed && tk.text != null) {
+                    // Coloured words are drawn whole with the colours laid over them, so the line keeps its width.
+                    return <TajweedWord key={tk.key} text={tk.text} offset={tk.start} ayahId={tk.ayahId} tajweed={tajweed} adapt={adapt} style={style} onPress={v ? () => onAyah(v) : undefined} />;
+                  }
                   return (
                     <RNText
                       key={tk.key}
                       onPress={v ? () => onAyah(v) : undefined}
                       suppressHighlighting
                       accessibilityLabel={tk.text == null ? t('quran.ayahN', { n: tk.ayah }) : undefined}
-                      style={{
-                        fontFamily,
-                        fontSize: lfs,
-                        lineHeight: lineH,
-                        color: tk.text == null ? colors.gold : playing === tk.ayahId ? colors.primary : colors.onSurface,
-                        backgroundColor: hl ? colors.ayahHighlight : 'transparent',
-                        ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', lfs, lineH),
-                      }}
+                      style={style}
                     >
-                      {tk.text == null ? ayahEndMarker(tk.ayah, font) : <TajweedPieces text={tk.text} offset={tk.start} ayahId={tk.ayahId} tajweed={tajweed} adapt={adapt} />}
+                      {tk.text == null ? ayahEndMarker(tk.ayah, font) : adapt(tk.text)}
                     </RNText>
                   );
                 })}

@@ -171,3 +171,77 @@ export function tajweedColor(hex: string, dark: boolean): string {
   const [h, s, l] = hexToHsl(hex);
   return l >= 0.62 ? hex : hslToHex(h, Math.min(1, s * 0.95), 0.62 + (l * 0.1));
 }
+
+/** One glyph cluster of a drawn word (positions from scripts/measure-tajweed.mjs). */
+export interface WordCluster {
+  /** First character of the cluster, relative to the word. */
+  c: number;
+  /** Characters the cluster covers. */
+  n: number;
+  /** Left and right edge, in thousandths of the word's advance width from the left. */
+  l: number;
+  r: number;
+}
+
+/** Clusters of each coloured word of a verse, by "start.len" of the word in the verse text. */
+export type WordShapes = Map<string, WordCluster[]>;
+
+export function decodeShapes(raw: string | null | undefined): WordShapes {
+  const out: WordShapes = new Map();
+  if (!raw) return out;
+  for (const word of raw.split('|')) {
+    const colon = word.indexOf(':');
+    if (colon < 0) continue;
+    const list: WordCluster[] = [];
+    for (const part of word.slice(colon + 1).split(',')) {
+      const [c, n, l, r] = part.split('.').map(Number);
+      if ([c, n, l, r].every(Number.isFinite) && r > l) list.push({ c, n, l, r });
+    }
+    out.set(word.slice(0, colon), list);
+  }
+  return out;
+}
+
+/** A coloured stretch of a word: left and right edge in thousandths of its width (from the left), and its legend. */
+export interface TajweedClip {
+  l: number;
+  r: number;
+  legend: number;
+}
+
+/**
+ * The coloured stretches of a word drawn whole: each cluster that a run covers takes that run's colour, and
+ * neighbouring clusters of one colour merge into one stretch. Null when the word's positions are unknown (the
+ * caller then colours with nested text); an empty list when nothing in it is coloured.
+ */
+export function tajweedClips(text: string, offset: number, runs: readonly TajweedRun[], shapes: WordShapes | undefined): TajweedClip[] | null {
+  const end = offset + text.length;
+  const hits = runs.filter((r) => r.start < end && r.end > offset);
+  if (!hits.length) return [];
+  const clusters = shapes?.get(`${offset}.${text.length}`);
+  if (!clusters) return null;
+  const coloured: TajweedClip[] = [];
+  for (const k of clusters) {
+    const s = offset + k.c;
+    const e = s + k.n;
+    // The run covering most of the cluster's characters wins (a ligature can hold letters of two rulings).
+    let best: TajweedRun | null = null;
+    let most = 0;
+    for (const r of hits) {
+      const overlap = Math.min(e, r.end) - Math.max(s, r.start);
+      if (overlap > most) {
+        most = overlap;
+        best = r;
+      }
+    }
+    if (best) coloured.push({ l: k.l, r: k.r, legend: best.legend });
+  }
+  coloured.sort((a, b) => a.l - b.l);
+  const merged: TajweedClip[] = [];
+  for (const c of coloured) {
+    const last = merged[merged.length - 1];
+    if (last && last.legend === c.legend && c.l - last.r <= 2) last.r = Math.max(last.r, c.r);
+    else merged.push({ ...c });
+  }
+  return merged;
+}

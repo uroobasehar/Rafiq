@@ -70,7 +70,7 @@ async function register(id: string, file: File, name: string, source: PdfMushaf[
 export const BUILTIN_PDF_ID = 'builtin-16';
 export const BUILTIN_PDF_NAME = 'Rafeeq Mushaf · 16';
 /** Bumped whenever assets/mushaf/rafiq-16-line.pdf is rebuilt with a new design (2 = Indo-Pak border, v1.4; 3 = surah cards with the Bismillah inside, v1.5). */
-export const BUILTIN_PDF_VERSION = 3;
+export const BUILTIN_PDF_VERSION = 4;
 
 let builtinPending: Promise<PdfMushaf> | null = null;
 

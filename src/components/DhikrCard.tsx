@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import type { Dhikr } from '@/data/content';
 import { useT } from '@/i18n';
 import { useSettings } from '@/stores/settingsStore';
+import { useCardLang } from '@/viewmodels/cardLang';
 import { ayahEndMarker } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
@@ -45,9 +46,8 @@ export function DhikrCard({ d, remaining, onCount, index }: { d: Dhikr; remainin
   const { t, lang } = useT();
   const { colors } = useTheme();
   const showTr = useSettings((s) => s.showTransliteration);
-  const pref = useSettings((s) => s.duaTranslation);
-  const setSettings = useSettings((s) => s.set);
-  const trLang: 'en' | 'ur' = pref === 'auto' ? (lang === 'ur' ? 'ur' : 'en') : pref;
+  // This card's own EN | UR switch, starting from the default for duas (Settings).
+  const [trLang, setTrLang] = useCardLang('dua');
   const tr = trLang === 'ur' ? d.ur : d.en;
   const done = remaining !== undefined && remaining <= 0;
   const share = `${d.ar}\n\n${tr}\n\n— ${d.ref}\n\nShared via Rafeeq`;
@@ -107,7 +107,7 @@ export function DhikrCard({ d, remaining, onCount, index }: { d: Dhikr; remainin
           <Badge tone="gold" label={`${d.count}×`} />
         ) : null}
         <View style={{ flex: 1 }} />
-        <LangToggle value={trLang} onChange={(v) => setSettings({ duaTranslation: v })} />
+        <LangToggle value={trLang} onChange={setTrLang} />
         {d.quranOpen ? <IconButton icon="book-open-page-variant" size={32} label={t('common.open')} onPress={() => router.push(`/quran/${d.quranOpen!.surah}`)} /> : null}
         {d.tasbeehPreset ? <IconButton icon="counter" size={32} label={t('features.tasbeeh')} onPress={() => router.push({ pathname: '/tasbeeh', params: { preset: d.tasbeehPreset } })} /> : null}
         <IconButton

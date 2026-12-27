@@ -99,21 +99,21 @@ export async function getExcusedDates(from?: DateKey, to?: DateKey): Promise<Set
 }
 
 /**
- * Keeps the log in step with the period dates: every prayer of a period day that has no status gets 'excused';
- * 'excused' entries outside every period (looking back `days`) are removed. Prayers she did log are never changed.
+ * Keeps the log in step with the period: every excused prayer that has no status gets 'excused'; 'excused' entries
+ * that no longer belong to a period (looking back `days`) are removed. Prayers she did log are never changed.
  */
-export async function syncExcusedPrayers(dates: DateKey[], today: DateKey, days = 120) {
+export async function syncExcusedPrayers(entries: { date: DateKey; prayers: PrayerName[] }[], today: DateKey, days = 120) {
   const db = await getAppDb();
   const from = addDays(today, -days);
-  const keep = new Set(dates);
+  const keep = new Set(entries.flatMap((e) => e.prayers.map((p) => `${e.date}|${p}`)));
   const existing = await db.getAllAsync<{ date: DateKey; prayer: PrayerName }>("SELECT date, prayer FROM prayer_log WHERE status = 'excused' AND date >= ?", from);
   const now = Date.now();
   await db.withTransactionAsync(async () => {
-    for (const e of existing) if (!keep.has(e.date)) await db.runAsync("DELETE FROM prayer_log WHERE date = ? AND prayer = ? AND status = 'excused'", e.date, e.prayer);
-    for (const d of dates) {
-      if (d < from || d > today) continue;
-      for (const p of PRAYERS) {
-        await db.runAsync("INSERT OR IGNORE INTO prayer_log (date, prayer, status, updated_at) VALUES (?, ?, 'excused', ?)", d, p, now);
+    for (const e of existing) if (!keep.has(`${e.date}|${e.prayer}`)) await db.runAsync("DELETE FROM prayer_log WHERE date = ? AND prayer = ? AND status = 'excused'", e.date, e.prayer);
+    for (const e of entries) {
+      if (e.date < from || e.date > today) continue;
+      for (const p of e.prayers) {
+        await db.runAsync("INSERT OR IGNORE INTO prayer_log (date, prayer, status, updated_at) VALUES (?, ?, 'excused', ?)", e.date, p, now);
       }
     }
   });

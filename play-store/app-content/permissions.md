@@ -11,6 +11,7 @@ over other apps" are explicitly **blocked** and not in the app.
 | `RECEIVE_BOOT_COMPLETED` | Re-plan prayer alerts after the phone restarts | None |
 | `VIBRATE`, `WAKE_LOCK` | Vibrate mode for alerts; keep audio playing with the screen off | None |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Quran recitation keeps playing with the screen off and shows lock-screen controls | **Foreground service declaration required** (below) |
+| `SET_WALLPAPER` | Optional "Verse on the lock-screen wallpaper": sets only the lock-screen picture (the home screen keeps its own). Granted at install, no prompt; nothing is read from the user's wallpaper | None |
 | `RECORD_AUDIO` | Hifz voice check and "Check my reading": the phone's speech recogniser listens while the user recites. Nothing is recorded or saved. | None beyond the Data safety answer (see data-safety.md) |
 
 ## Foreground service declaration

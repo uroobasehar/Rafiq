@@ -20,7 +20,7 @@ import { useAsync } from '@/viewmodels/common';
 
 /** Make a picture of a verse or a hadith (for a WhatsApp status, a story or a post) and share it. */
 export default function ShareAyahScreen() {
-  const params = useLocalSearchParams<{ surah: string; ayah: string; hadith?: string }>();
+  const params = useLocalSearchParams<{ surah: string; ayah: string; hadith?: string; tr?: string }>();
   const hadith = params.hadith ? HADITH.find((h) => h.id === params.hadith) : undefined;
   const surahNo = Math.min(114, Math.max(1, Number(params.surah) || 1));
   const ayahNo = Math.max(1, Number(params.ayah) || 1);
@@ -32,7 +32,8 @@ export default function ShareAyahScreen() {
   const trPref = effectiveTranslation(useSettings((s) => s.translation), lang);
   const [format, setFormat] = useState<ImageFormat>('status');
   const [template, setTemplate] = useState<ImageTemplate>('scheme');
-  const [trLang, setTrLang] = useState<'en' | 'ur' | 'none'>(trPref === 'none' ? 'none' : trPref);
+  // Opened from a card: start with that card's language.
+  const [trLang, setTrLang] = useState<'en' | 'ur' | 'none'>(params.tr === 'en' || params.tr === 'ur' ? params.tr : trPref === 'none' ? 'none' : trPref);
   const [brand, setBrand] = useState(true);
   const [busy, setBusy] = useState(false);
   const [trShown, setTrShown] = useState(true);

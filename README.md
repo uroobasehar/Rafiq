@@ -53,7 +53,7 @@ Hidden words are covered by solid blocks (white in light mode, black in dark mod
 
 Each page is framed like a printed Indo-Pak copy — a patterned border band carrying the para name, page number and surah in cartouches and the manzil at the foot, a double-ruled text frame and, on the 16-line pages, ruled lines. Pages are drawn line by line exactly as printed, with every line measured against the real fonts at build time so it fits the screen without clipping, and the printed division signs in small boxes on the border band, outside the text: ع ruku endings (with the ruku's number and length, Indo-Pak style), the quarters of each juz by name — **الربع، النصف، الثلٰثة** (rubʿ, nisf, thuluth) — plus the remaining ۞ hizb quarters on the Madani pages, juz, manzil and sajdah.
 
-**Tajweed colours** (Mushaf and verse reader): Indo-Pak 7 colours, 16-line 4 colours, or Arabic madd lengths, each following a printed colour-coded mushaf's legend, with a legend under the page — computed at build time, offline. Coloured letter parts stay joined to the rest of the word. A **Tajweed rules** page (More) explains every colour with a real example.
+**Tajweed colours** (Mushaf and verse reader): Indo-Pak 7 colours, 16-line 4 colours, or Arabic madd lengths, each following a printed colour-coded mushaf's legend, with a legend under the page — computed at build time, offline. Each coloured word is drawn whole with the colour laid over its letters, so words stay joined and lines keep exactly the width they have without colours (letter positions measured at build time with HarfBuzz, `scripts/measure-tajweed.mjs`). A **Tajweed rules** page (More) explains every colour with a real example.
 
 Verse-by-verse reader with Saheeh International (English) and Maududi (Urdu) translations and a compact **EN | UR** switch in the header (also in the Mushaf verse sheet); Surah/Juz/bookmark navigation; Arabic + translation search; KFGQPC Hafs or Amiri Quran fonts; reading progress and khatm tracking per layout. Works fully offline.
 
@@ -65,11 +65,13 @@ Verse-by-verse reader with Saheeh International (English) and Maududi (Urdu) tra
 
 **Recitation** – 12 reciters, verse-level highlighting and auto-scroll, play from any verse, repeat each verse up to 10×, loop a range for memorisation, speed control, lock-screen controls, background playback, and **offline recitations**: download a surah, the popular surahs, Juz ʿAmma or the whole Quran for any reciter while online, then listen without internet (Settings → Quran → Offline recitations, or the More tab).
 
-**Lock screen** – **Prayer times on the lock screen** (a quiet notification with the next prayer and today's times that updates itself at each prayer) and an *Hourly Ayah* notification. Both show on every phone's lock screen. Most phones only allow their own apps' widgets on the lock screen, which is why Rafeeq may not appear in that list; the widgets work on the home screen.
+**Lock screen** – an optional **verse on the lock-screen wallpaper** (Android, renewed each hour; the home screen keeps its own), **Prayer times on the lock screen** (a quiet notification with the next prayer and today's times that updates itself at each prayer) and an *Hourly Ayah* notification. Both show on every phone's lock screen. Most phones only allow their own apps' widgets on the lock screen, which is why Rafeeq may not appear in that list; the widgets work on the home screen.
 
 **Daily guidance** – Ayah of the day (share it as a picture for a WhatsApp status: 9:16, 4:5 or square, four designs, with or without translation), 53 authentic hadith (Arabic matched letter-by-letter against the source collections, with references and grades), daily reminders, all on configurable notification schedules.
 
 **Tools** – Qibla compass, Tasbeeh with presets and custom dhikr, morning / evening / after-prayer / sleep / waking adhkar (54 items, sahih or hasan only), 75 categorised duas with search.
+
+**My fasts** – Ramadan make-up days (from the Ramadan log plus earlier years), vows with a *waiting for the condition* state, expiations and other fasts, each ticked off as it is kept; reminders the evening before Tasu'a and Ashura, Arafah, the six of Shawwal and the first of Dhul Hijjah (never on Eid or the days of tashreeq).
 
 **Calendar & Ramadan** – Umm al-Qura Hijri calendar with ±2-day moon-sighting adjustment, white days, important Islamic dates, Ramadan countdown, Sehri/Iftar countdown and timetable, fasting tracker with qada balance.
 

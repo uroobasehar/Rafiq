@@ -1,5 +1,5 @@
 import { LAYOUT_PAGES, pageWordRange, type LayoutId, type LayoutLine, type WordSource } from '@/core/mushafLayout';
-import { decodeRuns, type TajweedRun } from '@/core/tajweed';
+import { decodeRuns, decodeShapes, type TajweedRun, type WordShapes } from '@/core/tajweed';
 import { toDateKey, type DateKey } from '@/core/time';
 import { getAppDb, getQuranDb } from '../db/database';
 
@@ -406,6 +406,18 @@ export async function getTajweedRuns(scheme: number, fromId: number, toId: numbe
     toId,
   );
   return new Map(rows.map((r) => [r.ayah_id, decodeRuns(r.runs)]));
+}
+
+/** Where the coloured letters of each word are drawn, for one Quran font (0 = Hafs, 1 = Amiri), by verse id range. */
+export async function getTajweedShapes(font: 0 | 1, fromId: number, toId: number): Promise<Map<number, WordShapes>> {
+  const db = await getQuranDb();
+  const rows = await db.getAllAsync<{ ayah_id: number; data: string }>(
+    'SELECT ayah_id, data FROM tajweed_shapes WHERE font = ? AND ayah_id BETWEEN ? AND ?',
+    font,
+    fromId,
+    toId,
+  ).catch(() => []);
+  return new Map(rows.map((r) => [r.ayah_id, decodeShapes(r.data)]));
 }
 
 /** Verse texts with their surah and ayah numbers, by verse id range (inclusive). */

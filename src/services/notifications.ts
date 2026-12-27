@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { dailyIndex, ayahOfTheDay } from '@/core/dailyContent';
 import { activePeriod, normalise, predictions } from '@/core/cycle';
-import { gregorianKeyToHijri, isWhiteDay } from '@/core/hijri';
+import { debtLeft, isFastingWhiteDay, isForbiddenFastDay, specialFast } from '@/core/fasting';
+import { gregorianKeyToHijri } from '@/core/hijri';
 import { computePrayerDay, PRAYERS, type PrayerDay, type PrayerName } from '@/core/prayer';
 import { naflTimes, parseReminder, resolveReminder } from '@/core/planner';
 import { getHifzToday, getSurahGoalsToday } from '@/data/repositories/hifzRepository';
@@ -164,6 +165,13 @@ export interface Planned {
   alarm?: boolean;
 }
 
+/** Fasts still owed from My fasts (vows, expiations, other, and Ramadan days added by hand). */
+function owedFastCount(): number {
+  const f = useSettings.getState().fasts;
+  if (!f) return 0;
+  return f.debts.reduce((sum, d) => sum + debtLeft(d), 0) + Math.max(0, f.extraQada ?? 0);
+}
+
 type PlanSettings = Pick<SettingsState, 'location' | 'prayer' | 'notifications' | 'language' | 'time24h' | 'hijriAdjustment'>;
 
 export function plannedPrayerNotifications(s: PlanSettings, now: Date, days: number): Planned[] {
@@ -296,20 +304,25 @@ function addContentForDay(out: Planned[], s: PlanSettings, key: DateKey, day: Pr
       data: { type: 'surah', surah: 18 },
     });
   }
-  if (n.sunnahFasts) {
+  {
+    // The evening before a fast: special days first (Ashura, Arafah…), then Mondays, Thursdays and white days.
+    // Never for Ramadan (it has its own alerts), the two Eids or the days of tashreeq.
     const tomorrow = addDays(key, 1);
     const tw = weekdayOfKey(tomorrow);
     const hijriTomorrow = gregorianKeyToHijri(tomorrow, s.hijriAdjustment);
-    const reason = tw === 1 ? t('notif.fastMonday') : tw === 4 ? t('notif.fastThursday') : isWhiteDay(hijriTomorrow) ? t('notif.fastWhiteDay') : null;
-    if (reason && hijriTomorrow.month !== 9) {
+    const special = n.specialFasts ? specialFast(hijriTomorrow) : null;
+    const routine = n.sunnahFasts ? (tw === 1 ? t('notif.fastMonday') : tw === 4 ? t('notif.fastThursday') : isFastingWhiteDay(hijriTomorrow) ? t('notif.fastWhiteDay') : null) : null;
+    if ((special || routine) && hijriTomorrow.month !== 9 && !isForbiddenFastDay(hijriTomorrow)) {
+      const owed = n.owedFastNudge ? owedFastCount() : 0;
+      const body: string = special ? String(t(`fasts.special.${special}Body` as 'fasts.special.ashuraBody')) : (routine as string);
       push({
         id: `fast-${key}`,
         date: new Date(day.isha.getTime() + 30 * 60000),
-        priority: 4,
-        title: t('notif.fastTitle'),
-        body: reason,
+        priority: special ? 3 : 4,
+        title: special ? String(t(`fasts.special.${special}` as 'fasts.special.ashura')) : t('notif.fastTitle'),
+        body: owed ? `${body} ${t('fasts.owedNudge', { count: owed })}` : body,
         channel: CH.content,
-        data: { type: 'ramadan' },
+        data: { type: 'fasts' },
       });
     }
   }
@@ -623,6 +636,8 @@ export function routeForNotification(data: Record<string, unknown> | undefined) 
       return '/hifz';
     case 'cycle':
       return '/cycle';
+    case 'fasts':
+      return '/fasts';
     case 'friend':
       return `/friends?send=${String(data.friend)}&tpl=${String(data.tpl)}`;
     default:

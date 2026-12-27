@@ -1,4 +1,5 @@
-import { activePeriod, normalise, periodDates, predictions, type Period } from '@/core/cycle';
+import { activePeriod, excusedPrayers, normalise, periodDates, predictions, type Period } from '@/core/cycle';
+import type { PrayerName } from '@/core/prayer';
 import { gregorianKeyToHijri } from '@/core/hijri';
 import { addDays, toDateKey, type DateKey } from '@/core/time';
 import { getFasts, setFast } from '@/data/repositories/activityRepository';
@@ -19,7 +20,7 @@ export async function syncCycle(): Promise<void> {
   const periods = s.profile.gender === 'female' ? normalise(s.cycle.periods) : [];
   const today = todayKey();
   const dates = periods.flatMap((p) => periodDates(p, today));
-  await syncExcusedPrayers(dates, today);
+  await syncExcusedPrayers(periods.flatMap((p) => excusedPrayers(p, today)), today);
   if (!dates.length) return;
   const from = dates.reduce((a, b) => (a < b ? a : b));
   const fasts = await getFasts(from, today);
@@ -29,24 +30,27 @@ export async function syncCycle(): Promise<void> {
   }
 }
 
-/** Starts a period on `date` (today by default). */
-export function startPeriod(date?: DateKey): Period[] {
+/** Starts a period on `date` (today by default), from the prayer `from` of that day (Fajr: the whole day). */
+export function startPeriod(date?: DateKey, from?: PrayerName): Period[] {
   const today = todayKey();
   const start = date ?? today;
   const s = useSettings.getState();
-  const periods = normalise([{ start, end: null }, ...s.cycle.periods.filter((p) => p.start !== start)]);
+  const periods = normalise([{ start, end: null, ...(from && from !== 'fajr' ? { from } : {}) }, ...s.cycle.periods.filter((p) => p.start !== start)]);
   s.update('cycle', (c) => ({ ...c, periods }));
   return periods;
 }
 
-/** Ends the period going on, on `date` (today by default). */
-export function endPeriod(date?: DateKey): Period[] {
+/**
+ * Ends the period going on, on `date` (today by default). `resume` = the first prayer she prays again that day;
+ * null when she prays again only from the next day.
+ */
+export function endPeriod(date?: DateKey, resume?: PrayerName | null): Period[] {
   const today = todayKey();
   const s = useSettings.getState();
   const active = activePeriod(normalise(s.cycle.periods), today) ?? s.cycle.periods.find((p) => p.end == null);
   if (!active) return s.cycle.periods;
   const end = date ?? today;
-  const periods = normalise(s.cycle.periods.map((p) => (p.start === active.start ? { ...p, end: end < p.start ? p.start : end } : p)));
+  const periods = normalise(s.cycle.periods.map((p) => (p.start === active.start ? { ...p, end: end < p.start ? p.start : end, resume: resume ?? null } : p)));
   s.update('cycle', (c) => ({ ...c, periods }));
   return periods;
 }

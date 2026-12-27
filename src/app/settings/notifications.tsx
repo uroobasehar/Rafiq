@@ -152,6 +152,9 @@ export default function NotificationSettingsScreen() {
       <Card padding={0}>
         <SwitchRow icon="mosque" title={t('lockPrayers.setting')} subtitle={t('lockPrayers.settingHint')} value={n.lockPrayers} onValueChange={(v) => update({ lockPrayers: v })} />
         <SwitchRow icon="cellphone-lock" title={t('notifSettings.hourlyAyah')} subtitle={t('notifSettings.hourlyAyahHint')} value={n.hourlyAyah} onValueChange={(v) => update({ hourlyAyah: v })} />
+        {Platform.OS === 'android' ? (
+          <SwitchRow icon="wallpaper" title={t('notifSettings.lockWallpaper')} subtitle={t('notifSettings.lockWallpaperHint')} value={n.lockWallpaper} onValueChange={(v) => update({ lockWallpaper: v })} />
+        ) : null}
       </Card>
       <Text variant="caption" color="onSurfaceVariant">
         {Platform.OS === 'android' ? t('notifSettings.lockWidgetHint') : t('notifSettings.lockIosHint')}

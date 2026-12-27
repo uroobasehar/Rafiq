@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Screen } from '@/components/Screen';
-import { Button, Card, Icon, IconButton, Row, SectionHeader, SwitchRow, Text, type IconName } from '@/components/ui';
+import { Button, Card, Chip, Icon, IconButton, Row, SectionHeader, SwitchRow, Text, type IconName } from '@/components/ui';
+import { PRAYERS, type PrayerName } from '@/core/prayer';
+import { usePrayerTimes } from '@/viewmodels/usePrayerTimes';
 import { activePeriod, averages, daysBetween, normalise, predictions } from '@/core/cycle';
 import { addDays, formatGregorian, keyToUtcNoon, toDateKey, type DateKey } from '@/core/time';
 import { intlLocale, useT } from '@/i18n';
@@ -50,6 +52,15 @@ export default function CycleScreen() {
   const avg = averages(periods);
   const [picking, setPicking] = useState<null | 'start' | 'end'>(null);
   const [pick, setPick] = useState<DateKey>(today);
+  // Which prayer the change happens at: the first not prayed (start), the first prayed again (end) or tomorrow.
+  const vm = usePrayerTimes(60_000);
+  const nowPrayer: PrayerName = vm.next.current ?? ((PRAYERS as readonly string[]).includes(vm.next.name) ? (vm.next.name as PrayerName) : 'dhuhr');
+  const [prayerPick, setPrayerPick] = useState<PrayerName | 'tomorrow'>('fajr');
+  const begin = (which: 'start' | 'end') => {
+    setPick(today);
+    setPrayerPick(nowPrayer);
+    setPicking(which);
+  };
   const fmt = (d: DateKey) => formatGregorian(keyToUtcNoon(d), { locale: intlLocale(lang), style: 'medium', timeZone: 'UTC' });
   const checks = cycle.dayChecks[today] ?? [];
 
@@ -59,8 +70,8 @@ export default function CycleScreen() {
   }, [cycle.periods, cycle.muteAzan, cycle.remindEnd]);
 
   const commit = () => {
-    if (picking === 'start') startPeriod(pick);
-    if (picking === 'end') endPeriod(pick);
+    if (picking === 'start') startPeriod(pick, prayerPick === 'tomorrow' ? 'fajr' : prayerPick);
+    if (picking === 'end') endPeriod(pick, prayerPick === 'tomorrow' ? null : prayerPick);
     setPicking(null);
   };
   const toggleAct = (k: ActKey) =>
@@ -100,6 +111,18 @@ export default function CycleScreen() {
               {picking === 'start' ? t('cycle.pickStart') : t('cycle.pickEnd')}
             </Text>
             <DayStepper value={pick} onChange={setPick} max={today} min={picking === 'end' && active ? active.start : addDays(today, -40)} />
+            <Text variant="label" color="onTertiaryContainer" align="center">
+              {picking === 'start' ? t('cycle.fromPrayer') : t('cycle.resumePrayer')}
+            </Text>
+            <Row gap={6} wrap justify="center">
+              {PRAYERS.map((p) => (
+                <Chip key={p} compact label={t(`prayers.${p}`)} selected={prayerPick === p} onPress={() => setPrayerPick(p)} />
+              ))}
+              {picking === 'end' ? <Chip compact label={t('cycle.tomorrow')} selected={prayerPick === 'tomorrow'} onPress={() => setPrayerPick('tomorrow')} /> : null}
+            </Row>
+            <Text variant="caption" color="onTertiaryContainer" align="center" style={{ opacity: 0.8 }}>
+              {picking === 'start' ? t('cycle.fromPrayerHint') : t('cycle.resumePrayerHint')}
+            </Text>
             <Row gap={8} justify="center">
               <Button label={t('common.cancel')} variant="text" onPress={() => setPicking(null)} />
               <Button label={t('common.save')} icon="check" onPress={commit} />
@@ -109,13 +132,11 @@ export default function CycleScreen() {
           <Row gap={8} wrap style={{ marginTop: spacing.xs }}>
             {active ? (
               <>
-                <Button label={t('cycle.endedToday')} icon="check-circle-outline" onPress={() => endPeriod()} />
-                <Button label={t('cycle.otherDay')} variant="text" onPress={() => { setPick(today); setPicking('end'); }} />
+                <Button label={t('cycle.endedToday')} icon="check-circle-outline" onPress={() => begin('end')} />
               </>
             ) : (
               <>
-                <Button label={t('cycle.startedToday')} icon="flower-tulip-outline" onPress={() => startPeriod()} />
-                <Button label={t('cycle.otherDay')} variant="text" onPress={() => { setPick(today); setPicking('start'); }} />
+                <Button label={t('cycle.startedToday')} icon="flower-tulip-outline" onPress={() => begin('start')} />
               </>
             )}
           </Row>

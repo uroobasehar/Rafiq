@@ -7,11 +7,12 @@ import { PrayerTracker, TimingDetail } from '@/components/prayer';
 import { Screen } from '@/components/Screen';
 import { goalTitle, hasStepper, isBinary, openGoal, toggleGoal } from '@/components/planner';
 import { ScriptureCard } from '@/components/ScriptureCard';
+import { useCardLang } from '@/viewmodels/cardLang';
 import { Badge, Button, Card, HeroCard, Icon, IconButton, ProgressBar, ProgressRing, Row, SectionHeader, Text, type IconName } from '@/components/ui';
 import type { GoalProgress } from '@/data/repositories/plannerRepository';
 import { clockParts, formatGregorian, keyToUtcNoon, localizeDigits } from '@/core/time';
 import { intlLocale, useT } from '@/i18n';
-import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
+import { useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, spacing } from '@/theme/tokens';
 import { activePeriod, normalise } from '@/core/cycle';
@@ -84,12 +85,9 @@ export default function HomeScreen() {
   const vm = useDashboard();
   const { t, lang } = useT();
   const { colors, isRTL } = useTheme();
-  const homeTr = useSettings((s) => s.homeTranslation);
-  const setSettings = useSettings((s) => s.set);
-  const setHomeTr = (v: 'en' | 'ur') => setSettings({ homeTranslation: v });
-  const appTranslation = effectiveTranslation(useSettings((s) => s.translation), lang);
-  const translation = homeTr === 'auto' ? appTranslation : homeTr;
-  const hadithTr: 'en' | 'ur' = homeTr === 'auto' ? (lang === 'ur' ? 'ur' : 'en') : homeTr;
+  // Each card has its own EN | UR switch; both start from the default in Settings.
+  const [translation, setAyahLang] = useCardLang();
+  const [hadithTr, setHadithLang] = useCardLang();
   const [showAllGoals, setShowAllGoals] = useState(false);
   const lastRead = useSettings((s) => s.lastRead);
   const profileName = useSettings((s) => s.profile.name);
@@ -152,6 +150,7 @@ export default function HomeScreen() {
           </View>
           <Row justify="space-between" style={{ marginTop: spacing.md }} wrap>
             <TimingDetail icon="weather-sunset-up" label={t('prayers.sunrise')} value={vm.formatTime(vm.today.sunrise)} />
+            <TimingDetail icon="weather-sunset-down" label={t('prayers.sunset')} value={vm.formatTime(vm.today.sunset)} />
             <TimingDetail icon="moon-waning-crescent" label={t('prayer.lastThird')} value={vm.formatTime(vm.today.lastThird)} />
           </Row>
           <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.14)', marginVertical: spacing.md }} />
@@ -249,21 +248,21 @@ export default function HomeScreen() {
             quran
             label={`${lang === 'en' ? vm.dailyAyah.surah.nameTranslit : vm.dailyAyah.surah.nameAr} · ${vm.dailyAyah.ayah.surah}:${vm.dailyAyah.ayah.ayah}`}
             icon="book-open-variant"
-            lang={translation === 'none' ? null : translation}
-            onLang={setHomeTr}
+            lang={translation}
+            onLang={setAyahLang}
             actions={[
-              { icon: 'image-outline', label: t('shareImage.title'), onPress: () => router.push({ pathname: '/share-ayah', params: { surah: String(vm.dailyAyah!.ayah.surah), ayah: String(vm.dailyAyah!.ayah.ayah) } }) },
+              { icon: 'image-outline', label: t('shareImage.title'), onPress: () => router.push({ pathname: '/share-ayah', params: { surah: String(vm.dailyAyah!.ayah.surah), ayah: String(vm.dailyAyah!.ayah.ayah), tr: translation } }) },
               {
                 icon: 'share-variant-outline',
                 label: t('common.share'),
                 onPress: () =>
                   void shareText(
-                    ayahShareText(vm.dailyAyah!.ayah.text, translation === 'none' ? null : translation === 'ur' ? vm.dailyAyah!.ayah.ur : vm.dailyAyah!.ayah.en, vm.dailyAyah!.surah.nameTranslit, vm.dailyAyah!.ayah.surah, vm.dailyAyah!.ayah.ayah),
+                    ayahShareText(vm.dailyAyah!.ayah.text, translation === 'ur' ? vm.dailyAyah!.ayah.ur : vm.dailyAyah!.ayah.en, vm.dailyAyah!.surah.nameTranslit, vm.dailyAyah!.ayah.surah, vm.dailyAyah!.ayah.ayah),
                   ),
               },
             ]}
             arabic={vm.dailyAyah.ayah.text}
-            translation={translation === 'none' ? null : translation === 'ur' ? vm.dailyAyah.ayah.ur : vm.dailyAyah.ayah.en}
+            translation={translation === 'ur' ? vm.dailyAyah.ayah.ur : vm.dailyAyah.ayah.en}
             onPress={() => router.push(`/quran/${vm.dailyAyah!.ayah.surah}?ayah=${vm.dailyAyah!.ayah.ayah}`)}
           />
         </>
@@ -276,9 +275,9 @@ export default function HomeScreen() {
         label={vm.dailyHadith.ref}
         icon="book-check-outline"
         lang={hadithTr}
-        onLang={setHomeTr}
+        onLang={setHadithLang}
         actions={[
-          { icon: 'image-outline', label: t('shareImage.title'), onPress: () => router.push({ pathname: '/share-ayah', params: { hadith: vm.dailyHadith.id } }) },
+          { icon: 'image-outline', label: t('shareImage.title'), onPress: () => router.push({ pathname: '/share-ayah', params: { hadith: vm.dailyHadith.id, tr: hadithTr } }) },
           { icon: 'share-variant-outline', label: t('common.share'), onPress: () => void shareText(`${vm.dailyHadith.ar}\n\n${hadithTr === 'ur' ? vm.dailyHadith.ur : vm.dailyHadith.en}\n\n— ${vm.dailyHadith.ref}\n\nShared via Rafeeq`) },
         ]}
         arabic={vm.dailyHadith.ar}

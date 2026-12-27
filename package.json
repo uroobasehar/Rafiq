@@ -1,6 +1,6 @@
 {
   "name": "rafeeq-muslim-companion",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/amiri-quran": "^0.4.1",
@@ -84,7 +84,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "build:data": "node scripts/build-quran-db.mjs && node scripts/build-markers.mjs && node scripts/build-simple-text.mjs && node scripts/build-layouts.mjs && node scripts/measure-lines.mjs && node scripts/build-tajweed.mjs && node scripts/build-cities.mjs",
+    "build:data": "node scripts/build-quran-db.mjs && node scripts/build-markers.mjs && node scripts/build-simple-text.mjs && node scripts/build-layouts.mjs && node scripts/measure-lines.mjs && node scripts/build-tajweed.mjs && node scripts/measure-tajweed.mjs && node scripts/build-cities.mjs",
     "build:assets": "python3 scripts/generate-assets.py && python3 scripts/generate-logo.py && python3 scripts/generate-sounds.py",
     "build:pdf-mushaf": "node scripts/build-pdf-mushaf.mjs && python3 scripts/render-pdf-mushaf.py",
     "typecheck": "tsc --noEmit",

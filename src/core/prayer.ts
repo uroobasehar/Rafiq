@@ -194,6 +194,8 @@ export interface PrayerDay {
   sunrise: Date;
   dhuhr: Date;
   asr: Date;
+  /** The sun's setting (Maghrib is this plus any adjustment; shown on its own for reference). */
+  sunset: Date;
   maghrib: Date;
   isha: Date;
   imsak: Date;
@@ -221,6 +223,7 @@ export function computePrayerDay(date: DateKey, location: GeoPoint, settings: Pr
     sunrise: pt.sunrise,
     dhuhr: pt.dhuhr,
     asr: pt.asr,
+    sunset: pt.sunset,
     maghrib: pt.maghrib,
     isha: pt.isha,
     imsak: new Date(pt.fajr.getTime() - Math.max(0, settings.imsakMinutes) * 60000),

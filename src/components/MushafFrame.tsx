@@ -131,7 +131,10 @@ export function SurahTitleCard({
   rukuCount,
   revelation,
   height,
-  centre,
+  bismillah,
+  bismillahHeight,
+  bismillahSize,
+  inline,
 }: {
   id: string;
   surah: number;
@@ -139,9 +142,21 @@ export function SurahTitleCard({
   ayahCount: number;
   rukuCount: number;
   revelation: 'meccan' | 'medinan';
+  /** Height of the title band. */
   height: number;
-  /** The Bismillah, drawn by the caller in the Mushaf's own font; null for al-Fatihah and at-Tawbah. */
-  centre: ((size: number, lineHeight: number) => React.ReactNode) | null;
+  /**
+   * The Bismillah, drawn by the caller in the Mushaf's own font at the given size, in its own cartouche under the
+   * title band (as printed Indo-Pak copies do); null for al-Fatihah and at-Tawbah, which have none above them.
+   */
+  bismillah: ((size: number, lineHeight: number) => React.ReactNode) | null;
+  /** Height of the Bismillah row and the font size to draw it at. */
+  bismillahHeight?: number;
+  bismillahSize?: number;
+  /**
+   * Draw the Bismillah inside the band, in the centre cartouche: for layouts that print the heading and the
+   * Bismillah on one line (most surahs of the 16-line Taj pages). `bismillahSize` is then its size there.
+   */
+  inline?: boolean;
 }) {
   const { colors, dark } = useTheme();
   const c = frameColors(dark, colors.gold);
@@ -153,7 +168,7 @@ export function SurahTitleCard({
   const pid = `title-${id}`;
   const box = {
     height: inner,
-    minWidth: Math.max(54, w * 0.19),
+    minWidth: inline ? Math.max(48, w * 0.15) : Math.max(54, w * 0.19),
     paddingHorizontal: 5,
     borderRadius: 5,
     borderWidth: 0.8,
@@ -169,7 +184,8 @@ export function SurahTitleCard({
     color: colors.onSurface,
     textAlign: 'center' as const,
   });
-  return (
+
+  const band = (
     <View style={{ height: h, justifyContent: 'center' }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} accessibilityRole="header" accessibilityLabel={`سورة ${nameAr}`}>
       {w > 0 ? (
         <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
@@ -189,30 +205,44 @@ export function SurahTitleCard({
           <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t1, true)}>{`سورة ${nameAr}`}</RNText>
           <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`${ar(surah)} · ${revelation === 'meccan' ? 'مكية' : 'مدنية'}`}</RNText>
         </View>
+        {inline && bismillah ? (
+          // No clipping here: at nearly the page's size the Bismillah's marks may reach just past the cartouche.
+          <View style={{ flex: 1, height: inner, borderRadius: inner / 2, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+            {bismillah(bismillahSize ?? Math.round(inner * 0.66), inner)}
+          </View>
+        ) : (
+          // Otherwise the centre stays plain: the name is already in its box (al-Fatihah's Bismillah is its first verse).
+          <View style={{ flex: 1 }} />
+        )}
+        <View style={box}>
+          <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`آياتها ${ar(ayahCount)}`}</RNText>
+          <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`ركوعاتها ${ar(rukuCount)}`}</RNText>
+        </View>
+      </View>
+    </View>
+  );
+  if (!bismillah || inline) return band;
+  const rowH = Math.round(bismillahHeight ?? h);
+  const size = bismillahSize ?? Math.round(rowH * 0.5);
+  return (
+    <View>
+      {band}
+      <View style={{ height: rowH, alignItems: 'center', justifyContent: 'center' }}>
         <View
           style={{
-            flex: 1,
-            height: inner,
-            borderRadius: inner / 2,
+            minWidth: '72%',
+            maxWidth: '100%',
+            height: Math.round(rowH * 0.86),
+            borderRadius: Math.round(rowH * 0.43),
             borderWidth: 1,
             borderColor: c.line,
             backgroundColor: c.paper,
             alignItems: 'center',
             justifyContent: 'center',
-            paddingHorizontal: 8,
-            overflow: 'hidden',
+            paddingHorizontal: Math.round(size * 0.9),
           }}
         >
-          {centre ? (
-            // The Bismillah is about 7 em wide: keep it on one line inside the cartouche.
-            centre(Math.max(10, Math.min(Math.round(inner * 0.5), Math.floor(Math.max(60, w - 2 * Math.max(54, w * 0.19) - 40) / 7.2))), inner)
-          ) : (
-            <RNText numberOfLines={1} adjustsFontSizeToFit style={tier(Math.round(inner * 0.46), true)}>{`سورة ${nameAr}`}</RNText>
-          )}
-        </View>
-        <View style={box}>
-          <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`آياتها ${ar(ayahCount)}`}</RNText>
-          <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`ركوعاتها ${ar(rukuCount)}`}</RNText>
+          {bismillah(size, Math.round(rowH * 0.86))}
         </View>
       </View>
     </View>

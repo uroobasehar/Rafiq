@@ -8,7 +8,7 @@ import type { HifzPlan } from '@/core/hifz';
 import { parseReminder, formatReminder, type ReminderSpec } from '@/core/planner';
 import { getSurahs } from '@/data/repositories/quranRepository';
 import { intlLocale, useT } from '@/i18n';
-import { downloadOfflineArabic, offlineArabicInstalled, speechSupport } from '@/services/speech';
+import { downloadOfflineArabic, explainOfflineArabic, offlineArabicInstalled, speechSupport } from '@/services/speech';
 import { useSettings } from '@/stores/settingsStore';
 import { spacing } from '@/theme/tokens';
 import { formatGregorian, keyToUtcNoon, addDays } from '@/core/time';
@@ -159,7 +159,8 @@ export default function HifzPlanScreen() {
                   label={t('hifz.download')}
                   onPress={async () => {
                     const r = await downloadOfflineArabic();
-                    toast(r === 'failed' ? t('hifz.offlineFailed') : r === 'done' ? t('hifz.offlineInstalled') : t('hifz.offlineStarted'));
+                    if (r === 'failed') explainOfflineArabic();
+                    else toast(r === 'done' ? t('hifz.offlineInstalled') : t('hifz.offlineStarted'));
                     offline.reload();
                   }}
                 />

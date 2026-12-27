@@ -109,12 +109,16 @@ for (let page = 1; page <= LAYOUT_PAGES[LAYOUT]; page++) {
     .map((l, i) => {
       if (l.type === 'surah') {
         const s = surahs[l.surah - 1];
-        // Every surah gets the same heading card with the Bismillah inside; a Bismillah line printed under the
-        // heading joins it, and the card is centred in the space of both lines.
+        // Every surah gets the same title band (name, revelation, ayah and ruku counts; a plain centre). A Bismillah
+        // line printed under the heading joins it as a second row, in its own cartouche at nearly the text's size.
         const joined = rows[i + 1]?.type === 'bismillah';
-        const centre = s.id !== 1 && s.id !== 9 ? `<span class="bc">${BISMILLAH}</span>` : `<span class="bc nm">${esc(`سورة ${s.nameAr}`)}</span>`;
-        const card = `<div class="sh"><span class="sb"><b>${esc(`سورة ${s.nameAr}`)}</b><small>${esc(`${ar(s.id)} · ${s.revelation === 'meccan' ? 'مكية' : 'مدنية'}`)}</small></span>${centre}<span class="sb"><small>${esc(`آياتها ${ar(s.ayahCount)}`)}</small><small>${esc(`ركوعاتها ${ar(s.rukuCount)}`)}</small></span></div>`;
-        return `<div class="row${joined ? ' dbl' : ''}">${card}</div>`;
+        const band = `<div class="sh"><span class="sb"><b>${esc(`سورة ${s.nameAr}`)}</b><small>${esc(`${ar(s.id)} · ${s.revelation === 'meccan' ? 'مكية' : 'مدنية'}`)}</small></span><span class="gap"></span><span class="sb"><small>${esc(`آياتها ${ar(s.ayahCount)}`)}</small><small>${esc(`ركوعاتها ${ar(s.rukuCount)}`)}</small></span></div>`;
+        if (!joined) {
+          // Heading and Bismillah printed on one line: the Bismillah sits in the band's centre, as large as it fits.
+          const inline = s.id !== 1 && s.id !== 9 ? band.replace('<span class="gap"></span>', `<span class="bc">${BISMILLAH}</span>`) : band;
+          return `<div class="row">${inline}</div>`;
+        }
+        return `<div class="row dbl"><div class="hb">${band}<div class="bm"><span>${BISMILLAH}</span></div></div></div>`;
       }
       // Already inside the heading card above it.
       if (l.type === 'bismillah' && rows[i - 1]?.type === 'surah') return '';
@@ -192,8 +196,12 @@ html, body { background: var(--paper); }
 .sh .sb { flex: 0 0 18mm; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--paper); border: 0.22mm solid var(--rule); border-radius: 0.8mm; font-family: Naskh; color: var(--ink); line-height: 1.15; }
 .sh .sb b { font-size: 7.4pt; font-weight: 700; }
 .sh .sb small { font-size: 5.6pt; }
-.sh .bc { flex: 1; height: 100%; display: flex; justify-content: center; align-items: center; background: var(--paper); border: 0.25mm solid var(--rule); border-radius: 4mm; font-family: Hafs; font-size: 13pt; color: var(--ink); white-space: nowrap; }
-.sh .bc.nm { font-family: Naskh; font-weight: 700; font-size: 11pt; }
+.sh .gap { flex: 1; }
+.sh .bc { flex: 1; height: 100%; display: flex; justify-content: center; align-items: center; background: var(--paper); border: 0.25mm solid var(--rule); border-radius: 4mm; font-family: Hafs; font-size: 15.5pt; color: var(--ink); white-space: nowrap; }
+.hb { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 0.5mm; }
+.hb .sh { flex: 0 0 auto; }
+.bm { height: calc(158.4mm / 16 * 0.98); display: flex; justify-content: center; align-items: center; }
+.bm span { height: 86%; display: flex; align-items: center; padding: 0 7mm; background: var(--paper); border: 0.25mm solid var(--rule); border-radius: 4mm; font-family: Hafs; font-size: 19px; color: var(--ink); white-space: nowrap; }
 .mk { font-family: Naskh; color: var(--ink); text-align: center; line-height: 1; display: flex; flex-direction: column; align-items: center; background: var(--paper); border: 0.22mm solid var(--rule); border-radius: 1.2mm; padding: 0.45mm 0.2mm; width: 5mm; }
 .mk.ruku b { font-weight: 500; font-size: 5.4pt; }
 .mk.ruku i { font-style: normal; font-weight: 700; font-size: 8.6pt; line-height: 1.05; }
