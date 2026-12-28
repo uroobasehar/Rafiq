@@ -1,3 +1,4 @@
+import { DEFAULT_QAZA, type QazaSettings } from '@/core/qaza';
 import { DEFAULT_HIFZ_PLAN, type HifzPlan } from '@/core/hifz';
 import type { SurahGoal } from '@/core/hifzGoals';
 import type { Period } from '@/core/cycle';
@@ -169,10 +170,16 @@ export interface SettingsState {
   duaTranslation: 'auto' | 'en' | 'ur';
   /** Translation on the lock-screen Ayah card widget ('auto' follows the ayah cards' default). */
   lockCardLang: 'auto' | 'en' | 'ur';
+  /** How often the Ayah card shows a new verse. */
+  lockCardEvery: 'hour' | 'day';
+  /** The Ayah card's height in dp; 0 = the widget's whole height. */
+  lockCardHeight: number;
   /** Asked once during setup; changeable in Settings. Used for greetings and the sisters' features. */
   profile: Profile;
   /** My fasts: Ramadan days owed from before the app's log, and vows, expiations and other fasts to keep. */
   fasts: { extraQada: number; debts: FastDebt[] };
+  /** Qaza prayers: missed prayers added by hand, the ones made up, and the evening reminder. */
+  qaza: QazaSettings;
   /** Sisters' period tracking: excused prayer days and gentle predictions. Stored only on this phone. */
   cycle: CycleSettings;
   /** Friends to remind (saved on this phone only) and the weekly nudges to remind them. */
@@ -255,8 +262,11 @@ const DEFAULTS = {
   homeTranslation: 'auto' as 'auto' | 'en' | 'ur',
   duaTranslation: 'auto' as 'auto' | 'en' | 'ur',
   lockCardLang: 'auto' as 'auto' | 'en' | 'ur',
+  lockCardEvery: 'hour' as 'hour' | 'day',
+  lockCardHeight: 0,
   profile: { name: '', gender: null, asked: false } as Profile,
   fasts: { extraQada: 0, debts: [] as FastDebt[] },
+  qaza: DEFAULT_QAZA,
   cycle: { periods: [], muteAzan: true, remindEnd: true, dayChecks: {} } as CycleSettings,
   friends: [] as Friend[],
   lastPdfSource: null as string | null,
@@ -294,6 +304,7 @@ export const useSettings = create<SettingsState>()(
             ramadan: { ...DEFAULT_NOTIFICATIONS.ramadan, ...p.notifications?.ramadan },
           },
           hifz: { ...DEFAULT_HIFZ_PLAN, ...p.hifz },
+          qaza: { ...DEFAULT_QAZA, ...p.qaza },
         };
       },
       onRehydrateStorage: () => () => {

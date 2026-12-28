@@ -28,6 +28,7 @@ export const VerseWords = memo(function VerseWords({
   ayah,
   words,
   statuses,
+  slipped,
   hinted,
   current,
   extras,
@@ -41,6 +42,8 @@ export const VerseWords = memo(function VerseWords({
   words: VerseWord[];
   /** One status per word of this verse, joined with ',' so the row only re-renders when something changed. */
   statuses: string;
+  /** Indices (k) of words with a letter said from the wrong place, joined with ','. */
+  slipped?: string;
   /** Indices (k) of words shown as a hint, joined with ','. */
   hinted: string;
   /** Index (k) of the next word to recite, or -1 when it isn't in this verse. */
@@ -56,6 +59,7 @@ export const VerseWords = memo(function VerseWords({
   const { colors, dark } = useTheme();
   const status = statuses.split(',') as WordStatus[];
   const hints = new Set(hinted ? hinted.split(',').map(Number) : []);
+  const slips = new Set(slipped ? slipped.split(',').map(Number) : []);
   const extraAfter = new Map<number, string[]>();
   for (const line of extras ? extras.split('\n') : []) {
     const [k, heard] = [Number(line.slice(0, line.indexOf('|'))), line.slice(line.indexOf('|') + 1)];
@@ -79,7 +83,12 @@ export const VerseWords = memo(function VerseWords({
         let color: string = colors.onSurface;
         let bg = 'transparent';
         let decoration: 'none' | 'underline' | 'line-through' = 'none';
-        if (s === 'correct') color = hint ? colors.secondary : look.markCorrect ? colors.success : colors.onSurface;
+        if (s === 'correct' && slips.has(w.k)) {
+          // Said, but a letter came out from the wrong place (tajweed): its own colour, dotted under.
+          color = colors.tertiary;
+          bg = colors.tertiary + '22';
+          decoration = 'underline';
+        } else if (s === 'correct') color = hint ? colors.secondary : look.markCorrect ? colors.success : colors.onSurface;
         else if (s === 'wrong') {
           color = colors.error;
           bg = colors.error + '22';

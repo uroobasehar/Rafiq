@@ -9,7 +9,7 @@ import { Header } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
 import { Badge, Button, Chip, EmptyState, IconButton, Row, Sheet, Text } from '@/components/ui';
 import type { HifzKind } from '@/core/hifz';
-import { countStatuses, expectedWords, RecitationTracker, scoreSession, type TrackerState, type WordStatus } from '@/core/recitation';
+import { countStatuses, expectedWords, letterSlips, RecitationTracker, scoreSession, type LetterSlip, type TrackerState, type WordStatus } from '@/core/recitation';
 import { toDateKey } from '@/core/time';
 import { getRecitationVerses, saveSession, type MistakeType } from '@/data/repositories/hifzRepository';
 import { getSurahs } from '@/data/repositories/quranRepository';
@@ -32,7 +32,7 @@ type Mode = 'voice' | 'manual';
 /** Seconds since a start time (called from event handlers only). */
 const elapsedSeconds = (since: number | null) => (since ? (Date.now() - since) / 1000 : 0);
 
-const EMPTY: TrackerState = { status: [], heard: [], extras: [], position: 0, endToken: [], counts: { correct: 0, wrong: 0, skipped: 0, extra: 0, reached: 0 } };
+const EMPTY: TrackerState = { status: [], heard: [], said: [], extras: [], position: 0, endToken: [], counts: { correct: 0, wrong: 0, skipped: 0, extra: 0, reached: 0 } };
 
 /**
  * Recite from memory and see each word marked as you go: the text stays hidden until a word is recited (or shown
@@ -128,10 +128,22 @@ function HifzTest() {
   // Manual mode: words revealed one by one, the rest counted correct unless tapped.
   const manualState = useMemo((): TrackerState => {
     const status: WordStatus[] = expected.map((_, k) => (k < revealed ? (manual.get(k) ?? 'correct') : 'pending'));
-    return { status, heard: expected.map(() => null), extras: [], position: revealed, endToken: [], counts: countStatuses(status, [], revealed) };
+    return { status, heard: expected.map(() => null), said: expected.map(() => null), extras: [], position: revealed, endToken: [], counts: countStatuses(status, [], revealed) };
   }, [expected, manual, revealed]);
   const view = mode === 'voice' ? state : manualState;
   const position = view.position;
+  // Letters heard from the wrong place (voice only): a heavy letter said light, ع as a plain alif…
+  const slips = useMemo(() => {
+    const m = new Map<number, LetterSlip[]>();
+    if (mode !== 'voice') return m;
+    view.said.forEach((h, k) => {
+      if (!h || !expected[k] || (view.status[k] !== 'correct' && view.status[k] !== 'wrong')) return;
+      const found = letterSlips(expected[k], h);
+      if (found.length) m.set(k, found);
+    });
+    return m;
+  }, [mode, view.said, view.status, expected]);
+  const slipText = (x: LetterSlip) => `${t('tajweedCheck.slip', { want: x.want, got: x.got })} — ${t(`tajweedCheck.kind.${x.kind}`)}`;
 
   const revealNext = (whole: boolean) => {
     if (!startedAt) setStartedAt(Date.now());
@@ -161,7 +173,9 @@ function HifzTest() {
       });
       return;
     }
-    if (view.status[k] === 'wrong' && view.heard[k]) toast(t('hifz.heard', { word: view.heard[k] }), 'ear-hearing');
+    const slip = slips.get(k)?.[0];
+    if (slip && view.status[k] === 'correct') toast(slipText(slip), 'alphabetical-variant');
+    else if (view.status[k] === 'wrong' && view.heard[k]) toast(t('hifz.heard', { word: view.heard[k] }), 'ear-hearing');
   };
 
   const counts = { ...view.counts, hints: hints.size };
@@ -195,6 +209,7 @@ function HifzTest() {
     });
     for (const k of hints) mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: 'hint', heard: null });
     for (const x of view.extras) if (x.kind === 'extra') mistakes.push({ wordId: expected[Math.max(0, x.after)].wordId, ayahId: expected[Math.max(0, x.after)].ayahId, type: 'extra', heard: x.heard });
+    for (const [k, list] of slips) mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: 'tajweed', heard: list.map((x) => `${x.want}>${x.got}`).join(' ') });
     await saveSession({
       date: toDateKey(new Date(), tz),
       kind: kind as HifzKind,
@@ -260,6 +275,7 @@ function HifzTest() {
           ayah={item.ayah}
           words={words}
           statuses={words.map((w) => view.status[w.k] ?? 'pending').join(',')}
+          slipped={words.filter((w) => slips.has(w.k)).map((w) => w.k).join(',')}
           hinted={hintList.filter((k) => ks.has(k)).join(',')}
           current={ks.has(position) ? position : -1}
           extras={(extrasText.get(item.id) ?? []).join('\n')}
@@ -273,7 +289,7 @@ function HifzTest() {
     },
     // onWord reads the latest state through the closure; re-create with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [byVerse, view.status, hintList, position, extrasText, look, font, fontFamily, size, mode, revealed, manual],
+    [byVerse, view.status, hintList, position, extrasText, look, font, fontFamily, size, mode, revealed, manual, slips],
   );
 
   if (verses.data && verses.data.length === 0) {
@@ -395,6 +411,7 @@ function HifzTest() {
             <Chip icon="debug-step-over" label={t('hifz.skippedN', { count: counts.skipped })} />
             {counts.extra ? <Chip icon="plus" label={t('hifz.extraN', { count: counts.extra })} /> : null}
             {hints.size ? <Chip icon="lightbulb-on-outline" label={t('hifz.hintsN', { count: hints.size })} /> : null}
+            {slips.size ? <Chip icon="alphabetical-variant" label={t('tajweedCheck.chip', { count: slips.size })} /> : null}
           </Row>
           <Text variant="body">
             {isRead
@@ -437,6 +454,37 @@ function HifzTest() {
                   </Row>
                 ) : null,
               )}
+            </View>
+          ) : null}
+          {mode === 'voice' && view.position > 0 ? (
+            <View style={{ gap: 6 }}>
+              <Text variant="label" color="onSurfaceVariant">
+                {t('tajweedCheck.title')}
+              </Text>
+              {[...slips].map(([k, list]) => (
+                <Row key={k} gap={8} align="flex-start">
+                  <Badge tone="neutral" label={`${expected[k].surah}:${expected[k].ayah}`} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text script="arabic" size={18} style={{ fontFamily }}>
+                      {adaptQuranText(expected[k].text, font)}
+                    </Text>
+                    {list.map((x, i) => (
+                      <Text key={i} variant="caption" color="onSurfaceVariant">
+                        {slipText(x)}
+                      </Text>
+                    ))}
+                  </View>
+                  <IconButton
+                    icon="play-circle-outline"
+                    size={34}
+                    label={t('readCheck.listen', { ref: `${expected[k].surah}:${expected[k].ayah}` })}
+                    onPress={() => void playSurah(expected[k].surah, expected[k].ayah, { rangeEnd: expected[k].ayah })}
+                  />
+                </Row>
+              ))}
+              <Text variant="caption" color="onSurfaceVariant">
+                {slips.size ? t('tajweedCheck.note') : `${t('tajweedCheck.none')} ${t('tajweedCheck.note')}`}
+              </Text>
             </View>
           ) : null}
           {isRead ? (

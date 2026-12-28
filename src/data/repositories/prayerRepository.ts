@@ -118,3 +118,12 @@ export async function syncExcusedPrayers(entries: { date: DateKey; prayers: Pray
     }
   });
 }
+
+/** Prayers marked Missed in the log, per prayer (what is owed as qaza from the log). */
+export async function getMissedCounts(): Promise<Partial<Record<PrayerName, number>>> {
+  const db = await getAppDb();
+  const rows = await db.getAllAsync<{ prayer: PrayerName; n: number }>("SELECT prayer, COUNT(*) AS n FROM prayer_log WHERE status = 'missed' GROUP BY prayer");
+  const out: Partial<Record<PrayerName, number>> = {};
+  for (const r of rows) out[r.prayer] = r.n;
+  return out;
+}

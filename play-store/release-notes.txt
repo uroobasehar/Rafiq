@@ -1,9 +1,9 @@
 <en-US>
-New: Ayah card for the lock screen — a whole verse with its English or Urdu translation, readable without unlocking, new every hour (Samsung: add with Good Lock → LockStar). Fixed: Bismillah readable in every surah heading on Android; Mushaf pages keep their layout with a larger system font size. Also: My fasts, verse wallpaper, sunset time and separate EN/UR on every card.
+New: Qaza prayers — track the prayers you owe and tick each one off as you make it up. Ayah card for the lock screen: choose English or Urdu, every hour or once a day, and its height when you add it. Hifz marks letters said from the wrong place (e.g. ص as س). Adhkar: a new counter ring and numbered stars. Fixed: Bismillah readable in every surah heading on Android.
 </en-US>
 <ur>
-نیا: لاک اسکرین کے لیے آیت کارڈ — انگریزی یا اردو ترجمے کے ساتھ پوری آیت، فون کھولے بغیر پڑھیں، ہر گھنٹے نئی (سام سنگ: Good Lock ← LockStar سے لگائیں)۔ درستیاں: اینڈرائیڈ پر ہر سورت کے عنوان میں بسم اللہ صاف پڑھی جاتی ہے؛ بڑے فونٹ پر بھی مصحف کے صفحے درست رہتے ہیں۔ ساتھ ہی: میرے روزے، آیت والا وال پیپر، غروب کا وقت اور ہر کارڈ کا اپنا اردو/انگریزی بٹن۔
+نیا: قضا نمازیں — باقی نمازوں کا حساب رکھیں اور ہر قضا ادا کرنے پر نشان لگائیں۔ لاک اسکرین کا آیت کارڈ: لگاتے وقت اردو یا انگریزی، ہر گھنٹے یا دن میں ایک بار، اور اونچائی چنیں۔ حفظ میں غلط مخرج سے ادا ہونے والے حروف پر نشان (جیسے ص کی جگہ س)۔ اذکار: نیا گنتی کا دائرہ اور ستارے والے نمبر۔ درستی: اینڈرائیڈ پر ہر سورت کے عنوان میں بسم اللہ صاف۔
 </ur>
 <ar>
-جديد: بطاقة الآية لشاشة القفل — آية كاملة مع ترجمتها الإنجليزية أو الأردية، تقرؤها دون فتح القفل، جديدة كل ساعة (سامسونج: أضفها عبر Good Lock ← LockStar). إصلاحات: البسملة واضحة في عنوان كل سورة على أندرويد، وصفحات المصحف تحافظ على تنسيقها مع الخط الكبير. وأيضًا: صيامي، خلفية الآية، وقت الغروب وزر EN/UR لكل بطاقة.
+جديد: صلوات القضاء — تابع الصلوات التي عليك وعلّم كل صلاة تقضيها. بطاقة الآية لشاشة القفل: اختر الإنجليزية أو الأردية، كل ساعة أو مرة في اليوم، وارتفاعها عند إضافتها. يعلّم الحفظ الحروف الخارجة من غير مخرجها (كالصاد سينًا). الأذكار: حلقة عدّ جديدة وأرقام على نجوم. إصلاح: البسملة واضحة في عناوين السور على أندرويد.
 </ar>

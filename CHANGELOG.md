@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.3 — 28 December 2026
+
+**New**
+- **Qaza prayers** (Prayer tab and More → Plan & track): what is owed for each prayer — the prayers marked Missed in your log plus earlier years you add (by days, months or lunar years) — with a tick for each one made up, undo, a recent list, Witr counted with Isha (can be turned off), an estimate of when you will finish at 1–10 a day, and an optional reminder after Isha. Prayers marked Made up (qada) on their day and period days are never owed.
+- **Ayah card setup**: when you add the card, a setup screen asks for its translation (English or Urdu), whether the verse changes every hour or once a day, and its height (the whole widget, or small to extra large). The card always spans the widget's full width. The same options are on the Widgets page; touch and hold the card to change them later.
+- **Tajweed letters in hifz and the reading check**: a letter said from the wrong place — a heavy letter said light (ص as س, ط as ت, ق as ك…), a light one made heavy, ع dropped, ح as ه, ث as س — is marked in its own colour, explained when tapped and listed in the result with a play button. The phone cannot hear vowels, madd lengths or ghunnah, and recognisers often write the word they expect, so this catches what they do hear.
+
+**Changed**
+- **Adhkar cards**: the tap counter is now a ring at the end of the card's actions that fills as you count, with the count still to go in its middle (a tick when done); the remembrance's number sits on a gold eight-pointed star.
+
 ## 1.6.2 — 28 December 2026
 
 **New**

@@ -76,6 +76,9 @@ export interface WidgetModel {
   /** Lock-screen Ayah card: its translation and the local hour number that picks its verse. */
   lockLang: LockLang;
   hour: number;
+  lockEvery: 'hour' | 'day';
+  /** dp; 0 = the widget's whole height */
+  lockHeight: number;
 }
 
 export function buildWidgetModel(now = new Date()): WidgetModel {
@@ -89,7 +92,7 @@ export function buildWidgetModel(now = new Date()): WidgetModel {
   const hour = localHourNumber(now, loc?.timeZone);
   const hourAyah = pool.length ? pool[hourlyAyahIndex(hour, pool.length)] : null;
   const lockLang = resolveLockLang(s.lockCardLang, s.homeTranslation, lang);
-  const base: WidgetModel = { ready: false, dark, rtl: lang !== 'en', lang, labels, city: '', hijri: '', gregorian: '', prayers: [], next: null, snapshot, hourAyah, lockLang, hour };
+  const base: WidgetModel = { ready: false, dark, rtl: lang !== 'en', lang, labels, city: '', hijri: '', gregorian: '', prayers: [], next: null, snapshot, hourAyah, lockLang, hour, lockEvery: s.lockCardEvery ?? 'hour', lockHeight: s.lockCardHeight ?? 0 };
   if (!loc) return base;
   const settings = { ...DEFAULT_PRAYER_SETTINGS, ...s.prayer };
   const locale = lang === 'ar' ? 'ar-u-ca-gregory-nu-arab' : lang === 'ur' ? 'ur-PK' : 'en-US';

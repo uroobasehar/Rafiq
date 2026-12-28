@@ -121,7 +121,8 @@ export async function recordReview(ayahs: { id: number; words: number }[], date:
   });
 }
 
-export type MistakeType = 'wrong' | 'skipped' | 'extra' | 'hint';
+/** 'tajweed': a letter said from the wrong place (heard as `want>got`); not counted against memorisation. */
+export type MistakeType = 'wrong' | 'skipped' | 'extra' | 'hint' | 'tajweed';
 
 export interface SessionInput {
   date: DateKey;
@@ -178,10 +179,10 @@ export async function saveSession(s: SessionInput): Promise<number> {
   const { verses } = await getVerseIndex();
   const range = verses.filter((v) => v.id >= s.firstAyah && v.id <= s.lastAyah);
   const perAyah = new Map<number, number>();
-  for (const m of s.mistakes) if (m.type !== 'extra') perAyah.set(m.ayahId, (perAyah.get(m.ayahId) ?? 0) + 1);
+  for (const m of s.mistakes) if (m.type !== 'extra' && m.type !== 'tajweed') perAyah.set(m.ayahId, (perAyah.get(m.ayahId) ?? 0) + 1);
   // A self-assessed count without the words: spread it over the portion by length.
   const counted = s.wrong + s.skipped;
-  if (s.mistakes.length === 0 && counted > 0 && s.words > 0) {
+  if (!s.mistakes.some((m) => m.type !== 'tajweed') && counted > 0 && s.words > 0) {
     for (const v of range) perAyah.set(v.id, (counted * (v.wcount - 1)) / s.words);
   }
   if (s.kind === 'sabaq' && s.passed) await markMemorised(range.map((v) => v.id), s.date);

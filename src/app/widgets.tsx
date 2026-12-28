@@ -1,18 +1,14 @@
 import { Image } from 'expo-image';
-import React, { useCallback, useState } from 'react';
-import { Linking, Platform, Text as RNText, View } from 'react-native';
+import React from 'react';
+import { Linking, Platform, View } from 'react-native';
+import { LockCardOptions } from '@/components/LockCardSettings';
 import { Screen } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
-import { Button, Card, Icon, Row, SectionHeader, Segmented, SwitchRow, Text, type IconName } from '@/components/ui';
-import { localHourNumber } from '@/core/dailyContent';
-import { CARD, INK_PAD, pickLockAyah, resolveLockLang, type LockAyah, type LockLang } from '@/core/lockCard';
+import { Button, Card, Icon, Row, SectionHeader, SwitchRow, Text, type IconName } from '@/components/ui';
 import { useT } from '@/i18n';
-import { buildLockPool } from '@/services/snapshot';
 import { useSettings } from '@/stores/settingsStore';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fonts, radius, spacing } from '@/theme/tokens';
-import { useAsync } from '@/viewmodels/common';
-import { readWidgetSnapshot } from '@/widgets/widgetData';
+import { radius, spacing } from '@/theme/tokens';
 
 const WIDGETS: { key: 'lock' | 'prayer' | 'next' | 'ayah' | 'hourly' | 'goals'; icon: IconName; image: number }[] = [
   { key: 'lock', icon: 'cellphone-lock', image: require('../../assets/images/widget-lock-ayah.png') },
@@ -23,96 +19,10 @@ const WIDGETS: { key: 'lock' | 'prayer' | 'next' | 'ayah' | 'hourly' | 'goals'; 
   { key: 'goals', icon: 'check-circle-outline', image: require('../../assets/images/widget-goals.png') },
 ];
 
-const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-const arNum = (n: number) => String(n).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
-/** Size of the preview, as a four-wide widget on a phone's lock screen (dp). */
-const PREVIEW_H = 170;
-
-/**
- * The lock-screen Ayah card as the widget draws it (same verse, sizes and fonts), for the Widgets page. On Android
- * the widget itself is drawn as an image; this is its likeness in the app.
- */
-function LockCardPreview({ pool, lang, width }: { pool: LockAyah[]; lang: LockLang; width: number }) {
-  const { lang: appLang } = useT();
-  const tz = useSettings((s) => s.location?.timeZone);
-  const pick = pickLockAyah(pool, lang, width, PREVIEW_H, localHourNumber(new Date(), tz));
-  if (!pick) return null;
-  const { item, layout } = pick;
-  const ur = lang === 'ur';
-  const tr = ur ? item.ur : item.en;
-  const ref = appLang === 'en' ? `${item.n} · ${item.s}:${item.a}` : `${item.na} · ${arNum(item.s)}:${arNum(item.a)}`;
-  const small = { fontSize: 11, lineHeight: 15, fontFamily: appLang === 'en' ? fonts.latin.semibold : fonts.arabic.semibold };
-  // As on the widget: the reference first in the app's reading direction.
-  const refText = (
-    <RNText allowFontScaling={false} numberOfLines={1} style={{ ...small, color: '#F3D27A' }}>
-      {ref}
-    </RNText>
-  );
-  const brand = (
-    <RNText allowFontScaling={false} numberOfLines={1} style={{ ...small, color: '#CBBDE0' }}>
-      {appLang === 'en' ? 'Rafeeq' : 'رفيق'}
-    </RNText>
-  );
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${ref}. ${tr}`}
-      style={{ width, height: PREVIEW_H, alignSelf: 'center', borderRadius: 22, padding: CARD.pad, backgroundColor: '#140C26', justifyContent: 'center', alignItems: 'center' }}
-    >
-      <View style={{ flexDirection: 'row', direction: 'ltr', justifyContent: 'space-between', alignItems: 'center', alignSelf: 'stretch', height: CARD.header }}>
-        {appLang === 'en' ? refText : brand}
-        {appLang === 'en' ? brand : refText}
-      </View>
-      <RNText
-        allowFontScaling={false}
-        style={{
-          alignSelf: 'stretch',
-          marginTop: CARD.gap,
-          fontFamily: fonts.quran.hafs,
-          fontSize: layout.arSize,
-          lineHeight: Math.round(layout.arSize * 1.76),
-          paddingTop: Math.ceil(layout.arSize * INK_PAD.ar.top),
-          paddingBottom: Math.ceil(layout.arSize * INK_PAD.ar.bottom),
-          color: '#FFFFFF',
-          textAlign: 'center',
-          writingDirection: 'rtl',
-        }}
-      >
-        {item.ar}
-      </RNText>
-      {tr ? (
-        <RNText
-          allowFontScaling={false}
-          style={{
-            alignSelf: 'stretch',
-            marginTop: CARD.gap,
-            fontFamily: ur ? fonts.urdu.regular : fonts.latin.regular,
-            fontSize: layout.trSize,
-            lineHeight: Math.round(layout.trSize * (ur ? 2.5 : 1.4)),
-            ...(ur ? { paddingTop: Math.ceil(layout.trSize * INK_PAD.ur.top), paddingBottom: Math.ceil(layout.trSize * INK_PAD.ur.bottom) } : null),
-            color: '#EFE7FB',
-            textAlign: 'center',
-            writingDirection: ur ? 'rtl' : 'ltr',
-          }}
-        >
-          {tr}
-        </RNText>
-      ) : null}
-    </View>
-  );
-}
-
 /** The lock-screen Ayah card: preview, its translation, and how to put it on the lock screen. */
 function LockCardSection() {
-  const { t, lang: appLang } = useT();
+  const { t } = useT();
   const { colors } = useTheme();
-  const own = useSettings((s) => s.lockCardLang);
-  const cards = useSettings((s) => s.homeTranslation);
-  const setLang = useSettings((s) => s.set);
-  const lang = resolveLockLang(own, cards, appLang);
-  const pool = useAsync(async () => readWidgetSnapshot()?.lock ?? (await buildLockPool()) ?? [], []);
-  const [w, setW] = useState(0);
-  const onLayout = useCallback((e: { nativeEvent: { layout: { width: number } } }) => setW(Math.round(e.nativeEvent.layout.width)), []);
   const steps = [t('widgetsPage.lockSamsung1'), t('widgetsPage.lockSamsung2'), t('widgetsPage.lockSamsung3'), t('widgetsPage.lockSamsung4')];
   const openGoodLock = async () => {
     for (const url of ['samsungapps://ProductDetail/com.samsung.android.goodlock', 'market://details?id=com.samsung.android.goodlock']) {
@@ -142,18 +52,7 @@ function LockCardSection() {
         <Text variant="bodySmall" color="onSurfaceVariant">
           {t('widgetsPage.lockCardHint')}
         </Text>
-        <View onLayout={onLayout}>{w > 0 && pool.data?.length ? <LockCardPreview pool={pool.data} lang={lang} width={Math.min(w, 380)} /> : <View style={{ height: PREVIEW_H }} />}</View>
-        <Text variant="label" color="onSurfaceVariant">
-          {t('widgetsPage.lockCardLang')}
-        </Text>
-        <Segmented<LockLang>
-          value={lang}
-          options={[
-            { value: 'en', label: 'English' },
-            { value: 'ur', label: 'اردو' },
-          ]}
-          onChange={(v) => setLang({ lockCardLang: v })}
-        />
+        <LockCardOptions />
       </Card>
       <Card style={{ gap: spacing.sm }}>
         <Text variant="subtitle">{t('widgetsPage.lockSamsungTitle')}</Text>

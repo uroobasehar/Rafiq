@@ -12,4 +12,10 @@ if (Platform.OS === 'android') {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { widgetTaskHandler } = require('./src/widgets/widgetTaskHandler');
   registerWidgetTaskHandler(widgetTaskHandler);
+  // Setup screen shown when the Ayah card widget is added (translation, how often it changes, height).
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { registerWidgetConfigurationScreen } = require('react-native-android-widget');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { LockCardSetup } = require('./src/widgets/LockCardSetup');
+  registerWidgetConfigurationScreen(LockCardSetup);
 }

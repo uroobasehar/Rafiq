@@ -42,7 +42,7 @@ function Tile({ icon, label, hint, href, tint }: { icon: IconName; label: string
   );
 }
 
-type TileKey = 'khatm' | 'qibla' | 'tasbeeh' | 'adhkar' | 'duas' | 'hadith' | 'calendar' | 'ramadan' | 'fasts' | 'achievements' | 'offlineAudio' | 'tajweedRules' | 'friends' | 'cycle';
+type TileKey = 'khatm' | 'qibla' | 'tasbeeh' | 'adhkar' | 'duas' | 'hadith' | 'calendar' | 'ramadan' | 'fasts' | 'qaza' | 'achievements' | 'offlineAudio' | 'tajweedRules' | 'friends' | 'cycle';
 interface TileDef {
   icon: IconName;
   key: TileKey;
@@ -77,6 +77,7 @@ export default function MoreScreen() {
     { icon: 'calendar-month-outline', key: 'calendar', href: '/calendar', tint: colors.primary },
     { icon: 'moon-waxing-crescent', key: 'ramadan', href: '/ramadan', tint: colors.secondary },
     { icon: 'hand-heart-outline', key: 'fasts', href: '/fasts', tint: colors.success },
+    { icon: 'history', key: 'qaza', href: '/qaza', tint: colors.primary },
     { icon: 'book-check-outline', key: 'khatm', href: '/khatm', tint: colors.tertiary },
     { icon: 'trophy-outline', key: 'achievements', href: '/achievements', tint: colors.gold },
     ...(sister ? [{ icon: 'flower-tulip-outline' as IconName, key: 'cycle' as const, href: '/cycle', tint: colors.tertiary }] : []),

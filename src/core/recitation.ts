@@ -8,7 +8,9 @@
  * words, words the recogniser splits or joins ("يا أيها" for "يَـٰٓأَيُّهَا") and the spelled-out opening letters
  * ("ألف لام ميم" for "الٓمٓ").
  *
- * It finds word-level mistakes. Vowel (i'rab) and tajweed mistakes cannot be heard in the recogniser's text.
+ * It finds word-level mistakes, and letters said from the wrong place (a heavy letter said light, ص as س; ع as a
+ * plain alif…) when the recogniser writes what it heard. Vowels (i'rab), lengths (madd) and ghunnah are not in the
+ * recogniser's text, so they cannot be checked from it.
  */
 import { splitWords } from './mushafLayout';
 
@@ -116,6 +118,104 @@ export function similarity(a: string, b: string): number {
 export function acceptThreshold(len: number): number {
   // Short words must match exactly (قل / قال are different words); longer ones allow a letter's slack.
   return len <= 3 ? 0.99 : len <= 5 ? 0.85 : 0.78;
+}
+
+// ───────────────────────── Letters said from the wrong place
+
+/** Letters that are heavy (tafkhim) — said with the back of the tongue raised. */
+const HEAVY = new Set(['ص', 'ض', 'ط', 'ظ', 'ق', 'غ', 'خ']);
+
+/** What a slip is about, by the letter that should have been said. */
+export type SlipKind = 'heavy' | 'light' | 'tha' | 'thaal' | 'zay' | 'seen' | 'haa' | 'ha' | 'ain' | 'hamza' | 'ghain' | 'khaa';
+
+export interface LetterSlip {
+  /** The letter the verse has. */
+  want: string;
+  /** The letter heard instead. */
+  got: string;
+  kind: SlipKind;
+}
+
+function slipKind(want: string, got: string): SlipKind {
+  if (HEAVY.has(want) && !HEAVY.has(got)) return 'heavy';
+  if (!HEAVY.has(want) && HEAVY.has(got)) return 'light';
+  switch (want) {
+    case 'ث':
+      return 'tha';
+    case 'ذ':
+      return 'thaal';
+    case 'ز':
+      return 'zay';
+    case 'س':
+      return 'seen';
+    case 'ح':
+      return 'haa';
+    case 'ه':
+      return 'ha';
+    case 'ع':
+      return 'ain';
+    case 'ا':
+      return 'hamza';
+    case 'غ':
+      return 'ghain';
+    case 'خ':
+      return 'khaa';
+    default:
+      return HEAVY.has(want) ? 'heavy' : 'light';
+  }
+}
+
+/** Letter-by-letter alignment of `a` (expected) and `b` (heard): the near-letter swaps, and whether anything else differs. */
+function letterSwaps(a: string, b: string): { swaps: [string, string][]; other: number } {
+  const m = a.length;
+  const n = b.length;
+  const D: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) D[i][0] = D[i - 1][0] + indel(a.charCodeAt(i - 1));
+  for (let j = 1; j <= n; j++) D[0][j] = D[0][j - 1] + indel(b.charCodeAt(j - 1));
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      D[i][j] = Math.min(D[i - 1][j - 1] + subst(a.charCodeAt(i - 1), b.charCodeAt(j - 1)), D[i - 1][j] + indel(a.charCodeAt(i - 1)), D[i][j - 1] + indel(b.charCodeAt(j - 1)));
+  const swaps: [string, string][] = [];
+  let other = 0;
+  let i = m;
+  let j = n;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && Math.abs(D[i][j] - (D[i - 1][j - 1] + subst(a.charCodeAt(i - 1), b.charCodeAt(j - 1)))) < 1e-9) {
+      const c = subst(a.charCodeAt(i - 1), b.charCodeAt(j - 1));
+      if (c === 0.5) swaps.push([a[i - 1], b[j - 1]]);
+      else if (c > 0) other++;
+      i--;
+      j--;
+    } else if (i > 0 && Math.abs(D[i][j] - (D[i - 1][j] + indel(a.charCodeAt(i - 1)))) < 1e-9) {
+      // A long vowel written or not (alif, waw, yeh) is spelling, not a slip; ع dropped is ع said as a hamza.
+      if (a[i - 1] === 'ع') swaps.push(['ع', 'ء']);
+      else if (indel(a.charCodeAt(i - 1)) === 1) other++;
+      i--;
+    } else {
+      if (indel(b.charCodeAt(j - 1)) === 1) other++;
+      j--;
+    }
+  }
+  return { swaps: swaps.reverse(), other };
+}
+
+/**
+ * Letters of a word said from the wrong place, from what the recogniser wrote: only when the rest of the word was
+ * said right, so a different word is a word mistake, not a letter one. Recognisers often write the word they
+ * expect, so some slips go unheard; a slip reported is one they did hear.
+ */
+export function letterSlips(w: ExpectedWord, heard: string): LetterSlip[] {
+  const got = tokenize(heard).join('');
+  if (!got) return [];
+  let best: { swaps: [string, string][]; other: number } | null = null;
+  for (const f of w.forms) {
+    const want = f.join('');
+    if (want === got) return [];
+    const r = letterSwaps(want, got);
+    if (!best || r.other < best.other || (r.other === best.other && r.swaps.length < best.swaps.length)) best = r;
+  }
+  if (!best || best.other > 0) return [];
+  return best.swaps.map(([want, g]) => ({ want, got: g, kind: slipKind(want, g) }));
 }
 
 // ───────────────────────── Expected words
@@ -266,6 +366,8 @@ export interface AlignResult {
   status: WordStatus[];
   /** What was heard in place of a wrong word. */
   heard: (string | null)[];
+  /** What was heard for each word reached, right or wrong (for the letter check). */
+  said: (string | null)[];
   extras: Extra[];
   /** Index of the next word to recite (the first one after the last word reached). */
   position: number;
@@ -384,6 +486,7 @@ export function alignRecitation(expected: ExpectedWord[], H: string[], cache: Co
   }
   const status: WordStatus[] = new Array<WordStatus>(n).fill('pending');
   const heard: (string | null)[] = new Array<string | null>(n).fill(null);
+  const said: (string | null)[] = new Array<string | null>(n).fill(null);
   const endToken: number[] = new Array<number>(n).fill(0);
   const extras: Extra[] = [];
   let i = bestI;
@@ -395,6 +498,7 @@ export function alignRecitation(expected: ExpectedWord[], H: string[], cache: Co
       const c = wordCost(expected[i - 1], toks, cache);
       status[i - 1] = c === 0 ? 'correct' : 'wrong';
       if (c !== 0) heard[i - 1] = toks.join(' ');
+      said[i - 1] = toks.join(' ');
       endToken[i - 1] = j;
       i--;
       j -= k;
@@ -419,7 +523,7 @@ export function alignRecitation(expected: ExpectedWord[], H: string[], cache: Co
     } else break;
   }
   extras.reverse();
-  return { status, heard, extras, position: bestI, endToken };
+  return { status, heard, said, extras, position: bestI, endToken };
 }
 
 // ───────────────────────── Live tracking
@@ -439,6 +543,7 @@ export class RecitationTracker {
   private frozenTokens: string[] = [];
   private status: WordStatus[];
   private heard: (string | null)[];
+  private said: (string | null)[];
   private extras: Extra[] = [];
   readonly expected: ExpectedWord[];
 
@@ -446,6 +551,7 @@ export class RecitationTracker {
     this.expected = expected;
     this.status = new Array<WordStatus>(expected.length).fill('pending');
     this.heard = new Array<string | null>(expected.length).fill(null);
+    this.said = new Array<string | null>(expected.length).fill(null);
   }
 
   /** Give the whole recognised text so far (all tokens, normalised or not). */
@@ -464,9 +570,11 @@ export class RecitationTracker {
     const r = alignRecitation(part, tail, this.cache);
     const status = this.status.slice();
     const heard = this.heard.slice();
+    const said = this.said.slice();
     for (let k = 0; k < part.length; k++) {
       status[this.frozenE + k] = r.status[k];
       heard[this.frozenE + k] = r.heard[k];
+      said[this.frozenE + k] = r.said[k];
     }
     const extras = [...this.extras, ...r.extras.map((x) => ({ ...x, after: x.after + this.frozenE }))];
     const position = this.frozenE + r.position;
@@ -477,13 +585,14 @@ export class RecitationTracker {
       for (let k = 0; k < p; k++) {
         this.status[this.frozenE + k] = r.status[k];
         this.heard[this.frozenE + k] = r.heard[k];
+        this.said[this.frozenE + k] = r.said[k];
       }
       this.extras.push(...r.extras.filter((x) => x.after < p - 1).map((x) => ({ ...x, after: x.after + this.frozenE })));
       this.frozenE += p;
       this.frozenH += r.endToken[p - 1];
       this.frozenTokens = tokens.slice(0, this.frozenH);
     }
-    return { status, heard, extras, position, endToken: [], counts: countStatuses(status, extras, position) };
+    return { status, heard, said, extras, position, endToken: [], counts: countStatuses(status, extras, position) };
   }
 
   reset() {
@@ -492,6 +601,7 @@ export class RecitationTracker {
     this.frozenTokens = [];
     this.status.fill('pending');
     this.heard.fill(null);
+    this.said.fill(null);
     this.extras = [];
   }
 }

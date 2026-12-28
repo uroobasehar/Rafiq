@@ -1,14 +1,15 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text as RNText, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { Dhikr } from '@/data/content';
 import { useT } from '@/i18n';
 import { useSettings } from '@/stores/settingsStore';
 import { useCardLang } from '@/viewmodels/cardLang';
 import { ayahEndMarker } from '@/theme/fonts';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, spacing } from '@/theme/tokens';
+import { fonts, radius, spacing } from '@/theme/tokens';
 import { ArabicText, BISMILLAH, QuranText, shareText, TranslationText } from './islamic';
 import { toast } from './Toaster';
 import { LangToggle, Ornament } from './ScriptureCard';
@@ -41,7 +42,103 @@ function QuranBlocks({ d }: { d: Dhikr }) {
   );
 }
 
-/** One remembrance: tap counter and actions on top; number and title; the Arabic, transliteration and translation; its source at the foot. */
+/** An eight-pointed star (two squares, as in ۞), centred in a `size` box. */
+function starPath(size: number, inset: number) {
+  const c = size / 2;
+  const r = c - inset;
+  let d = '';
+  for (let i = 0; i < 16; i++) {
+    // Points of the two squares alternate with the inner corners where their edges cross.
+    const rr = i % 2 === 0 ? r : r * 0.765;
+    const a = (Math.PI / 8) * i - Math.PI / 2;
+    d += `${i ? 'L' : 'M'}${(c + rr * Math.cos(a)).toFixed(2)},${(c + rr * Math.sin(a)).toFixed(2)}`;
+  }
+  return `${d}Z`;
+}
+
+/** The remembrance's number on a gold eight-pointed star. */
+function SerialStar({ n }: { n: number }) {
+  const { colors } = useTheme();
+  const size = 36;
+  const label = String(n);
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={label}>
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+        <Defs>
+          <LinearGradient id="serialGold" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={colors.goldSoft} />
+            <Stop offset="1" stopColor={colors.gold} />
+          </LinearGradient>
+        </Defs>
+        <Path d={starPath(size, 1)} fill="url(#serialGold)" stroke={colors.gold} strokeWidth={0.8} />
+        <Circle cx={size / 2} cy={size / 2} r={size * 0.29} fill={colors.surface} stroke={colors.gold} strokeWidth={0.8} />
+      </Svg>
+      <RNText
+        allowFontScaling={false}
+        style={{ fontFamily: fonts.latin.bold, fontSize: label.length > 2 ? 10 : 12.5, lineHeight: 15, color: colors.primary, textAlign: 'center', includeFontPadding: false }}
+      >
+        {label}
+      </RNText>
+    </View>
+  );
+}
+
+/** Tap counter: a ring that fills as the remembrance is repeated, the count still to go in its middle. */
+function CounterRing({ remaining, total, onCount }: { remaining: number; total: number; onCount: () => void }) {
+  const { t } = useT();
+  const { colors } = useTheme();
+  const size = 46;
+  const stroke = 3.5;
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const done = remaining <= 0;
+  const progress = total > 0 ? Math.min(1, Math.max(0, (total - remaining) / total)) : 0;
+  const tint = done ? colors.success : colors.primary;
+  const label = String(remaining);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={done ? t('adhkar.done') : t('adhkar.countA11y', { count: remaining })}
+      disabled={done}
+      hitSlop={8}
+      onPress={() => {
+        haptic(remaining === 1 ? 'success' : 'light');
+        onCount();
+      }}
+      style={({ pressed }) => ({ width: size, height: size, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] })}
+    >
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+        <Circle cx={size / 2} cy={size / 2} r={r - stroke} fill={done ? colors.successContainer : colors.primaryContainer} />
+        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tint + '2E'} strokeWidth={stroke} />
+        {progress > 0 ? (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={tint}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${circ * progress} ${circ}`}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        ) : null}
+      </Svg>
+      {done ? (
+        <Icon name="check-bold" size={20} color={colors.success} />
+      ) : (
+        <RNText
+          allowFontScaling={false}
+          style={{ fontFamily: fonts.latin.bold, fontSize: label.length > 2 ? 12 : 15, lineHeight: 18, color: colors.onPrimaryContainer, textAlign: 'center', includeFontPadding: false }}
+        >
+          {label}
+        </RNText>
+      )}
+    </Pressable>
+  );
+}
+
+/** One remembrance: its number, then the actions with the tap counter at their end; its title; the Arabic, transliteration and translation; its source at the foot. */
 export function DhikrCard({ d, remaining, onCount, index }: { d: Dhikr; remaining?: number; onCount?: () => void; index?: number }) {
   const { t, lang } = useT();
   const { colors } = useTheme();
@@ -67,45 +164,8 @@ export function DhikrCard({ d, remaining, onCount, index }: { d: Dhikr; remainin
         opacity: done ? 0.8 : 1,
       }}
     >
-      <Row gap={6} style={{ minHeight: 38 }}>
-        {index !== undefined && !title ? (
-          <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.secondaryContainer, alignItems: 'center', justifyContent: 'center' }}>
-            <Text variant="caption" weight="bold" script="latin" color="onSecondaryContainer">
-              {index + 1}
-            </Text>
-          </View>
-        ) : null}
-        {counting ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={done ? t('adhkar.done') : t('adhkar.countA11y', { count: remaining })}
-            disabled={done}
-            hitSlop={6}
-            onPress={() => {
-              haptic(remaining === 1 ? 'success' : 'light');
-              onCount!();
-            }}
-            style={({ pressed }) => ({
-              minWidth: 70,
-              height: 38,
-              borderRadius: 19,
-              paddingHorizontal: 12,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 5,
-              backgroundColor: done ? colors.successContainer : colors.primary,
-              transform: [{ scale: pressed ? 0.96 : 1 }],
-            })}
-          >
-            <Icon name={done ? 'check' : 'gesture-tap'} size={17} color={done ? colors.success : colors.onPrimary} />
-            <Text variant="subtitle" weight="bold" script="latin" color={done ? colors.success : colors.onPrimary}>
-              {done ? t('adhkar.done') : `${remaining}×`}
-            </Text>
-          </Pressable>
-        ) : d.count > 1 ? (
-          <Badge tone="gold" label={`${d.count}×`} />
-        ) : null}
+      <Row gap={4} style={{ minHeight: 46 }}>
+        {index !== undefined ? <SerialStar n={index + 1} /> : null}
         <View style={{ flex: 1 }} />
         <LangToggle value={trLang} onChange={setTrLang} />
         {d.quranOpen ? <IconButton icon="book-open-page-variant" size={32} label={t('common.open')} onPress={() => router.push(`/quran/${d.quranOpen!.surah}`)} /> : null}
@@ -120,22 +180,12 @@ export function DhikrCard({ d, remaining, onCount, index }: { d: Dhikr; remainin
           }}
         />
         <IconButton icon="share-variant-outline" size={32} label={t('common.share')} onPress={() => void shareText(share)} />
+        {counting ? <CounterRing remaining={remaining!} total={d.count} onCount={onCount!} /> : d.count > 1 ? <Badge tone="gold" label={`${d.count}×`} /> : null}
       </Row>
       {title ? (
-        <Row gap={10}>
-          {index !== undefined ? (
-            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.secondaryContainer, alignItems: 'center', justifyContent: 'center' }}>
-              <Text variant="caption" weight="bold" script="latin" color="onSecondaryContainer">
-                {index + 1}
-              </Text>
-            </View>
-          ) : null}
-          {title ? (
-            <Text variant="subtitle" style={{ flex: 1 }}>
-              {title}
-            </Text>
-          ) : null}
-        </Row>
+        <Text variant="subtitle" style={{ marginTop: -2 }}>
+          {title}
+        </Text>
       ) : null}
       <Ornament />
       {d.quran ? <QuranBlocks d={d} /> : <ArabicText size={23}>{d.ar}</ArabicText>}

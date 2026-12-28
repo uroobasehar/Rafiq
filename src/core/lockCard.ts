@@ -86,6 +86,19 @@ export function pickLockAyah(pool: LockAyah[], lang: LockLang, width: number, he
   return { item, layout };
 }
 
+/** Heights offered for the card, in dp (0 = the widget's whole height). */
+export const LOCK_HEIGHTS = [0, 130, 170, 210, 250] as const;
+
+/** The card's height inside a widget `frame` dp high: the chosen height, never taller than the widget. */
+export function lockCardHeight(chosen: number | undefined, frame: number): number {
+  return chosen && chosen > 0 ? Math.min(chosen, frame) : frame;
+}
+
+/** The number that picks the verse: the local hour, or the local day for a card that changes once a day. */
+export function lockTurn(hour: number, every: 'hour' | 'day' | undefined): number {
+  return every === 'day' ? Math.floor(hour / 24) : hour;
+}
+
 /** The card's translation: its own setting, else the default for ayah cards, else the app's language. */
 export function resolveLockLang(own: 'auto' | LockLang | undefined, cards: 'auto' | LockLang | undefined, appLang: string | undefined): LockLang {
   if (own === 'en' || own === 'ur') return own;

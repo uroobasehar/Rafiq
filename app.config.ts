@@ -73,7 +73,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: 'rafeeq-muslim-companion',
     description: 'Rafeeq — Muslim Daily Companion: prayer times, Azan, Quran, Qibla, adhkar, planner and more.',
     scheme: 'rafeeq',
-    version: '1.6.2',
+    version: '1.6.3',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     userInterfaceStyle: 'automatic',
@@ -278,6 +278,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               previewImage: './assets/images/widget-lock-ayah.png',
               updatePeriodMillis: 1800000,
               widgetCategory: 'home_screen|keyguard',
+              // Opens the setup screen (translation, every hour or day, height) when added; later from the widget's settings.
+              widgetFeatures: 'reconfigurable',
             },
           ],
         },

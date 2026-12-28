@@ -28,6 +28,9 @@ Rafeeq (رفیق, "companion") helps you keep your prayers, your Quran and your 
 • 75 duas and 53 authentic hadith with references; EN | UR switch on every card
 • Tasbeeh counter, Ayah and Hadith of the day, share an ayah as a status image
 
+🕌 QAZA PRAYERS
+• Track the prayers you owe — those marked Missed and earlier years you add — and tick each one off as you make it up
+
 🌙 MY FASTS
 • Keep track of the fasts you owe: Ramadan make-up days, vows (e.g. "if my exam goes well I will fast two days"), expiations and more — tick each one off as you keep it
 • A reminder the evening before Ashura, Arafah, the six of Shawwal and other Sunnah fasts — never on Eid

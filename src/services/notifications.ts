@@ -395,6 +395,27 @@ export function cycleReminders(s: PlanSettings, now: Date): Planned[] {
   return [{ id: `cycle-end-${end}`, date, priority: 6, title: t('cycle.notifTitle'), body: t('cycle.notifBody'), channel: CH.reminder, data: { type: 'cycle' } }];
 }
 
+/** Qaza prayers: one gentle reminder each evening after Isha while prayers are still owed (if turned on). */
+export async function qazaReminders(s: PlanSettings, now: Date, days: number): Promise<Planned[]> {
+  const q = useSettings.getState().qaza;
+  if (!s.location || !q?.reminder) return [];
+  const { getMissedCounts } = await import('@/data/repositories/prayerRepository');
+  const { qazaOwed, totalOwed } = await import('@/core/qaza');
+  const owed = totalOwed(qazaOwed(await getMissedCounts().catch(() => ({})), q), q);
+  if (!owed) return [];
+  const t = i18n.t.bind(i18n);
+  const today = toDateKey(now, s.location.timeZone);
+  const out: Planned[] = [];
+  for (let i = 0; i < days; i++) {
+    const key = addDays(today, i);
+    const day = computePrayerDay(key, s.location, s.prayer);
+    const date = new Date(day.isha.getTime() + 45 * 60_000);
+    if (date <= now) continue;
+    out.push({ id: `qaza-${key}`, date, priority: 5, title: t('qaza.notifTitle'), body: t('qaza.notifBody', { count: owed }), channel: CH.reminder, data: { type: 'qaza' } });
+  }
+  return out;
+}
+
 /** Weekly nudges to remind a friend: the notification opens the message ready to send. */
 export function friendReminders(s: PlanSettings, now: Date, days: number): Planned[] {
   const friends = useSettings.getState().friends ?? [];
@@ -546,6 +567,7 @@ async function doReschedule(_reason: string): Promise<number> {
     ...(await hifzReminders(s, now, Math.min(horizon, 3))),
     ...cycleReminders(s, now),
     ...friendReminders(s, now, horizon),
+    ...(await qazaReminders(s, now, Math.min(horizon, 3))),
   ];
   // A sister's period: no Azan or prayer reminders until it is expected to end (her choice in My cycle).
   const { azanPausedUntil } = await import('./cycle');
@@ -638,6 +660,8 @@ export function routeForNotification(data: Record<string, unknown> | undefined) 
       return '/cycle';
     case 'fasts':
       return '/fasts';
+    case 'qaza':
+      return '/qaza';
     case 'friend':
       return `/friends?send=${String(data.friend)}&tpl=${String(data.tpl)}`;
     default:

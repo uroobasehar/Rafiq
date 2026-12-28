@@ -9,7 +9,8 @@ import { METHODS, PRAYERS, type PrayerName, type TimingName } from '@/core/praye
 import { qiblaBearing } from '@/core/qibla';
 import { addDays, clockParts, formatGregorian, keyToUtcNoon, localizeDigits } from '@/core/time';
 import { formatHijri, gregorianKeyToHijri } from '@/core/hijri';
-import { getDayLog, type PrayerStatus } from '@/data/repositories/prayerRepository';
+import { getDayLog, getMissedCounts, type PrayerStatus } from '@/data/repositories/prayerRepository';
+import { qazaOwed, totalOwed } from '@/core/qaza';
 import { setPrayerMark, useMarkedLog } from '@/stores/prayerMarks';
 import { naflTimes } from '@/core/planner';
 import { toast } from '@/components/Toaster';
@@ -88,6 +89,9 @@ export default function PrayerScreen() {
   const nafl = useMemo(() => naflTimes(day, vm.dayFor(addDays(dateKey, 1)).fajr), [vm, day, dateKey]);
   // The log belongs to one day: while another day's log loads, nothing is shown as ticked.
   const logged = useAsync(async () => ({ date: dateKey, log: await getDayLog(dateKey) }), [dateKey]);
+  const qaza = useSettings((s) => s.qaza);
+  const missedCounts = useAsync(getMissedCounts, []);
+  const qazaLeft = totalOwed(qazaOwed(missedCounts.data ?? {}, qaza), qaza);
   const ready = logged.data?.date === dateKey;
   const dayLog = useMarkedLog(dateKey, ready ? logged.data?.log : undefined);
   const isToday = offset === 0;
@@ -322,6 +326,20 @@ export default function PrayerScreen() {
           })}
         </Card>
       )}
+
+      <SectionHeader title={t('qaza.title')} icon="history" />
+      <Card variant="filled" onPress={() => router.push('/qaza')}>
+        <Row gap={12}>
+          <Icon name="history" color="primary" />
+          <View style={{ flex: 1 }}>
+            <Text variant="subtitle">{qazaLeft ? t('qaza.owed', { count: qazaLeft }) : t('qaza.linkNone')}</Text>
+            <Text variant="caption" color="onSurfaceVariant">
+              {t('qaza.cardHint')}
+            </Text>
+          </View>
+          <Icon name="chevron-right" />
+        </Row>
+      </Card>
 
       <SectionHeader title={t('prayer.calculation')} />
       <Card variant="filled" onPress={() => router.push('/settings/prayer')}>

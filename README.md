@@ -71,11 +71,13 @@ Verse-by-verse reader with Saheeh International (English) and Maududi (Urdu) tra
 
 **Tools** – Qibla compass, Tasbeeh with presets and custom dhikr, morning / evening / after-prayer / sleep / waking adhkar (54 items, sahih or hasan only), 75 categorised duas with search.
 
+**Qaza prayers** – what is owed for each prayer (prayers marked Missed in the log plus earlier years added by hand), ticked off as each is made up, with an estimate of when it will be done and an optional reminder after Isha.
+
 **My fasts** – Ramadan make-up days (from the Ramadan log plus earlier years), vows with a *waiting for the condition* state, expiations and other fasts, each ticked off as it is kept; reminders the evening before Tasu'a and Ashura, Arafah, the six of Shawwal and the first of Dhul Hijjah (never on Eid or the days of tashreeq).
 
 **Calendar & Ramadan** – Umm al-Qura Hijri calendar with ±2-day moon-sighting adjustment, white days, important Islamic dates, Ramadan countdown, Sehri/Iftar countdown and timetable, fasting tracker with qada balance.
 
-**Android widgets** – Prayer times, Next prayer countdown, Daily Ayah, Hourly Ayah, Today's goals, and the **Ayah card** for the lock screen (a whole verse in the Hafs script with its English or Urdu translation, readable without unlocking; on Samsung it goes on the lock screen and Always On Display through Good Lock → LockStar); refreshed by the app, the system and the background task.
+**Android widgets** – Prayer times, Next prayer countdown, Daily Ayah, Hourly Ayah, Today's goals, and the **Ayah card** for the lock screen (a whole verse in the Hafs script with its English or Urdu translation, readable without unlocking, new every hour or once a day, its height chosen in a setup screen when it is added; on Samsung it goes on the lock screen and Always On Display through Good Lock → LockStar); refreshed by the app, the system and the background task.
 
 **For sisters** – asked once at setup (brother / sister / not now). Period tracking with one-tap start and end, history and averages; on those days prayers are kept as *excused*, streaks pause, the Azan can stay quiet, Ramadan fasts are marked for qada, a reminder comes when the period should end, and a rest-day card suggests acts of worship that are still open (dhikr, dua, listening to the Quran, durood, istighfar…). Stored only on the phone.
 
