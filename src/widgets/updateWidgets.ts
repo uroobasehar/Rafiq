@@ -10,7 +10,7 @@ export async function updateAllWidgets() {
     const m = buildWidgetModel();
     await Promise.all(
       WIDGET_NAMES.map((name) =>
-        requestWidgetUpdate({ widgetName: name, renderWidget: () => renderWidgetByName(name, m), widgetNotFound: () => undefined }).catch(() => undefined),
+        requestWidgetUpdate({ widgetName: name, renderWidget: (info) => renderWidgetByName(name, m, info), widgetNotFound: () => undefined }).catch(() => undefined),
       ),
     );
   } catch {

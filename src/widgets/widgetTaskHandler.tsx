@@ -1,12 +1,13 @@
 import React from 'react';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
-import { DailyAyahWidget, DailyGoalsWidget, HourlyAyahWidget, NextPrayerWidget, PrayerTimesWidget } from './RafiqWidgets';
+import { DailyAyahWidget, DailyGoalsWidget, HourlyAyahWidget, LockAyahWidget, NextPrayerWidget, PrayerTimesWidget } from './RafiqWidgets';
 import { buildWidgetModel, type WidgetModel } from './widgetData';
 
-export const WIDGET_NAMES = ['PrayerTimes', 'NextPrayer', 'DailyAyah', 'DailyGoals', 'HourlyAyah'] as const;
+export const WIDGET_NAMES = ['PrayerTimes', 'NextPrayer', 'DailyAyah', 'DailyGoals', 'HourlyAyah', 'LockAyah'] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];
 
-export function renderWidgetByName(name: string, m: WidgetModel) {
+/** `size` is the placed widget's size in dp (it decides which verse the Ayah card can show whole). */
+export function renderWidgetByName(name: string, m: WidgetModel, size?: { width: number; height: number }) {
   switch (name) {
     case 'NextPrayer':
       return <NextPrayerWidget m={m} />;
@@ -16,6 +17,8 @@ export function renderWidgetByName(name: string, m: WidgetModel) {
       return <DailyGoalsWidget m={m} />;
     case 'HourlyAyah':
       return <HourlyAyahWidget m={m} />;
+    case 'LockAyah':
+      return <LockAyahWidget m={m} width={size?.width || undefined} height={size?.height || undefined} />;
     case 'PrayerTimes':
     default:
       return <PrayerTimesWidget m={m} />;
@@ -30,7 +33,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
     case 'WIDGET_RESIZED':
     case 'WIDGET_CLICK': {
       const m = buildWidgetModel();
-      props.renderWidget(renderWidgetByName(props.widgetInfo.widgetName, m));
+      props.renderWidget(renderWidgetByName(props.widgetInfo.widgetName, m, props.widgetInfo));
       break;
     }
     case 'WIDGET_DELETED':

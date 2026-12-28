@@ -48,12 +48,15 @@ export function TajweedWord({
   adapt,
   style,
   onPress,
+  fixedSize,
 }: {
   text: string;
   offset: number;
   ayahId: number;
   tajweed: TajweedLookup | null;
   adapt?: (s: string) => string;
+  /** Ignore the system font size (Mushaf pages, whose lines are fitted to the page width). */
+  fixedSize?: boolean;
   /** The word's text style. Vertical padding (room for marks) is kept on the coloured copies too. */
   style: TextStyle;
   onPress?: () => void;
@@ -64,13 +67,13 @@ export function TajweedWord({
   const clips = tajweed && runs && offset >= 0 ? tajweedClips(text, offset, runs, tajweed.shapes.get(ayahId)) : [];
   if (clips == null) {
     return (
-      <RNText onPress={onPress} suppressHighlighting style={style}>
+      <RNText allowFontScaling={!fixedSize} onPress={onPress} suppressHighlighting style={style}>
         <TajweedPieces text={text} offset={offset} ayahId={ayahId} tajweed={tajweed} adapt={adapt} />
       </RNText>
     );
   }
   const plain = (
-    <RNText onPress={onPress} suppressHighlighting style={style}>
+    <RNText allowFontScaling={!fixedSize} onPress={onPress} suppressHighlighting style={style}>
       {a(text)}
     </RNText>
   );
@@ -81,7 +84,7 @@ export function TajweedWord({
   const copy: TextStyle = { ...style, margin: 0, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0, backgroundColor: 'transparent', position: 'absolute', top: 0 };
   return (
     <View style={{ direction: 'ltr', marginTop: style.marginTop, marginBottom: style.marginBottom }}>
-      <RNText onPress={onPress} suppressHighlighting style={{ ...style, marginTop: 0, marginBottom: 0 }}>
+      <RNText allowFontScaling={!fixedSize} onPress={onPress} suppressHighlighting style={{ ...style, marginTop: 0, marginBottom: 0 }}>
         {a(text)}
       </RNText>
       {clips.map((c, i) => {
@@ -92,7 +95,7 @@ export function TajweedWord({
             pointerEvents="none"
             style={{ position: 'absolute', top: 0, bottom: 0, left: `${c.l / 10}%`, width: `${w / 10}%`, overflow: 'hidden', direction: 'ltr' }}
           >
-            <RNText
+            <RNText allowFontScaling={!fixedSize}
               numberOfLines={1}
               ellipsizeMode="clip"
               style={{ ...copy, left: `${(-c.l / w) * 100}%`, width: `${(1000 / w) * 100}%`, paddingTop: padTop, paddingBottom: padBottom, color: tajweedColor(tajweed.scheme.legend[c.legend]?.color ?? '#000000', dark) }}

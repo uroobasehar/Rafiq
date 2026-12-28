@@ -144,13 +144,14 @@ export default function SurahReader() {
             bismillah={
               surahNo !== 1 && surahNo !== 9 && surahNo !== 2
                 ? (size: number, lh: number) => (
-                    <RNText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: settings.quranFont === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center', ...inkRoomStyle(settings.quranFont === 'hafs' ? 'hafs' : 'amiri', size, lh) }}>
+                    <RNText allowFontScaling={false} numberOfLines={1} style={{ fontFamily: settings.quranFont === 'hafs' ? fonts.quran.hafs : fonts.quran.amiri, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center', ...inkRoomStyle(settings.quranFont === 'hafs' ? 'hafs' : 'amiri', size, lh) }}>
                       {adaptQuranText(BISMILLAH, settings.quranFont)}
                     </RNText>
                   )
                 : null
             }
-            bismillahSize={21}
+            // Close to the verse size, as large as the band allows (Amiri's marks reach further below the line).
+            bismillahSize={Math.min(settings.quranFont === 'hafs' ? 26 : 22, settings.arabicSize)}
           />
           {surahNo === 2 ? (
             <QuranText center>{BISMILLAH}</QuranText>
@@ -179,7 +180,7 @@ export default function SurahReader() {
           </Row>
         </View>
       ) : null,
-    [surah.data, surahNo, settings.reciter, settings.mushafLayout, settings.quranFont, ayahs.data, colors.onSurface, t, downloading, audio.downloading],
+    [surah.data, surahNo, settings.reciter, settings.mushafLayout, settings.quranFont, settings.arabicSize, ayahs.data, colors.onSurface, t, downloading, audio.downloading],
   );
 
   const renderItem = ({ item }: { item: Ayah }) => {

@@ -9,6 +9,19 @@ import { adaptQuranText } from '@/theme/fonts';
 import { effectiveTranslation, useSettings } from '@/stores/settingsStore';
 import { updateAllWidgets } from '@/widgets/updateWidgets';
 import { readWidgetSnapshot, writeWidgetSnapshot, type SnapshotAyah } from '@/widgets/widgetData';
+import type { LockAyah } from '@/core/lockCard';
+
+const LOCK_POOL = 'lock-v1';
+
+/** The verses of the hourly pool for the lock-screen Ayah card, with both translations; undefined if any is missing. */
+export async function buildLockPool(): Promise<LockAyah[] | undefined> {
+  const surahs = await getSurahs();
+  const rows = await Promise.all(DAILY_AYAHS.map(([sn, an]) => getAyah(sn, an)));
+  const pool = rows.flatMap((r) =>
+    r ? [{ s: r.surah, a: r.ayah, ar: adaptQuranText(r.text, 'hafs'), en: r.en, ur: r.ur, n: surahs[r.surah - 1]?.nameTranslit ?? '', na: surahs[r.surah - 1]?.nameAr ?? '' }] : [],
+  );
+  return pool.length === DAILY_AYAHS.length ? pool : undefined;
+}
 
 /** Writes the small data snapshot used by home-screen widgets, then refreshes them. */
 export async function refreshWidgetSnapshot() {
@@ -33,10 +46,13 @@ export async function refreshWidgetSnapshot() {
     );
     if (hourly.length !== DAILY_AYAHS.length) hourly = undefined;
   }
+  // The lock-screen card's pool holds both translations, so switching its language needs no rebuild.
+  const lock = prev?.lock && prev.labels?.lockPool === LOCK_POOL ? prev.lock : await buildLockPool();
   const lightP = getPalette(s.colorScheme, false);
   const darkP = getPalette(s.colorScheme, true);
   writeWidgetSnapshot({
     hourly,
+    lock,
     colors: { light: [lightP.heroStart, lightP.heroEnd], dark: [darkP.heroStart, darkP.heroEnd] },
     date: today,
     ayah: a
@@ -57,7 +73,7 @@ export async function refreshWidgetSnapshot() {
         done: g.done,
       })),
     prayersDone: Object.values(log).filter(isPrayed).length,
-    labels: { pool: poolKey },
+    labels: { pool: poolKey, ...(lock ? { lockPool: LOCK_POOL } : null) },
   });
   await updateAllWidgets();
 }

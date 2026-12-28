@@ -65,7 +65,7 @@ Verse-by-verse reader with Saheeh International (English) and Maududi (Urdu) tra
 
 **Recitation** – 12 reciters, verse-level highlighting and auto-scroll, play from any verse, repeat each verse up to 10×, loop a range for memorisation, speed control, lock-screen controls, background playback, and **offline recitations**: download a surah, the popular surahs, Juz ʿAmma or the whole Quran for any reciter while online, then listen without internet (Settings → Quran → Offline recitations, or the More tab).
 
-**Lock screen** – an optional **verse on the lock-screen wallpaper** (Android, renewed each hour; the home screen keeps its own), **Prayer times on the lock screen** (a quiet notification with the next prayer and today's times that updates itself at each prayer) and an *Hourly Ayah* notification. Both show on every phone's lock screen. Most phones only allow their own apps' widgets on the lock screen, which is why Rafeeq may not appear in that list; the widgets work on the home screen.
+**Lock screen** – an optional **verse on the lock-screen wallpaper** (Android, renewed each hour; the home screen keeps its own), **Prayer times on the lock screen** (a quiet notification with the next prayer and today's times that updates itself at each prayer) and an *Hourly Ayah* notification. Both show on every phone's lock screen. Most phones only list their own apps' widgets on the lock screen; on Samsung, Good Lock → LockStar adds Rafeeq's **Ayah card** there (steps on the Widgets page), and Android 16 phones with lock-screen widgets can add it directly.
 
 **Daily guidance** – Ayah of the day (share it as a picture for a WhatsApp status: 9:16, 4:5 or square, four designs, with or without translation), 53 authentic hadith (Arabic matched letter-by-letter against the source collections, with references and grades), daily reminders, all on configurable notification schedules.
 
@@ -75,7 +75,7 @@ Verse-by-verse reader with Saheeh International (English) and Maududi (Urdu) tra
 
 **Calendar & Ramadan** – Umm al-Qura Hijri calendar with ±2-day moon-sighting adjustment, white days, important Islamic dates, Ramadan countdown, Sehri/Iftar countdown and timetable, fasting tracker with qada balance.
 
-**Android widgets** – Prayer times, Next prayer countdown, Daily Ayah, Hourly Ayah, Today's goals; refreshed by the app, the system and the background task.
+**Android widgets** – Prayer times, Next prayer countdown, Daily Ayah, Hourly Ayah, Today's goals, and the **Ayah card** for the lock screen (a whole verse in the Hafs script with its English or Urdu translation, readable without unlocking; on Samsung it goes on the lock screen and Always On Display through Good Lock → LockStar); refreshed by the app, the system and the background task.
 
 **For sisters** – asked once at setup (brother / sister / not now). Period tracking with one-tap start and end, history and averages; on those days prayers are kept as *excused*, streaks pause, the Azan can stay quiet, Ramadan fasts are marked for qada, a reminder comes when the period should end, and a rest-day card suggests acts of worship that are still open (dhikr, dua, listening to the Quran, durood, istighfar…). Stored only on the phone.
 

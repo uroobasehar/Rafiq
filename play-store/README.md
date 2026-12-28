@@ -5,7 +5,7 @@ Everything Play Console asks for is in this folder. Work through the steps in or
 | What | File |
 | --- | --- |
 | App name, short and full description (English, Urdu, Arabic) | `listing/en-US/`, `listing/ur/`, `listing/ar/` |
-| Release notes for 1.6.1 (all three languages, Play's format) | `release-notes.txt` |
+| Release notes for 1.6.2 (all three languages, Play's format) | `release-notes.txt` |
 | App icon 512 × 512 | `graphics/icon-512.png` |
 | Feature graphic 1024 × 500 | `graphics/feature-graphic.png` |
 | Phone screenshots 1080 × 1920 (English and Urdu) | `graphics/phone/` |
@@ -75,7 +75,7 @@ Fill in each card; the answers are ready:
 1. **Test and release → Testing → Internal testing → Create new release**.
 2. **App integrity** asks about **Play App Signing** → keep **Google-generated key** (recommended) → the upload key
    is the one in `upload-keystore.jks`.
-3. Upload `Rafeeq-1.6.1-play.aab`. Release name: `1.6.1`. Release notes: paste from `release-notes.txt`.
+3. Upload `Rafeeq-1.6.2-play.aab`. Release name: `1.6.2`. Release notes: paste from `release-notes.txt`.
 4. **Testers** tab → create a list with your own Gmail → copy the **join link**, open it on the phone, install from
    Play and check the app.
 
@@ -85,7 +85,7 @@ install it over an APK from GitHub (and the other way round).
 ## 6. Closed testing (required for new personal accounts)
 
 1. **Testing → Closed testing → Create track** (or use "Alpha") → **Create new release** → **Add from library** →
-   pick the same 1.6.1 bundle → same release notes → **Save → Review → Start rollout**.
+   pick the same 1.6.2 bundle → same release notes → **Save → Review → Start rollout**.
 2. **Testers** → add an e-mail list with at least **12 Gmail addresses** (family, friends, a masjid or madrasa
    group). Send them the join link; each must tap **Become a tester** and install the app.
 3. Keep them opted in for **14 days in a row**. Avoid uploading many new builds during the test.

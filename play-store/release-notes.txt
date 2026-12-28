@@ -1,9 +1,9 @@
 <en-US>
-New: My fasts — track Ramadan make-up days, vows and other fasts, with reminders before Ashura, Arafah and Shawwal. Optional verse on the lock-screen wallpaper. Sunset time. Separate EN/UR switch on every card. Surah headings and Bismillah as in printed Indo-Pak copies, first word of each para in bold. Fixed: tajweed colours no longer widen lines, prayer ticks respond at once.
+New: Ayah card for the lock screen — a whole verse with its English or Urdu translation, readable without unlocking, new every hour (Samsung: add with Good Lock → LockStar). Fixed: Bismillah readable in every surah heading on Android; Mushaf pages keep their layout with a larger system font size. Also: My fasts, verse wallpaper, sunset time and separate EN/UR on every card.
 </en-US>
 <ur>
-نیا: میرے روزے — رمضان کی قضا، منتوں اور دوسرے روزوں کا حساب، عاشورا، عرفہ اور شوال سے پہلے یاد دہانی۔ لاک اسکرین وال پیپر پر آیت۔ غروب کا وقت۔ ہر کارڈ کا اپنا اردو/انگریزی بٹن۔ سورتوں کے عنوان اور بسم اللہ چھپے مصحف کی طرح، ہر پارے کا پہلا لفظ نمایاں۔ درستیاں: تجوید کے رنگوں سے سطر نہیں پھیلتی، نماز کا نشان فوراً لگتا ہے۔
+نیا: لاک اسکرین کے لیے آیت کارڈ — انگریزی یا اردو ترجمے کے ساتھ پوری آیت، فون کھولے بغیر پڑھیں، ہر گھنٹے نئی (سام سنگ: Good Lock ← LockStar سے لگائیں)۔ درستیاں: اینڈرائیڈ پر ہر سورت کے عنوان میں بسم اللہ صاف پڑھی جاتی ہے؛ بڑے فونٹ پر بھی مصحف کے صفحے درست رہتے ہیں۔ ساتھ ہی: میرے روزے، آیت والا وال پیپر، غروب کا وقت اور ہر کارڈ کا اپنا اردو/انگریزی بٹن۔
 </ur>
 <ar>
-جديد: صيامي — تابع قضاء رمضان والنذور مع تذكير قبل عاشوراء وعرفة وست شوال. آية على خلفية شاشة القفل. وقت الغروب. زر EN/UR مستقل لكل بطاقة. عناوين السور والبسملة كالمصحف المطبوع، والكلمة الأولى من كل جزء بخط عريض. إصلاحات: ألوان التجويد لا توسّع السطر، وعلامة الصلاة فورية.
+جديد: بطاقة الآية لشاشة القفل — آية كاملة مع ترجمتها الإنجليزية أو الأردية، تقرؤها دون فتح القفل، جديدة كل ساعة (سامسونج: أضفها عبر Good Lock ← LockStar). إصلاحات: البسملة واضحة في عنوان كل سورة على أندرويد، وصفحات المصحف تحافظ على تنسيقها مع الخط الكبير. وأيضًا: صيامي، خلفية الآية، وقت الغروب وزر EN/UR لكل بطاقة.
 </ar>

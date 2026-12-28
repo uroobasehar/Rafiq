@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Text as RNText, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
+import { inkRoomStyle } from '@/components/ui/Text';
+import { titleCardLayout } from '@/core/titleCard';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts } from '@/theme/tokens';
 
@@ -36,7 +38,7 @@ export function Cartouche({ children, minWidth }: { children: React.ReactNode; m
         justifyContent: 'center',
       }}
     >
-      <RNText numberOfLines={1} style={{ fontFamily: fonts.arabic.medium, fontSize: 11.5, lineHeight: 16, color: colors.secondary, textAlign: 'center' }}>
+      <RNText allowFontScaling={false} numberOfLines={1} style={{ fontFamily: fonts.arabic.medium, fontSize: 11.5, lineHeight: 16, color: colors.secondary, textAlign: 'center', ...inkRoomStyle('arabic', 11.5, 16) }}>
         {children}
       </RNText>
     </View>
@@ -160,13 +162,12 @@ export function SurahTitleCard({
   const [w, setW] = useState(0);
   const h = Math.round(height);
   const inner = h - 8;
-  const t1 = Math.max(9, Math.min(15, Math.round(inner * 0.34)));
-  const t2 = Math.max(8, Math.min(12, Math.round(inner * 0.27)));
+  const { t1, t2, t2Max, bismSize, nameSize, nameBoxW, countBoxW, minBox } = titleCardLayout(w, inner, !!bismillah, bismillahSize);
   const pid = `title-${id}`;
   const kind = revelation === 'meccan' ? 'مكية' : 'مدنية';
   const box = {
     height: inner,
-    minWidth: bismillah ? Math.max(48, w * 0.15) : Math.max(50, w * 0.17),
+    minWidth: minBox,
     paddingHorizontal: 5,
     borderRadius: 5,
     borderWidth: 0.8,
@@ -181,9 +182,10 @@ export function SurahTitleCard({
     lineHeight: Math.round(size * 1.35),
     color: colors.onSurface,
     textAlign: 'center' as const,
+    alignSelf: 'stretch' as const,
+    ...inkRoomStyle('arabic', size, Math.round(size * 1.35)),
   });
   const cartouche = { flex: 1, height: inner, borderRadius: inner / 2, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 6 };
-  const nameSize = Math.max(11, Math.min(18, Math.round(inner * 0.5)));
 
   return (
     <View style={{ height: h, justifyContent: 'center' }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} accessibilityRole="header" accessibilityLabel={`سورة ${nameAr}`}>
@@ -204,30 +206,30 @@ export function SurahTitleCard({
       <View style={{ flexDirection: 'row', direction: 'rtl', alignItems: 'center', height: h, paddingHorizontal: 4, gap: 5 }}>
         {bismillah ? (
           <>
-            <View style={box}>
-              <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t1, true)}>{`سورة ${nameAr}`}</RNText>
-              <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`${ar(surah)} · ${kind}`}</RNText>
+            <View style={[box, { width: nameBoxW(t1, t2) }]}>
+              <RNText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t1, true)}>{`سورة ${nameAr}`}</RNText>
+              <RNText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`${ar(surah)} · ${kind}`}</RNText>
             </View>
             {/* No clipping: at nearly the page's size the Bismillah's marks may reach just past the cartouche. */}
-            <View style={cartouche}>{bismillah(bismillahSize ?? Math.round(inner * 0.66), inner)}</View>
-            <View style={box}>
-              <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`آياتها ${ar(ayahCount)}`}</RNText>
-              <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`ركوعاتها ${ar(rukuCount)}`}</RNText>
+            <View style={cartouche}>{w > 0 ? bismillah(bismSize, inner - 2) : null}</View>
+            <View style={[box, { width: countBoxW(t2) }]}>
+              <RNText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`آياتها ${ar(ayahCount)}`}</RNText>
+              <RNText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2, false)}>{`ركوعاتها ${ar(rukuCount)}`}</RNText>
             </View>
           </>
         ) : (
           <>
             <View style={box}>
-              <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2 + 1, false)}>{`آياتها ${ar(ayahCount)}`}</RNText>
+              <RNText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2Max + 1, false)}>{`آياتها ${ar(ayahCount)}`}</RNText>
             </View>
             <View style={cartouche}>
-              <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(nameSize, true)}>
+              <RNText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(nameSize, true)}>
                 {`سورة ${nameAr} `}
-                <RNText style={{ fontFamily: fonts.arabic.medium, fontSize: Math.round(nameSize * 0.8) }}>{kind}</RNText>
+                <RNText allowFontScaling={false} style={{ fontFamily: fonts.arabic.medium, fontSize: Math.round(nameSize * 0.8) }}>{kind}</RNText>
               </RNText>
             </View>
             <View style={box}>
-              <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2 + 1, false)}>{`ركوعاتها ${ar(rukuCount)}`}</RNText>
+              <RNText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={tier(t2Max + 1, false)}>{`ركوعاتها ${ar(rukuCount)}`}</RNText>
             </View>
           </>
         )}

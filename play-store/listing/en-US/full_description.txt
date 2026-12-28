@@ -48,7 +48,7 @@ Rafeeq (رفیق, "companion") helps you keep your prayers, your Quran and your 
 
 ✨ AND MORE
 • Home-screen widgets: prayer times, next-prayer countdown, daily ayah, today's goals
-• Prayer times on the lock screen, an hourly ayah, and an optional ayah on the lock-screen wallpaper
+• Prayer times on the lock screen, an Ayah card widget you read without unlocking (English or Urdu), and an optional ayah wallpaper
 • Eight colour themes, each in light and dark
 • Full right-to-left layout for Urdu and Arabic, adjustable text sizes, screen-reader labels
 • Back up everything to one file and restore it on a new phone

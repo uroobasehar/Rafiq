@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.2 — 28 December 2026
+
+**New**
+- **Ayah card for the lock screen** (Android widget): a whole verse in the Mushaf's Hafs script with its translation — English, or Urdu in Nastaliq, chosen on the Widgets page — on a dark card that reads over any wallpaper, so you can read it without unlocking. It changes every hour and only ever shows a verse that fits the card whole (never cut off with "…"); tap it to open the verse. On Samsung Galaxy phones add it to the lock screen and Always On Display with Samsung's free Good Lock → LockStar (steps and a Get Good Lock button on the Widgets page); on Android 16 phones that allow lock-screen widgets, add it straight from the lock screen; it works on the home screen too. The verse wallpaper uses the same translation.
+
+**Fixed**
+- **Bismillah readable in every surah heading on Android**: Android's shrink-to-fit counted the line height against the cartouche's border and drew the Bismillah as a speck. It is now sized from its measured width — 24–26 in the reader (was 21, and shrunk), and the page's own text size inside the 16-line title bands — with the name and count boxes worked out the same way, so nothing is cut off.
+- **Mushaf pages keep their layout with a larger system font size**: the page text, title bands and margin signs no longer grow with Android's font-size setting (which pushed words past the margin); use the Mushaf's own text size instead.
+- **No more tiny text anywhere**: every text that shrinks to fit now stops at 60 % of its size (Android's own floor is 4 dp); the Naskh texts in the title bands keep room for their marks.
+
 ## 1.6.1 — 27 December 2026
 
 - **Surah headings as in printed Indo-Pak copies**: al-Fatihah and at-Tawbah show the name in the centre of the title bar (ayah count right, ruku count left); al-Baqarah does too, with its Bismillah as a text line below; every other surah printed with its Bismillah on the heading line has the name on the right, the Bismillah in the centre and the counts on the left. Surahs whose Bismillah has a line of its own in the layout (most of the 15-line Madani pages) follow al-Baqarah's form. The same in the verse reader and the built-in PDF; the boxes read right to left in every app language.

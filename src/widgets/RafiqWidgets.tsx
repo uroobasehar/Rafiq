@@ -1,5 +1,6 @@
 import React from 'react';
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
+import { CARD, INK_PAD, pickLockAyah } from '@/core/lockCard';
 import type { WidgetModel } from './widgetData';
 
 type Hex = `#${string}`;
@@ -138,6 +139,81 @@ export function HourlyAyahWidget({ m }: { m: WidgetModel }) {
         <TextWidget text={a.tr} maxLines={3} truncate="END" style={{ fontSize: 12, color: c.muted, fontFamily: fontFor(m.lang), marginTop: 6, textAlign: m.rtl ? 'right' : 'left' }} />
       ) : null}
     </Shell>
+  );
+}
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const arNum = (n: number) => String(n).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+
+/**
+ * The Ayah card for the lock screen (or home screen): a verse in the Mushaf's Hafs font with its translation in the
+ * language chosen on the Widgets page (Urdu in Nastaliq), on a dark glass card that reads over any wallpaper. The
+ * verse changes every hour and is always one that fits the card whole at the card's size.
+ */
+export function LockAyahWidget({ m, width = 340, height = 170 }: { m: WidgetModel; width?: number; height?: number }) {
+  const pool = m.snapshot?.lock ?? [];
+  const pick = pickLockAyah(pool, m.lockLang, width, height, m.hour);
+  const card = {
+    height: 'match_parent' as const,
+    width: 'match_parent' as const,
+    borderRadius: 22,
+    padding: CARD.pad,
+    flexDirection: 'column' as const,
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
+    backgroundColor: '#140C26D9' as Hex,
+  };
+  if (!pick) {
+    return (
+      <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: 'rafeeq://widgets' }} style={card}>
+        <TextWidget allowFontScaling={false} text="رفيق" style={{ fontSize: 20, color: '#F3D27A', fontFamily: 'NotoNaskhArabic' }} />
+        <TextWidget allowFontScaling={false} text={m.labels.setupCard} style={{ fontSize: 12, color: '#FFFFFF', fontFamily: fontFor(m.lang), textAlign: 'center', marginTop: 4 }} />
+      </FlexWidget>
+    );
+  }
+  const { item, layout } = pick;
+  const ur = m.lockLang === 'ur';
+  const tr = ur ? item.ur : item.en;
+  const ref = m.lang === 'en' ? `${item.n} · ${item.s}:${item.a}` : `${item.na} · ${arNum(item.s)}:${arNum(item.a)}`;
+  const refText = <TextWidget allowFontScaling={false} text={ref} maxLines={1} style={{ fontSize: 11, color: '#F3D27A', fontFamily: fontFor(m.lang, true) }} />;
+  const brand = <TextWidget allowFontScaling={false} text={m.lang === 'en' ? 'Rafeeq' : 'رفيق'} maxLines={1} style={{ fontSize: 11, color: '#CBBDE0', fontFamily: fontFor(m.lang) }} />;
+  return (
+    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: `rafeeq://quran/${item.s}?ayah=${item.a}` }} style={card}>
+      <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: 'match_parent', height: CARD.header }}>
+        {/* Read in the app's direction: the reference first (on the right in Arabic and Urdu). */}
+        {m.lang === 'en' ? refText : brand}
+        {m.lang === 'en' ? brand : refText}
+      </FlexWidget>
+      <TextWidget allowFontScaling={false}
+        text={item.ar}
+        maxLines={layout.arLines + 1}
+        style={{
+          width: 'match_parent',
+          fontSize: layout.arSize,
+          color: '#FFFFFF',
+          fontFamily: 'UthmanicHafs',
+          textAlign: 'center',
+          marginTop: CARD.gap,
+          paddingTop: Math.ceil(layout.arSize * INK_PAD.ar.top),
+          paddingBottom: Math.ceil(layout.arSize * INK_PAD.ar.bottom),
+        }}
+      />
+      {tr ? (
+        <TextWidget allowFontScaling={false}
+          text={tr}
+          maxLines={layout.trLines + 1}
+          style={{
+            width: 'match_parent',
+            fontSize: layout.trSize,
+            color: '#EFE7FB',
+            fontFamily: ur ? 'NotoNastaliqUrdu_400Regular' : 'PlusJakartaSans',
+            textAlign: 'center',
+            marginTop: CARD.gap,
+            ...(ur ? { paddingTop: Math.ceil(layout.trSize * INK_PAD.ur.top), paddingBottom: Math.ceil(layout.trSize * INK_PAD.ur.bottom) } : { lineHeight: Math.round(layout.trSize * 1.4) }),
+          }}
+        />
+      ) : null}
+    </FlexWidget>
   );
 }
 

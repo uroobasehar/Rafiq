@@ -167,6 +167,8 @@ export interface SettingsState {
   homeTranslation: 'auto' | 'en' | 'ur';
   /** Translation shown under adhkar and duas (EN | UR switch on each card). */
   duaTranslation: 'auto' | 'en' | 'ur';
+  /** Translation on the lock-screen Ayah card widget ('auto' follows the ayah cards' default). */
+  lockCardLang: 'auto' | 'en' | 'ur';
   /** Asked once during setup; changeable in Settings. Used for greetings and the sisters' features. */
   profile: Profile;
   /** My fasts: Ramadan days owed from before the app's log, and vows, expiations and other fasts to keep. */
@@ -252,6 +254,7 @@ const DEFAULTS = {
   hifzGoals: [] as SurahGoal[],
   homeTranslation: 'auto' as 'auto' | 'en' | 'ur',
   duaTranslation: 'auto' as 'auto' | 'en' | 'ur',
+  lockCardLang: 'auto' as 'auto' | 'en' | 'ur',
   profile: { name: '', gender: null, asked: false } as Profile,
   fasts: { extraQada: 0, debts: [] as FastDebt[] },
   cycle: { periods: [], muteAzan: true, remindEnd: true, dayChecks: {} } as CycleSettings,

@@ -151,10 +151,14 @@ export function Text({ variant = 'body', weight, color = 'onSurface', align, scr
     if (top || bottom) room = { paddingTop: pt + top, paddingBottom: pb + bottom, marginTop: mt - top, marginBottom: mb - bottom };
   }
   const content = !nested && s === 'urdu' ? padUrdu(children) : children;
+  // Android's shrink-to-fit has no floor of its own (it goes down to 4 dp), and it shrinks whenever the line height is
+  // taller than the box it sits in, however short the text: never below 60 %.
+  const fit = rest.adjustsFontSizeToFit ? { minimumFontScale: rest.minimumFontScale ?? 0.6 } : null;
   return (
     <Nested.Provider value>
     <RNText
       {...rest}
+      {...fit}
       maxFontSizeMultiplier={1.6}
       style={[
         {

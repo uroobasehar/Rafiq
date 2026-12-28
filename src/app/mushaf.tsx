@@ -56,22 +56,22 @@ function MarginMarks({ marks, height, width, color }: { marks: Marker[]; height:
           case 'ruku':
             return (
               <View key={key} style={box}>
-                <RNText style={small}>{toArabicIndic(m.no)}</RNText>
-                <RNText style={big}>ع</RNText>
-                <RNText style={small}>{toArabicIndic(m.len)}</RNText>
+                <RNText allowFontScaling={false} style={small}>{toArabicIndic(m.no)}</RNText>
+                <RNText allowFontScaling={false} style={big}>ع</RNText>
+                <RNText allowFontScaling={false} style={small}>{toArabicIndic(m.len)}</RNText>
               </View>
             );
           case 'quarter':
             return (
               <View key={key} style={box}>
-                <RNText style={big}>۞</RNText>
-                <RNText style={small}>{QUARTER_GLYPH[m.quarter]}</RNText>
+                <RNText allowFontScaling={false} style={big}>۞</RNText>
+                <RNText allowFontScaling={false} style={small}>{QUARTER_GLYPH[m.quarter]}</RNText>
               </View>
             );
           case 'juzQuarter':
             return (
               <View key={key} style={[box, { paddingVertical: 3 }]}>
-                <RNText style={{ ...small, fontFamily: fonts.arabic.bold, fontSize: 8, lineHeight: 10 }} numberOfLines={1} adjustsFontSizeToFit>
+                <RNText allowFontScaling={false} style={{ ...small, fontFamily: fonts.arabic.bold, fontSize: 8, lineHeight: 10 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                   {JUZ_QUARTER_NAME[m.part]}
                 </RNText>
               </View>
@@ -79,22 +79,22 @@ function MarginMarks({ marks, height, width, color }: { marks: Marker[]; height:
           case 'juz':
             return (
               <View key={key} style={box}>
-                <RNText style={small}>جزء</RNText>
-                <RNText style={big}>{toArabicIndic(m.juz)}</RNText>
+                <RNText allowFontScaling={false} style={small}>جزء</RNText>
+                <RNText allowFontScaling={false} style={big}>{toArabicIndic(m.juz)}</RNText>
               </View>
             );
           case 'manzil':
             return (
               <View key={key} style={box}>
-                <RNText style={small}>منزل</RNText>
-                <RNText style={big}>{toArabicIndic(m.manzil)}</RNText>
+                <RNText allowFontScaling={false} style={small}>منزل</RNText>
+                <RNText allowFontScaling={false} style={big}>{toArabicIndic(m.manzil)}</RNText>
               </View>
             );
           case 'sajda':
             return (
               <View key={key} style={box}>
-                <RNText style={{ ...big, fontSize: 14, lineHeight: 15 }}>۩</RNText>
-                <RNText style={small}>سجدة</RNText>
+                <RNText allowFontScaling={false} style={{ ...big, fontSize: 14, lineHeight: 15 }}>۩</RNText>
+                <RNText allowFontScaling={false} style={small}>سجدة</RNText>
               </View>
             );
         }
@@ -226,14 +226,14 @@ const MushafPage = memo(function MushafPage({
                     bismillah={
                       inBand
                         ? (size: number, lh: number) => (
-                            <RNText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center', ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', size, lh) }}>
+                            <RNText allowFontScaling={false} numberOfLines={1} style={{ fontFamily, fontSize: size, lineHeight: lh, color: colors.onSurface, textAlign: 'center', ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', size, lh) }}>
                               {adaptQuranText(BISMILLAH, font)}
                             </RNText>
                           )
                         : null
                     }
                     // As large as the cartouche allows, close to the page's text size.
-                    bismillahSize={Math.min(Math.round(fs * 0.95), Math.round((bandH - 6) * 0.8), Math.floor((innerW * 0.68) / 7.4))}
+                    bismillahSize={Math.min(Math.round(fs * 1.05), Math.round((bandH - 6) * (font === 'hafs' ? 0.82 : 0.62)))}
                   />
                 </View>,
                 null,
@@ -244,7 +244,7 @@ const MushafPage = memo(function MushafPage({
               // Its own line, at the page's text size, as al-Baqarah's is printed.
               return row(
                 `b${line.line}`,
-                <RNText style={{ fontFamily, fontSize: fs, lineHeight: lineH, textAlign: 'center', color: colors.onSurface, ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', fs, lineH) }}>{adaptQuranText(BISMILLAH, font)}</RNText>,
+                <RNText allowFontScaling={false} style={{ fontFamily, fontSize: fs, lineHeight: lineH, textAlign: 'center', color: colors.onSurface, ...inkRoomStyle(font === 'hafs' ? 'hafs' : 'amiri', fs, lineH) }}>{adaptQuranText(BISMILLAH, font)}</RNText>,
                 null,
                 { ruled: ruled && !isLast, height: lineH },
               );
@@ -269,10 +269,10 @@ const MushafPage = memo(function MushafPage({
                   };
                   if (tajweed && tk.text != null) {
                     // Coloured words are drawn whole with the colours laid over them, so the line keeps its width.
-                    return <TajweedWord key={tk.key} text={tk.text} offset={tk.start} ayahId={tk.ayahId} tajweed={tajweed} adapt={adapt} style={style} onPress={v ? () => onAyah(v) : undefined} />;
+                    return <TajweedWord fixedSize key={tk.key} text={tk.text} offset={tk.start} ayahId={tk.ayahId} tajweed={tajweed} adapt={adapt} style={style} onPress={v ? () => onAyah(v) : undefined} />;
                   }
                   return (
-                    <RNText
+                    <RNText allowFontScaling={false}
                       key={tk.key}
                       onPress={v ? () => onAyah(v) : undefined}
                       suppressHighlighting

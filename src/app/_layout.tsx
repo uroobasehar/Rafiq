@@ -99,6 +99,24 @@ function AppShell() {
     return () => clearTimeout(id);
   }, [hydrated, onboarded, notifications, location, prayer, language]);
 
+  // The lock-screen Ayah card and verse wallpaper follow the card translation chosen on the Widgets page.
+  const lockCardLang = useSettings((st) => st.lockCardLang);
+  const homeTranslation = useSettings((st) => st.homeTranslation);
+  const lockTrReady = useRef(false);
+  useEffect(() => {
+    if (!hydrated || !onboarded) return;
+    if (!lockTrReady.current) {
+      lockTrReady.current = true;
+      return;
+    }
+    const id = setTimeout(() => {
+      void import('@/widgets/updateWidgets').then((w) => w.updateAllWidgets()).catch(() => undefined);
+      if (notifications.lockWallpaper) void refreshLockWallpaper().catch(() => undefined);
+    }, 600);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, onboarded, lockCardLang, homeTranslation]);
+
   // Signed-in session (when the build has Google sign-in) and a sister's excused days, once per launch.
   useEffect(() => {
     if (!hydrated || !onboarded || !dbReady) return;

@@ -73,7 +73,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: 'rafeeq-muslim-companion',
     description: 'Rafeeq — Muslim Daily Companion: prayer times, Azan, Quran, Qibla, adhkar, planner and more.',
     scheme: 'rafeeq',
-    version: '1.6.1',
+    version: '1.6.2',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     userInterfaceStyle: 'automatic',
@@ -192,7 +192,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         'react-native-android-widget',
         {
-          fonts: ['./assets/fonts/NotoNaskhArabic.ttf', './assets/fonts/PlusJakartaSans.ttf', './assets/fonts/PlusJakartaSansBold.ttf'],
+          // The Quran and Urdu fonts are also embedded by expo-font (same file names); listed here so the Ayah card
+          // widget finds them even if that changes.
+          fonts: [
+            './assets/fonts/NotoNaskhArabic.ttf',
+            './assets/fonts/PlusJakartaSans.ttf',
+            './assets/fonts/PlusJakartaSansBold.ttf',
+            './assets/fonts/UthmanicHafs.otf',
+            './node_modules/@expo-google-fonts/noto-nastaliq-urdu/400Regular/NotoNastaliqUrdu_400Regular.ttf',
+          ],
           widgets: [
             {
               name: 'PrayerTimes',
@@ -254,6 +262,20 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               targetCellHeight: 2,
               resizeMode: 'horizontal|vertical',
               previewImage: './assets/images/widget-ayah.png',
+              updatePeriodMillis: 1800000,
+              widgetCategory: 'home_screen|keyguard',
+            },
+            {
+              // For the lock screen (Samsung: Good Lock → LockStar; Android 16+: lock-screen widgets) and home screen.
+              name: 'LockAyah',
+              label: 'Ayah card',
+              description: 'A whole verse with its translation, readable on the lock screen without unlocking',
+              minWidth: '250dp',
+              minHeight: '110dp',
+              targetCellWidth: 4,
+              targetCellHeight: 2,
+              resizeMode: 'horizontal|vertical',
+              previewImage: './assets/images/widget-lock-ayah.png',
               updatePeriodMillis: 1800000,
               widgetCategory: 'home_screen|keyguard',
             },

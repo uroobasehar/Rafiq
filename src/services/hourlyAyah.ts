@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ayahOfTheHour, localHourNumber } from '@/core/dailyContent';
+import { resolveLockLang } from '@/core/lockCard';
 import { getAyah, getSurah } from '@/data/repositories/quranRepository';
 import i18n from '@/i18n';
 import { effectiveTranslation, readSettingsSync, useSettings, type SettingsState } from '@/stores/settingsStore';
@@ -116,8 +117,8 @@ export async function refreshLockWallpaper(): Promise<void> {
     if (!LockScreen) return;
     const Storage = (await import('expo-sqlite/kv-store')).default;
     const [surah, ayah] = ayahOfTheHour(new Date(), s.location?.timeZone);
-    const pref = s.homeTranslation ?? 'auto';
-    const trLang = pref === 'auto' ? (s.language === 'ur' ? 'ur' : 'en') : pref;
+    // The same translation as the lock-screen Ayah card (Widgets → Ayah card).
+    const trLang = resolveLockLang(s.lockCardLang, s.homeTranslation, s.language);
     const key = `${surah}:${ayah}:${trLang}`;
     if (Storage.getItemSync(WALLPAPER_KEY) === key) return;
     const [a, meta] = await Promise.all([getAyah(surah, ayah), getSurah(surah)]);

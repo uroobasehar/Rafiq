@@ -3,6 +3,7 @@ import { ayahOfTheDay, hourlyAyahIndex, localHourNumber } from '@/core/dailyCont
 import { formatHijri, gregorianKeyToHijri } from '@/core/hijri';
 import { computePrayerDay, DEFAULT_PRAYER_SETTINGS, getNextPrayer, PRAYERS, type PrayerName } from '@/core/prayer';
 import { formatCountdown, formatGregorian, formatTime, toDateKey } from '@/core/time';
+import { resolveLockLang, type LockAyah, type LockLang } from '@/core/lockCard';
 import { readSettingsSync, type SettingsState } from '@/stores/settingsStore';
 
 /**
@@ -26,6 +27,8 @@ export interface WidgetSnapshot {
   ayah?: SnapshotAyah;
   /** Verses for the Hourly Ayah widget, in DAILY_AYAHS order; the widget picks one by the current hour. */
   hourly?: SnapshotAyah[];
+  /** Verses for the lock-screen Ayah card, with both translations (the card picks one that fits it whole). */
+  lock?: LockAyah[];
   /** Hero gradient of the chosen colour scheme. */
   colors?: { light: [string, string]; dark: [string, string] };
   goals?: { title: string; value: number; target: number; done: boolean }[];
@@ -51,9 +54,9 @@ export function readWidgetSnapshot(): WidgetSnapshot | null {
 }
 
 const L = {
-  en: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', jumuah: "Jumu'ah", asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', next: 'Next', in: 'in', setup: 'Open Rafeeq to set your location', h: 'h', m: 'm', s: 's', goals: 'Today', prayers: 'Prayers', hourly: 'Ayah of the hour' },
-  ar: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', jumuah: 'الجمعة', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', next: 'التالية', in: 'بعد', setup: 'افتح رفيق لتحديد موقعك', h: 'س', m: 'د', s: 'ث', goals: 'اليوم', prayers: 'الصلوات', hourly: 'آية الساعة' },
-  ur: { fajr: 'فجر', sunrise: 'طلوعِ آفتاب', dhuhr: 'ظہر', jumuah: 'جمعہ', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء', next: 'اگلی', in: 'میں', setup: 'مقام منتخب کرنے کے لیے رفیق کھولیں', h: 'گھ', m: 'م', s: 'س', goals: 'آج', prayers: 'نمازیں', hourly: 'اس گھڑی کی آیت' },
+  en: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', jumuah: "Jumu'ah", asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', next: 'Next', in: 'in', setup: 'Open Rafeeq to set your location', h: 'h', m: 'm', s: 's', goals: 'Today', prayers: 'Prayers', hourly: 'Ayah of the hour', setupCard: 'Open Rafeeq once to load the verses' },
+  ar: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', jumuah: 'الجمعة', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', next: 'التالية', in: 'بعد', setup: 'افتح رفيق لتحديد موقعك', h: 'س', m: 'د', s: 'ث', goals: 'اليوم', prayers: 'الصلوات', hourly: 'آية الساعة', setupCard: 'افتح رفيق مرة لتحميل الآيات' },
+  ur: { fajr: 'فجر', sunrise: 'طلوعِ آفتاب', dhuhr: 'ظہر', jumuah: 'جمعہ', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء', next: 'اگلی', in: 'میں', setup: 'مقام منتخب کرنے کے لیے رفیق کھولیں', h: 'گھ', m: 'م', s: 'س', goals: 'آج', prayers: 'نمازیں', hourly: 'اس گھڑی کی آیت', setupCard: 'آیات لانے کے لیے ایک بار رفیق کھولیں' },
 };
 
 export interface WidgetModel {
@@ -70,6 +73,9 @@ export interface WidgetModel {
   snapshot: WidgetSnapshot | null;
   /** Verse for the current hour (Hourly Ayah widget). */
   hourAyah: SnapshotAyah | null;
+  /** Lock-screen Ayah card: its translation and the local hour number that picks its verse. */
+  lockLang: LockLang;
+  hour: number;
 }
 
 export function buildWidgetModel(now = new Date()): WidgetModel {
@@ -80,8 +86,10 @@ export function buildWidgetModel(now = new Date()): WidgetModel {
   const dark = s.theme === 'dark';
   const snapshot = readWidgetSnapshot();
   const pool = snapshot?.hourly ?? [];
-  const hourAyah = pool.length ? pool[hourlyAyahIndex(localHourNumber(now, loc?.timeZone), pool.length)] : null;
-  const base: WidgetModel = { ready: false, dark, rtl: lang !== 'en', lang, labels, city: '', hijri: '', gregorian: '', prayers: [], next: null, snapshot, hourAyah };
+  const hour = localHourNumber(now, loc?.timeZone);
+  const hourAyah = pool.length ? pool[hourlyAyahIndex(hour, pool.length)] : null;
+  const lockLang = resolveLockLang(s.lockCardLang, s.homeTranslation, lang);
+  const base: WidgetModel = { ready: false, dark, rtl: lang !== 'en', lang, labels, city: '', hijri: '', gregorian: '', prayers: [], next: null, snapshot, hourAyah, lockLang, hour };
   if (!loc) return base;
   const settings = { ...DEFAULT_PRAYER_SETTINGS, ...s.prayer };
   const locale = lang === 'ar' ? 'ar-u-ca-gregory-nu-arab' : lang === 'ur' ? 'ur-PK' : 'en-US';
