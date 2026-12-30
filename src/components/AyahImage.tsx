@@ -169,7 +169,7 @@ export const AyahImage = forwardRef<AyahImageRef, AyahImageProps & { onFit?: (fi
       </View>
       {showBrand ? (
         <View style={{ position: 'absolute', bottom: 24 * u, left: 0, right: 0, alignItems: 'center' }}>
-          <RNText style={{ fontFamily: fonts.latin.medium, fontSize: 9.5 * u, color: theme.text, opacity: 0.7, letterSpacing: 1.2 * u }}>RAFIQ · رفيق</RNText>
+          <RNText style={{ fontFamily: fonts.latin.medium, fontSize: 9.5 * u, color: theme.text, opacity: 0.7, letterSpacing: 1.2 * u }}>RAFEEQ · رفيق</RNText>
         </View>
       ) : null}
     </View>

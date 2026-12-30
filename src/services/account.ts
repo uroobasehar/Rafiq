@@ -71,6 +71,11 @@ async function firebase() {
   return { auth, store };
 }
 
+/** The signed-in Firebase handles, for the buzz feature (src/services/buzz.ts). Throws when the build has no configuration. */
+export async function firebaseHandles() {
+  return firebase();
+}
+
 /** Starts Firebase (restores a signed-in session) when the build has a configuration. */
 export async function initAccount() {
   if (!accountAvailable) {

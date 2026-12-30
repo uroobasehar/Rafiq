@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+- Buzz a friend: link with a friend by a joint code (one week to join) and send a routine buzz for tahajjud, fajr, adhkar or Quran. The friend's phone gets a notification in their language. Needs the Google sign-in build and the Firebase setup in docs/BUZZ.md.
+- Hifz: a word said in place of the verse's word is now a minor tajweed-category slip, as are letters said from the wrong place. Neither counts against memorisation; skipped words still do.
+- Share images (Ayah and hadith) show Rafeeq.
+- Version 1.0.0 is the first Play Store release. Older versions are kept on the archive/1.6.3 branch.
+
 ## 1.6.3 — 28 December 2026
 
 **New**

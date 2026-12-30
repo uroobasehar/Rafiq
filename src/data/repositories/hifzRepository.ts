@@ -121,7 +121,7 @@ export async function recordReview(ayahs: { id: number; words: number }[], date:
   });
 }
 
-/** 'tajweed': a letter said from the wrong place (heard as `want>got`); not counted against memorisation. */
+/** 'tajweed': a minor slip (a letter said from the wrong place, heard as `want>got`, or a word said in place of the verse's word); not counted against memorisation. */
 export type MistakeType = 'wrong' | 'skipped' | 'extra' | 'hint' | 'tajweed';
 
 export interface SessionInput {

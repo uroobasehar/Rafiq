@@ -205,7 +205,9 @@ function HifzTest() {
     const reachedAyah = position >= total ? last : (expected[Math.max(0, position - 1)]?.ayahId ?? first);
     const mistakes: { wordId: number; ayahId: number; type: MistakeType; heard: string | null }[] = [];
     view.status.forEach((s, k) => {
-      if (s === 'wrong' || s === 'skipped') mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: s, heard: view.heard[k] });
+      // A word said in place of the verse's word is a minor tajweed-category swap; a word left out is a memorisation slip.
+      if (s === 'wrong') mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: 'tajweed', heard: view.heard[k] });
+      else if (s === 'skipped') mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: 'skipped', heard: view.heard[k] });
     });
     for (const k of hints) mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: 'hint', heard: null });
     for (const x of view.extras) if (x.kind === 'extra') mistakes.push({ wordId: expected[Math.max(0, x.after)].wordId, ayahId: expected[Math.max(0, x.after)].ayahId, type: 'extra', heard: x.heard });

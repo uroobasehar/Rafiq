@@ -75,7 +75,7 @@ Fill in each card; the answers are ready:
 1. **Test and release → Testing → Internal testing → Create new release**.
 2. **App integrity** asks about **Play App Signing** → keep **Google-generated key** (recommended) → the upload key
    is the one in `upload-keystore.jks`.
-3. Upload `Rafeeq-1.6.3-play.aab`. Release name: `1.6.3`. Release notes: paste from `release-notes.txt`.
+3. Upload `Rafeeq-1.0.0-play.aab`. Release name: `1.0.0`. Release notes: paste from `release-notes.txt`.
 4. **Testers** tab → create a list with your own Gmail → copy the **join link**, open it on the phone, install from
    Play and check the app.
 

@@ -1,6 +1,6 @@
 # Muezzin recordings (optional)
 
-Rafiq ships with four original Azan-alert tones. To offer real muezzin voices, place audio files
+Rafeeq ships with four original Azan-alert tones. To offer real muezzin voices, place audio files
 **you have the rights to distribute** in this folder before building:
 
 - File names: lowercase letters, digits and underscores only, e.g. `makkah_mishary.mp3`, `madinah.ogg`

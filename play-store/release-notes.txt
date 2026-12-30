@@ -1,9 +1,9 @@
 <en-US>
-New: Qaza prayers — track the prayers you owe and tick each one off as you make it up. Ayah card for the lock screen: choose English or Urdu, every hour or once a day, and its height when you add it. Hifz marks letters said from the wrong place (e.g. ص as س). Adhkar: a new counter ring and numbered stars. Fixed: Bismillah readable in every surah heading on Android.
+1.0.0: Buzz a friend: link with a friend by a joint code and send a gentle buzz on their phone for tahajjud, fajr, adhkar or Quran (needs the Google sign-in build). Hifz: word swaps and letters said from the wrong place are marked as minor tajweed slips. Share images say Rafeeq. Fixes and polish throughout.
 </en-US>
 <ur>
-نیا: قضا نمازیں — باقی نمازوں کا حساب رکھیں اور ہر قضا ادا کرنے پر نشان لگائیں۔ لاک اسکرین کا آیت کارڈ: لگاتے وقت اردو یا انگریزی، ہر گھنٹے یا دن میں ایک بار، اور اونچائی چنیں۔ حفظ میں غلط مخرج سے ادا ہونے والے حروف پر نشان (جیسے ص کی جگہ س)۔ اذکار: نیا گنتی کا دائرہ اور ستارے والے نمبر۔ درستی: اینڈرائیڈ پر ہر سورت کے عنوان میں بسم اللہ صاف۔
+1.0.0: دوست کو جگائیں: مشترکہ کوڈ سے دوست سے جڑیں اور ان کے فون پر تہجد، فجر، اذکار یا قرآن کے لیے وائبریشن بھیجیں (گوگل سائن اِن والا بِلڈ درکار)۔ حفظ: غلط لفظ یا غلط مخرج کے حروف معمولی تجوید کی غلطی کے طور پر نشان زد ہوں گے۔ شیئر کی تصاویر پر رفیق لکھا ہے۔ ہر جگہ درستی اور بہتری۔
 </ur>
 <ar>
-جديد: صلوات القضاء — تابع الصلوات التي عليك وعلّم كل صلاة تقضيها. بطاقة الآية لشاشة القفل: اختر الإنجليزية أو الأردية، كل ساعة أو مرة في اليوم، وارتفاعها عند إضافتها. يعلّم الحفظ الحروف الخارجة من غير مخرجها (كالصاد سينًا). الأذكار: حلقة عدّ جديدة وأرقام على نجوم. إصلاح: البسملة واضحة في عناوين السور على أندرويد.
+1.0.0: ذكّر صديقًا: اربط مع صديق برمز مشترك وأرسل تنبيه اهتزاز على هاتفه للتهجد أو الفجر أو الأذكار أو القرآن (يحتاج نسخة تسجيل الدخول بجوجل). الحفظ: الكلمة المبدلة والحروف الخارجة من غير مخرجها تُعلَّم كأخطاء تجويد بسيطة. الصور المشتركة تحمل اسم رفيق. تحسينات وإصلاحات عامة.
 </ar>
