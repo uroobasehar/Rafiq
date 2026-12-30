@@ -245,3 +245,16 @@ export function tajweedClips(text: string, offset: number, runs: readonly Tajwee
   }
   return merged;
 }
+
+/** For each colour (legend index) of a scheme, the verses where it appears, in colour order: the passage's tajweed checklist. */
+export function legendRefs(runsByAyah: ReadonlyMap<number, readonly TajweedRun[]>): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  for (const [ayahId, runs] of runsByAyah) {
+    for (const r of runs) {
+      const list = out.get(r.legend) ?? [];
+      if (!list.includes(ayahId)) list.push(ayahId);
+      out.set(r.legend, list);
+    }
+  }
+  return new Map([...out].sort((a, b) => a[0] - b[0]));
+}

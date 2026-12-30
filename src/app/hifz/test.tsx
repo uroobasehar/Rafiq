@@ -9,10 +9,12 @@ import { Header } from '@/components/Screen';
 import { toast } from '@/components/Toaster';
 import { Badge, Button, Chip, EmptyState, IconButton, Row, Sheet, Text } from '@/components/ui';
 import type { HifzKind } from '@/core/hifz';
+import { legendRefs, tajweedScheme } from '@/core/tajweed';
+import { TAJWEED_RULES } from '@/data/tajweedRules';
 import { countStatuses, expectedWords, letterSlips, RecitationTracker, scoreSession, type LetterSlip, type TrackerState, type WordStatus } from '@/core/recitation';
 import { toDateKey } from '@/core/time';
 import { getRecitationVerses, saveSession, type MistakeType } from '@/data/repositories/hifzRepository';
-import { getSurahs } from '@/data/repositories/quranRepository';
+import { getSurahs, getTajweedRuns } from '@/data/repositories/quranRepository';
 import { useT } from '@/i18n';
 import { downloadOfflineArabic, explainOfflineArabic, listen, offlineArabicInstalled, requestSpeechPermission, speechSupport, type ListenSession, type SpeechProblem } from '@/services/speech';
 import { useSettings } from '@/stores/settingsStore';
@@ -52,7 +54,7 @@ function HifzTest() {
   const isRead = kind === 'read';
   const first = Number(params.first) || 1;
   const last = Math.max(first, Number(params.last) || first);
-  const { t } = useT();
+  const { t, lang } = useT();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const plan = useSettings((s) => s.hifz);
@@ -79,6 +81,15 @@ function HifzTest() {
   const verses = useAsync(() => getRecitationVerses(first, last), [first, last]);
   const surahs = useAsync(getSurahs, []);
   const expected = useMemo(() => (verses.data ? expectedWords(verses.data) : []), [verses.data]);
+  const tajweedPref = useSettings((s) => s.tajweed);
+  const scheme = tajweedScheme(tajweedPref) ?? tajweedScheme('indopak7');
+  const passageFrom = expected.length ? Math.min(...expected.map((e) => e.ayahId)) : 0;
+  const passageTo = expected.length ? Math.max(...expected.map((e) => e.ayahId)) : 0;
+  const ayahLabel = useMemo(() => new Map(expected.map((e) => [e.ayahId, `${e.surah}:${e.ayah}`])), [expected]);
+  const rules = useAsync(async () => {
+    if (!scheme || !passageFrom) return null;
+    return legendRefs(await getTajweedRuns(scheme.index, passageFrom, passageTo));
+  }, [scheme?.id, passageFrom, passageTo]);
   const total = expected.length;
 
   useEffect(() => {
@@ -205,9 +216,7 @@ function HifzTest() {
     const reachedAyah = position >= total ? last : (expected[Math.max(0, position - 1)]?.ayahId ?? first);
     const mistakes: { wordId: number; ayahId: number; type: MistakeType; heard: string | null }[] = [];
     view.status.forEach((s, k) => {
-      // A word said in place of the verse's word is a minor tajweed-category swap; a word left out is a memorisation slip.
-      if (s === 'wrong') mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: 'tajweed', heard: view.heard[k] });
-      else if (s === 'skipped') mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: 'skipped', heard: view.heard[k] });
+      if (s === 'wrong' || s === 'skipped') mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: s, heard: view.heard[k] });
     });
     for (const k of hints) mistakes.push({ wordId: expected[k].wordId, ayahId: expected[k].ayahId, type: 'hint', heard: null });
     for (const x of view.extras) if (x.kind === 'extra') mistakes.push({ wordId: expected[Math.max(0, x.after)].wordId, ayahId: expected[Math.max(0, x.after)].ayahId, type: 'extra', heard: x.heard });
@@ -259,6 +268,7 @@ function HifzTest() {
     return m;
   }, [view.extras, expected]);
   const hintList = useMemo(() => [...hints].sort((a, b) => a - b), [hints]);
+  const extraList = useMemo(() => view.extras.filter((x) => x.kind === 'extra').map((x) => ({ k: Math.max(0, x.after), heard: x.heard })), [view.extras]);
   const currentAyah = expected[Math.min(position, total - 1)]?.ayahId;
 
   // Keep the verse being recited in view.
@@ -428,7 +438,7 @@ function HifzTest() {
                   ? t('hifz.notPassedBody')
                   : t('hifz.notFinishedBody')}
           </Text>
-          {view.status.some((s) => s === 'wrong' || s === 'skipped') ? (
+          {view.status.some((s) => s === 'wrong' || s === 'skipped') || extraList.length || hintList.length ? (
             <View style={{ gap: 6 }}>
               <Text variant="label" color="onSurfaceVariant">
                 {t('hifz.mistakesTitle')}
@@ -437,14 +447,19 @@ function HifzTest() {
                 s === 'wrong' || s === 'skipped' ? (
                   <Row key={k} gap={8}>
                     <Badge tone={s === 'wrong' ? 'error' : 'warning'} label={`${expected[k].surah}:${expected[k].ayah}`} />
-                    <Text script="arabic" size={18} style={{ fontFamily }}>
-                      {adaptQuranText(expected[k].text, font)}
-                    </Text>
-                    {view.heard[k] ? (
-                      <Text variant="caption" color="onSurfaceVariant" style={{ flexShrink: 1 }}>
-                        {t('hifz.heard', { word: view.heard[k] })}
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text variant="caption" weight="bold" color={s === 'wrong' ? 'error' : 'warning'}>
+                        {s === 'wrong' ? t('hifz.wrongWordLabel') : t('hifz.skippedWordLabel')}
                       </Text>
-                    ) : null}
+                      <Text script="arabic" size={18} style={{ fontFamily }}>
+                        {adaptQuranText(expected[k].text, font)}
+                      </Text>
+                      {view.heard[k] ? (
+                        <Text variant="caption" color="onSurfaceVariant">
+                          {t('hifz.heard', { word: view.heard[k] })}
+                        </Text>
+                      ) : null}
+                    </View>
                     <View style={{ marginStart: 'auto' }}>
                       <IconButton
                         icon="play-circle-outline"
@@ -456,6 +471,24 @@ function HifzTest() {
                   </Row>
                 ) : null,
               )}
+              {extraList.map((x, i) => (
+                <Row key={`x${i}`} gap={8}>
+                  <Badge tone="warning" label={`${expected[x.k].surah}:${expected[x.k].ayah}`} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="caption" weight="bold" color="warning">{t('hifz.extraWordLabel')}</Text>
+                    <Text variant="caption" color="onSurfaceVariant">{t('hifz.heard', { word: x.heard })}</Text>
+                  </View>
+                </Row>
+              ))}
+              {hintList.map((k) => (
+                <Row key={`h${k}`} gap={8}>
+                  <Badge tone="neutral" label={`${expected[k].surah}:${expected[k].ayah}`} />
+                  <View style={{ flex: 1 }}>
+                    <Text variant="caption" weight="bold" color="onSurfaceVariant">{t('hifz.hintLabel')}</Text>
+                    <Text script="arabic" size={18} style={{ fontFamily }}>{adaptQuranText(expected[k].text, font)}</Text>
+                  </View>
+                </Row>
+              ))}
             </View>
           ) : null}
           {mode === 'voice' && view.position > 0 ? (
@@ -487,6 +520,36 @@ function HifzTest() {
               <Text variant="caption" color="onSurfaceVariant">
                 {slips.size ? t('tajweedCheck.note') : `${t('tajweedCheck.none')} ${t('tajweedCheck.note')}`}
               </Text>
+            </View>
+          ) : null}
+          {scheme && rules.data && rules.data.size ? (
+            <View style={{ gap: 6 }}>
+              <Text variant="label" color="onSurfaceVariant">
+                {t('hifz.rulesTitle')}
+              </Text>
+              <Text variant="caption" color="onSurfaceVariant">
+                {t('hifz.rulesNote')}
+              </Text>
+              {[...rules.data].map(([legend, ayahIds]) => {
+                const label = scheme.legend[legend];
+                const shown = ayahIds.slice(0, 6).map((id) => ayahLabel.get(id) ?? '').filter(Boolean);
+                const more = ayahIds.length > shown.length ? ` +${ayahIds.length - shown.length}` : '';
+                return label ? (
+                  <Row key={legend} gap={8} align="flex-start">
+                    <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 6, backgroundColor: label.color }} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text weight="bold">{label.label[lang === 'ur' || lang === 'ar' ? lang : 'en']}</Text>
+                      <Text variant="caption" color="onSurfaceVariant">
+                        {(TAJWEED_RULES[scheme.id][legend]?.[lang === 'ur' || lang === 'ar' ? lang : 'en'] ?? '')}
+                      </Text>
+                      <Text variant="caption" color="onSurfaceVariant">
+                        {shown.join(', ')}
+                        {more}
+                      </Text>
+                    </View>
+                  </Row>
+                ) : null;
+              })}
             </View>
           ) : null}
           {isRead ? (
